@@ -4,19 +4,24 @@ using System.Text;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.IO;
 
 namespace VoidNet;
 
 
 internal class NetServer {
     internal NetServer () {
-
+        de_OnExit += ChatHistorySave;
+        ChatHistoryLoad();
     }
 
-    private const string name = "Server";
+    internal const string name = "Server";
 
-    private readonly Dictionary<TcpClient, ClientConnection> Clients = new();
-    private readonly List<string> ChatHistory = new List<string>();
+    internal Action de_OnExit;
+
+    private Dictionary<TcpClient, ClientConnection> Clients = new();
+    private List<string> ChatHistory = new List<string>();
+
 
 
     internal async Task Start () {
@@ -44,8 +49,11 @@ internal class NetServer {
 
                         break;
                     case MessageTypes.Chat:
-                        string s_payloadMessage = lib.nicknameMessage_payload(Clients[client].nickname, s_payload);
+                        ClientConnection clientConnection = Clients[client];
+                        string s_payloadMessage = lib.nicknameMessage_payloadS(clientConnection.nickname, s_payload);
                         ChatHistory.Add(s_payloadMessage);
+                        //string chatLine = lib.nicknameMessage_payloadS(clientConnection.nickname, s_payload);
+                        //ChatHistory.Add(chatLine);
                         await SendToClientAll(type, lib.string_bytes(s_payloadMessage));
                         break;
                     default:
@@ -101,40 +109,26 @@ internal class NetServer {
         Log($"{payload} connected. Total: {Clients.Count}");
         return true;
     }
-    /*private async void RegisterClientHandler (TcpClient client) {
-        ClientConnection clientConnect = new ClientConnection(client);
 
-        byte[] buffer = new byte[1024];
-        (int typeI, string payload) = await lib.StreamListenerParser(clientConnect.Stream, "Register");
-        if (payload == null) {
-            client.Close();
-            return; /// Disconnected
+
+    const string chatFileFolder = @"/";
+    const string chatFileName = "Chat.txt";
+
+    private async void ChatHistorySave () {
+        string path = Path.Combine(Directory.GetCurrentDirectory(), chatFileName);
+        File.AppendAllLines(path, ChatHistory);
+        Log("Chat Saved: " + path);
+    }
+    private async void ChatHistoryLoad () {
+        string path = Path.Combine(Directory.GetCurrentDirectory(), chatFileName);
+        if (File.Exists(path)) {
+            string[] lines = File.ReadAllLines(path);
+            ChatHistory = lines.ToList();
+            Log($"Chat History {lines.Length} entries");
+        } else {
+            Log("No Chat History");
         }
-
-        if (Clients.ContainsKey(client)) {
-            /// reject duplicate nickname
-            client.Close();
-            return;
-        }
-
-        clientConnect.nickname = payload;
-        Clients.Add(client, clientConnect);
-
-        Log("{payload.Length} Connected");
-    }*/
-    /*void HandleLogin (ClientConnection connection, byte[] payload) {
-        string nickname = lib.bytes_string(payload);
-
-        if (Clients.ContainsKey(nickname)) {
-            connection.Client.Close();
-            return;
-        }
-
-        connection.nickname = nickname;
-        Clients.Add(nickname, connection);
-
-        Log("Connected");
-    }*/
+    }
 
 
     internal void Log (string text) {

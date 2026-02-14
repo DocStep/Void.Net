@@ -15,7 +15,7 @@ internal class NetClient {
 
     internal TcpClient client;
     //private const string name = "Client";
-    private string nickname = "";
+    internal string nickname = "";
 
     internal Action<string, string> de_MessageReceived;
 
@@ -28,7 +28,7 @@ internal class NetClient {
         /// LogIn
         await SendMessage(client.GetStream(), MessageTypes.LogIn, nickname);
     }
-    internal async Task Disconnect () {
+    internal void Disconnect () {
         client.Dispose();
     }
 
@@ -62,7 +62,7 @@ internal class NetClient {
         while (offset < size) {
             int read = await stream.ReadAsync(buffer, offset, size - offset);
             if (read == 0) throw new Exception("Disconnected");
-            if (read == 0) return null;
+            //if (read == 0) return null;
             offset += read;
         }
 
@@ -72,7 +72,7 @@ internal class NetClient {
     private void HandleMessage (MessageTypes type, byte[] payload) {
         switch (type) {
             case MessageTypes.Chat:
-                string[] parts = lib.payload_nicknameMessage(lib.bytes_string(payload));
+                string[] parts = lib.payloadS_nicknameMessage(lib.bytes_string(payload));
                 string nickname = parts[0];
                 string message = parts[1];
 

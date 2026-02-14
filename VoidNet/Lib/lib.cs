@@ -72,10 +72,10 @@ internal class lib {
         return Encoding.UTF8.GetBytes(text);
     }
 
-    public static string nicknameMessage_payload (string nickname, string message) {
+    public static string nicknameMessage_payloadS (string nickname, string message) {
         return nickname + messageSeparator + message;
     }
-    public static string[] payload_nicknameMessage (string payload) {
+    public static string[] payloadS_nicknameMessage (string payload) {
         string[] parts = payload.Split(messageSeparator);
         return parts;
     }

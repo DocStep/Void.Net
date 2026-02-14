@@ -21,10 +21,16 @@ public partial class Login : Form {
         LoginMain();
     }
 
-    private void LoginMain () {
+    private async void LoginMain () {
         this.Hide();
-        Main main = new Main(LoginTextField.Text);
+        string name = LoginTextField.Text;
+
+        Main main = new Main(name);
+        
+        await main.Init();
+
         main.Show();
+        Console.WriteLine();
     }
 
 }

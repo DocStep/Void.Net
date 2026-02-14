@@ -80,7 +80,6 @@ partial class Main {
         Name = "Main";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";
-        Load += Main_Load;
         ResumeLayout(false);
         PerformLayout();
     }

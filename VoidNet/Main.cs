@@ -6,24 +6,30 @@ public partial class Main : Form {
     public Main (string name) {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
-
         client = new NetClient(name);
-        client.de_MessageReceived += AddMessage;
     }
 
-    private NetServer server;
-    private NetClient client;
+    internal NetServer server;
+    internal NetClient client;
 
 
-    private async void Main_Load (object sender, EventArgs e) {
-        server = new NetServer();
-        _ = server.Start();
 
+    internal async Task Init () {
+        client.de_MessageReceived += AddMessage;
         _ = client.Connect();
-        //new Task(async () => await server.Start()).Start();
-        //new Task(async () => await client.Connect()).Start();
 
-        Console.WriteLine();
+        for (int i = 0; i < 10; i++) {
+            if (client.client.Connected) break;
+            else {
+                client.Log($"Waiting for {NetServer.name}...{i+1}");
+                await Task.Delay(100);
+            } 
+        }
+        
+        if (!client.client.Connected) {
+            server = new NetServer();
+            _ = server.Start();
+        }
     }
 
 
@@ -56,8 +62,12 @@ public partial class Main : Form {
 
     protected override void OnFormClosed (FormClosedEventArgs e) {
         base.OnFormClosed(e);
-        _ = client.Disconnect();
+
         client.de_MessageReceived -= AddMessage;
+        client.Disconnect();
+
+        server?.de_OnExit?.Invoke();
+
         Application.Exit();
     }
 
