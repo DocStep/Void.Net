@@ -37,7 +37,7 @@ partial class Login {
         LoginTextField.Name = "LoginTextField";
         LoginTextField.Size = new Size(200, 29);
         LoginTextField.TabIndex = 0;
-        LoginTextField.Text = "user";
+        LoginTextField.Text = "Doc";
         LoginTextField.KeyDown += LoginTextField_KeyDown;
         // 
         // LoginButton
@@ -62,6 +62,8 @@ partial class Login {
         ClientSize = new Size(219, 89);
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
+        MaximumSize = new Size(235, 128);
+        MinimumSize = new Size(235, 128);
         Name = "Login";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Login";

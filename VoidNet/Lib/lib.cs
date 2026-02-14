@@ -1,0 +1,74 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Runtime.InteropServices;
+using System.Net;
+using System.Net.Sockets;
+
+namespace VoidNet;
+
+internal class lib {
+
+    [DllImport("kernel32.dll")]
+    public static extern bool AllocConsole ();
+
+    /// Win10 Dark Frame
+    const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    [DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute (IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+    internal static void EnableDarkMode (IntPtr handle) {
+        int useDark = 1;
+        DwmSetWindowAttribute(handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
+    }
+
+    /// Win11 Dark Frame
+    const int DWMWA_CAPTION_COLOR = 35;
+    internal static void SetTitleBarColor (IntPtr handle) {
+        int color = 0x000000; /// RGB black (0x00BBGGRR format not needed here)
+        DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ref color, sizeof(int));
+    }
+
+
+
+    internal const int port = 5000;
+    internal const char messageSeparator = '\u001F';
+
+    internal static string ToLineFormat (string name, string text) {
+        return name + ": " + text;
+    }
+
+    internal async static Task<(int typeI, string payload)> StreamListenerParser (NetworkStream stream, string debug) {
+        Console.WriteLine($"{debug} Started");
+        byte[] header = new byte[5]; /// 1 byte type + 4 bytes length
+        int read = await stream.ReadAsync(header, 0, 5);
+        if (read == 0) {
+            Console.WriteLine($"{debug} Disconnected");
+            return (-1, null); /// Disconnected
+        }
+
+        int typeI = header[0];
+        int length = BitConverter.ToInt32(header, 1);
+        if (!BitConverter.IsLittleEndian)
+            length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
+
+        byte[] payload = new byte[length];
+        int totalRead = 0;
+        while (totalRead < length) {
+            int bytesRead = await stream.ReadAsync(payload, totalRead, length - totalRead);
+            if (bytesRead == 0) break;
+            totalRead += bytesRead;
+        }
+
+        string message = bytes_string(payload);
+        Console.WriteLine($"{debug} Parsed: ({typeI}:{message})");
+        return (typeI, message);
+    }
+
+    public static string bytes_string (byte[] bytes) {
+        return Encoding.UTF8.GetString(bytes);
+    }
+    public static byte[] string_bytes (string text) {
+        return Encoding.UTF8.GetBytes(text);
+    }
+
+}

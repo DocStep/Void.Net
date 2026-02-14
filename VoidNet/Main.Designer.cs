@@ -71,10 +71,12 @@ partial class Main {
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.FromArgb(16, 16, 16);
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(800, 457);
+        ClientSize = new Size(800, 460);
         Controls.Add(MessagesList);
         Controls.Add(Send);
         Controls.Add(TextField);
+        MaximumSize = new Size(816, 499);
+        MinimumSize = new Size(816, 499);
         Name = "Main";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";
