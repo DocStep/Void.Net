@@ -8,13 +8,14 @@ namespace VoidNet;
 
 
 internal class ClientConnection {
+    public ClientConnection (TcpClient client) {
+        Client = client;
+        //Stream = client.GetStream();
+    }
+
     public string nickname;
     public TcpClient Client;
     public NetworkStream Stream;
 
-    public ClientConnection (TcpClient client) {
-        Client = client;
-        Stream = client.GetStream();
-    }
 }
 

@@ -31,7 +31,8 @@ internal class lib {
 
 
     internal const int port = 5000;
-    internal const char messageSeparator = '\u001F';
+    //internal const char messageSeparator = '\u001F';
+    internal const char messageSeparator = '|';
 
     internal static string ToLineFormat (string name, string text) {
         return name + ": " + text;
@@ -69,6 +70,14 @@ internal class lib {
     }
     public static byte[] string_bytes (string text) {
         return Encoding.UTF8.GetBytes(text);
+    }
+
+    public static string nicknameMessage_payload (string nickname, string message) {
+        return nickname + messageSeparator + message;
+    }
+    public static string[] payload_nicknameMessage (string payload) {
+        string[] parts = payload.Split(messageSeparator);
+        return parts;
     }
 
 }

@@ -72,9 +72,12 @@ internal class NetClient {
     private void HandleMessage (MessageTypes type, byte[] payload) {
         switch (type) {
             case MessageTypes.Chat:
-                string message = lib.bytes_string(payload);
-                Log($"Chat: {message}");
-                de_MessageReceived?.Invoke("Chat", message);
+                string[] parts = lib.payload_nicknameMessage(lib.bytes_string(payload));
+                string nickname = parts[0];
+                string message = parts[1];
+
+                Log($"{message}", nickname);
+                de_MessageReceived?.Invoke(nickname, message);
                 break;
             default:
                 Log($" ! Unhandled header");
@@ -105,8 +108,9 @@ internal class NetClient {
 
 
 
-    internal void Log (string text) {
-        Console.WriteLine(lib.ToLineFormat(nickname, text));
+    internal void Log (string text, string nickname = null) {
+        if (nickname == null) Console.WriteLine(lib.ToLineFormat(this.nickname, text));
+        else Console.WriteLine(lib.ToLineFormat(nickname, text));
     }
 
 }

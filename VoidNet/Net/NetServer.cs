@@ -15,7 +15,8 @@ internal class NetServer {
 
     private const string name = "Server";
 
-    private readonly Dictionary<string, ClientConnection> clients = new();
+    private readonly Dictionary<TcpClient, ClientConnection> Clients = new();
+    private readonly List<string> ChatHistory = new List<string>();
 
 
     internal async Task Start () {
@@ -26,24 +27,26 @@ internal class NetServer {
         while (true) {
             TcpClient client = await listener.AcceptTcpClientAsync();
             while (true) {
-                (int typeI, string payload) = await lib.StreamListenerParser(client.GetStream(), $"{name}: Listener");
-                if (payload == null) {
+                (int typeI, string s_payload) = await lib.StreamListenerParser(client.GetStream(), $"{name}: Listener");
+                if (s_payload == null) {
                     client.Close();
                     break; /// Disconnected
                 }
 
                 MessageTypes type = (MessageTypes)typeI;
-                Log($"Received: ({type}:{payload})");
+                Log($"Received: ({type}:{s_payload})");
                 switch (type) {
                     case MessageTypes.LogIn:
-                        RegisterClient(client, payload);
+                        RegisterClient(client, s_payload);
 
                         break;
                     case MessageTypes.LogOut:
 
                         break;
                     case MessageTypes.Chat:
-                        await SendToClientAll(type, lib.string_bytes(payload));
+                        string s_payloadMessage = lib.nicknameMessage_payload(Clients[client].nickname, s_payload);
+                        ChatHistory.Add(s_payloadMessage);
+                        await SendToClientAll(type, lib.string_bytes(s_payloadMessage));
                         break;
                     default:
                         Log($" ! Unhandled header");
@@ -73,15 +76,19 @@ internal class NetServer {
     }
     internal async Task SendToClientAll (MessageTypes type, byte[] payload) {
         Log($"SendToAll Payload:{payload.Length}");
-        foreach (var clientConnectKV in clients) {
+        foreach (var clientConnectKV in Clients) {
             TcpClient client = clientConnectKV.Value.Client;
             if (client.Connected) await SendToClient(client, type, payload);
         }
     }
 
 
+    private TcpClient GetClient (string nickname) {
+        TcpClient client = Clients.First(x => x.Value.nickname == nickname).Value.Client;
+        return client;
+    }
     private bool RegisterClient (TcpClient client, string payload) {
-        if (clients.ContainsKey(payload)) {
+        if (Clients.ContainsKey(client)) {
             Log("! Already Exists");
             client.Close();
             return false;
@@ -89,12 +96,12 @@ internal class NetServer {
 
         ClientConnection clientConnect = new ClientConnection(client);
         clientConnect.nickname = payload;
-        clients.Add(payload, clientConnect);
+        Clients.Add(client, clientConnect);
 
-        Log($"{payload} connected. Total: {clients.Count}");
+        Log($"{payload} connected. Total: {Clients.Count}");
         return true;
     }
-    private async void RegisterClientHandler (TcpClient client) {
+    /*private async void RegisterClientHandler (TcpClient client) {
         ClientConnection clientConnect = new ClientConnection(client);
 
         byte[] buffer = new byte[1024];
@@ -104,30 +111,30 @@ internal class NetServer {
             return; /// Disconnected
         }
 
-        if (clients.ContainsKey(payload)) {
+        if (Clients.ContainsKey(client)) {
             /// reject duplicate nickname
             client.Close();
             return;
         }
 
         clientConnect.nickname = payload;
-        clients.Add(payload, clientConnect);
+        Clients.Add(client, clientConnect);
 
         Log("{payload.Length} Connected");
-    }
-    void HandleLogin (ClientConnection connection, byte[] payload) {
+    }*/
+    /*void HandleLogin (ClientConnection connection, byte[] payload) {
         string nickname = lib.bytes_string(payload);
 
-        if (clients.ContainsKey(nickname)) {
+        if (Clients.ContainsKey(nickname)) {
             connection.Client.Close();
             return;
         }
 
         connection.nickname = nickname;
-        clients.Add(nickname, connection);
+        Clients.Add(nickname, connection);
 
         Log("Connected");
-    }
+    }*/
 
 
     internal void Log (string text) {
