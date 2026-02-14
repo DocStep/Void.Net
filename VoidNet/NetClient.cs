@@ -14,10 +14,19 @@ internal class NetClient {
     }
     string name;
 
-    public async Task Send (string message, int port) {
-        using var client = new TcpClient();
+    int connectedPort;
+    TcpClient client;
+    public async Task Connect (int port) {
+        client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port);
+        connectedPort = port;
+    }
+    public async Task Disconnect () {
+        client.Dispose();
+        connectedPort = -1;
+    }
 
+    public async Task Send (string message, int port) {
         byte[] data = Encoding.UTF8.GetBytes(message);
         await client.GetStream().WriteAsync(data, 0, data.Length);
     }

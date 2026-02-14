@@ -5,6 +5,7 @@ namespace VoidNet;
 public partial class Login : Form {
     public Login () {
         InitializeComponent();
+        lib.EnableDarkMode(this.Handle);
     }
 
     private void LoginButton_Click (object sender, EventArgs e) {
