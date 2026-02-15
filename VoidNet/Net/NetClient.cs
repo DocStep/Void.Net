@@ -45,18 +45,18 @@ internal class NetClient : NetMember {
     }
 
 
-    public async Task StartReceiving (TcpClient client) {
+    protected async Task StartReceiving (TcpClient client) {
         Log("StartReceiving");
-        NetworkStream stream = client.GetStream();
-
         try {
             while (client.Connected) {
-                /// Read header (1 byte type + 4 bytes length)
-                byte[] header = await ReadExact(stream, 5);
-                MessageTypes type = (MessageTypes)header[0];
-                int length = BitConverter.ToInt32(header, 1);
+                (int typeI, byte[] payload) =
+                    await NetMember.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener", silenced: true);
+                if (payload == null) {
+                    client.Close();
+                    break;
+                }
 
-                byte[] payload = await ReadExact(stream, length);
+                MessageTypes type = (MessageTypes)typeI;
                 HandleMessage(type, payload);
             }
         } catch (Exception ex) {
@@ -66,31 +66,20 @@ internal class NetClient : NetMember {
         de_Close?.Invoke();
     }
 
-    private async Task<byte[]> ReadExact (NetworkStream stream, int size) {
-        byte[] buffer = new byte[size];
-        int offset = 0;
 
-        while (offset < size) {
-            int read = await stream.ReadAsync(buffer, offset, size - offset);
-            if (read == 0) throw new Exception("Disconnected");
-            //if (read == 0) return null;
-            offset += read;
-        }
-
-        return buffer;
-    }
-
-    private void HandleMessage (MessageTypes type, byte[] payload) {
+    protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client = null) {
+        string payloadS;
         string[] parts;
         string message;
         switch (type) {
             case MessageTypes.Chat:
-                parts = lib.payloadS_nicknameMessage(lib.bytes_string(payload));
+                payloadS = lib.bytes_string(payload);
+                parts = lib.payloadS_nicknameMessage(payloadS);
                 string nickname = parts[0];
                 message = parts[1];
 
-                Log(lib.ToLineFormat(nickname, message), "Chat");
                 de_MessageReceived?.Invoke(nickname, message);
+                Log(lib.ToLineFormat(nickname, message), "Chat");
                 break;
             case MessageTypes.ScrollToEnd:
                 de_ScrollDown?.Invoke();

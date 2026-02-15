@@ -1,14 +1,52 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Net;
+using System.Net.Sockets;
 
 namespace VoidNet;
+
 
 internal class NetMember {
     internal NetMember (string name) {
         this.name = name;
     }
     internal readonly string name = string.Empty;
+
+
+
+    internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
+        NetworkStream stream, string debug, bool silenced = false) {
+        if (!silenced) Console.WriteLine($"{debug} started");
+        byte[] header = new byte[5]; /// 1 byte type + 4 bytes length
+        int read = await stream.ReadAsync(header, 0, 5);
+        if (read == 0) {
+            if (!silenced) Console.WriteLine($"{debug} disconnected");
+            return (-1, null); /// Disconnected
+        }
+
+        int typeI = header[0];
+        int length = BitConverter.ToInt32(header, 1);
+        if (!BitConverter.IsLittleEndian)
+            length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
+
+        byte[] payload = new byte[length];
+        int totalRead = 0;
+        while (totalRead < length) {
+            int bytesRead = await stream.ReadAsync(payload, totalRead, length - totalRead);
+            if (bytesRead == 0) break;
+            totalRead += bytesRead;
+        }
+
+        string message = lib.bytes_string(payload);
+        if (!silenced) Console.WriteLine($"{debug} parsed ({typeI}:{lib.bytes_string(payload)})");
+        return (typeI, payload);
+    }
+    
+    protected virtual async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client = null) {
+        
+    }
+
 
 
     private object block = new object();
@@ -26,5 +64,6 @@ internal class NetMember {
     internal virtual void Log (string text, string nickname = null) {
         Console.WriteLine(lib.ToLineFormat(nickname != null ? nickname : name, text));
     }
+
 
 }

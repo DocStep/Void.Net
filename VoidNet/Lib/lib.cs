@@ -45,36 +45,8 @@ internal class lib {
     //internal const char messageSeparator = '\u001F';
     internal const char messageSeparator = '|';
 
-    internal static string ToLineFormat (string name, string text) {
-        return $"[{name}] {text}";
-    }
-
-
-    internal async static Task<(int typeI, string payloadS)> StreamListenerParser (NetworkStream stream, string debug) {
-        Console.WriteLine($"{debug} started");
-        byte[] header = new byte[5]; /// 1 byte type + 4 bytes length
-        int read = await stream.ReadAsync(header, 0, 5);
-        if (read == 0) {
-            Console.WriteLine($"{debug} disconnected");
-            return (-1, null); /// Disconnected
-        }
-
-        int typeI = header[0];
-        int length = BitConverter.ToInt32(header, 1);
-        if (!BitConverter.IsLittleEndian)
-            length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
-
-        byte[] payload = new byte[length];
-        int totalRead = 0;
-        while (totalRead < length) {
-            int bytesRead = await stream.ReadAsync(payload, totalRead, length - totalRead);
-            if (bytesRead == 0) break;
-            totalRead += bytesRead;
-        }
-
-        string message = bytes_string(payload);
-        Console.WriteLine($"{debug} parsed ({typeI}:{message})");
-        return (typeI, message);
+    internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
+        return string.Concat(left, name, right, " ", text); //$"[{name}] {text}";
     }
 
     public static string bytes_string (byte[] bytes) {

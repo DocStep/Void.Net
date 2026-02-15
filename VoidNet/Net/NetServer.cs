@@ -41,46 +41,50 @@ internal class NetServer : NetMember {
     private async Task HandleClient (TcpClient client) {
         try {
             while (true) {
-                (int typeI, string payloadS) = 
-                    await lib.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener");
-                if (payloadS == null) {
+                (int typeI, byte[] payload) = 
+                    await NetMember.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener");
+                if (payload == null) {
                     client.Close();
                     break;
                 }
 
                 MessageTypes type = (MessageTypes)typeI;
-                string message;
-                Log($"Received: ({type}:{payloadS})");
-                switch (type) {
-                    case MessageTypes.LogIn:
-                        ConnectClient(client, payloadS);
-                        await SyncClientWithServer(client);
-                        message = lib.nicknameMessage_payloadS(nameConsole, $"{payloadS} connected");
-                        await SendMessageToAll(MessageTypes.Chat, message);
-                        break;
-                    case MessageTypes.Chat:
-                        ClientConnection clientConnection = Clients[client];
-                        message = 
-                            lib.nicknameMessage_payloadS(clientConnection.nickname, payloadS);
-
-                        ChatHistory.Add(message);
-                        ChatHistorySave(message);
-
-                        await SendMessageToAll(type, message);
-                        break;
-                    case MessageTypes.LogOut:
-                        await ClientDisconnect();
-                        break;
-                    default:
-                        Log($"! Unhandled header");
-                        break;
-                }
+                HandleMessage(type, payload, client);
             }
         } catch (Exception ex) {
             Log($"{nameConsole} error: {ex.Message}");
         }
     }
 
+    protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client) {
+        string payloadS;
+        string[] parts;
+        Log($"Received: ({type}:{lib.bytes_string(payload)})");
+        switch (type) {
+            case MessageTypes.LogIn:
+                ConnectClient(client, lib.bytes_string(payload));
+                await SyncClientWithServer(client);
+                payloadS = lib.nicknameMessage_payloadS(nameConsole, $"{lib.bytes_string(payload)} connected");
+                await SendMessageToAll(MessageTypes.Chat, payloadS);
+                break;
+            case MessageTypes.Chat:
+                ClientConnection clientConnection = Clients[client];
+                payloadS =
+                    lib.nicknameMessage_payloadS(clientConnection.nickname, lib.bytes_string(payload));
+
+                ChatHistory.Add(payloadS);
+                ChatHistorySave(payloadS);
+
+                await SendMessageToAll(type, payloadS);
+                break;
+            case MessageTypes.LogOut:
+                await ClientDisconnect();
+                break;
+            default:
+                Log($"! Unhandled header");
+                break;
+        }
+    }
 
     internal async Task ClientDisconnect () {
         await SendMessageToAll(MessageTypes.LogOut, $"ClientDisconnected");
@@ -105,7 +109,7 @@ internal class NetServer : NetMember {
         Log($"Send to All (length:{payload.Length})");
         foreach (var clientConnectKV in Clients) {
             TcpClient client = clientConnectKV.Value.Client;
-            if (client.Connected) await SendMessageToClient(client, type, payload);
+            if (client.Connected) await SendMessageToClient(client, type, payload, silenced: true);
         }
     }
 
