@@ -6,7 +6,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.IO;
 
-namespace VoidNet;
+namespace VoidNet.Server;
 
 
 internal class NetServer : NetMember {
@@ -26,7 +26,7 @@ internal class NetServer : NetMember {
 
 
     internal async Task Start () {
-        Log("Started");
+        Log($"Started at {IPAddress.Loopback}:{lib.port}");
         TcpListener listener = new TcpListener(IPAddress.Loopback, lib.port);
         listener.Start();
 
@@ -40,43 +40,49 @@ internal class NetServer : NetMember {
     private async Task HandleClient (TcpClient client) {
         try {
             while (true) {
-                (int typeI, string s_payload) = 
-                    await lib.StreamListenerParser(client.GetStream(), debug: $"[{name}]: Listener");
-                if (s_payload == null) {
+                (int typeI, string payloadS) = 
+                    await lib.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener");
+                if (payloadS == null) {
                     client.Close();
                     break;
                 }
 
                 MessageTypes type = (MessageTypes)typeI;
-                Log($"Received: ({type}:{s_payload})");
+                string message;
+                Log($"Received: ({type}:{payloadS})");
                 switch (type) {
                     case MessageTypes.LogIn:
-                        RegisterClient(client, s_payload);
+                        ConnectClient(client, payloadS);
                         await SyncClientWithServer(client);
+                        message = lib.nicknameMessage_payloadS(nameConsole, $"{payloadS} connected");
+                        await SendMessageToAll(MessageTypes.Chat, message);
                         break;
                     case MessageTypes.Chat:
                         ClientConnection clientConnection = Clients[client];
-                        string message = 
-                            lib.nicknameMessage_payloadS(clientConnection.nickname, s_payload);
+                        message = 
+                            lib.nicknameMessage_payloadS(clientConnection.nickname, payloadS);
 
                         ChatHistory.Add(message);
                         ChatHistorySave(message);
 
-                        await SendMessageToClientAll(type, lib.string_bytes(message));
+                        await SendMessageToAll(type, message);
                         break;
                     case MessageTypes.LogOut:
                         await ClientDisconnect();
                         break;
+                    default:
+                        Log($"! Unhandled header");
+                        break;
                 }
             }
         } catch (Exception ex) {
-            Log("Client error: " + ex.Message);
+            Log($"{nameConsole} error: {ex.Message}");
         }
     }
 
 
     internal async Task ClientDisconnect () {
-        await SendMessageToClientAll(MessageTypes.LogOut, lib.string_bytes($"Disconneted(1)"));
+        await SendMessageToAll(MessageTypes.LogOut, $"ClientDisconnected");
     } 
 
     internal async Task SendMessageToClient (TcpClient client, MessageTypes type, byte[] payload, bool silenced = false) {
@@ -91,10 +97,11 @@ internal class NetServer : NetMember {
 
         await stream.WriteAsync(packet, 0, packet.Length);
 
-        if (!silenced) Log($"Send:{packet.Length}");
+        if (!silenced) Log($"Send (length:{packet.Length})");
     }
-    internal async Task SendMessageToClientAll (MessageTypes type, byte[] payload) {
-        Log($"SendToAll Payload:{payload.Length}");
+    internal async Task SendMessageToAll (MessageTypes type, string payloadS) {
+        byte[] payload = lib.string_bytes(payloadS);
+        Log($"Send to All (length:{payload.Length})");
         foreach (var clientConnectKV in Clients) {
             TcpClient client = clientConnectKV.Value.Client;
             if (client.Connected) await SendMessageToClient(client, type, payload);
@@ -106,18 +113,18 @@ internal class NetServer : NetMember {
         TcpClient client = Clients.First(x => x.Value.nickname == nickname).Value.Client;
         return client;
     }
-    private bool RegisterClient (TcpClient client, string payload) {
+    private bool ConnectClient (TcpClient client, string payloadS) {
         if (Clients.ContainsKey(client)) {
-            Log("! Already Exists");
+            Log("! Already exists");
             client.Close();
             return false;
         }
 
         ClientConnection clientConnect = new ClientConnection(client);
-        clientConnect.nickname = payload;
+        clientConnect.nickname = payloadS;
         Clients.Add(client, clientConnect);
 
-        Log($"{payload} connected. Total: {Clients.Count}");
+        Log($"{payloadS} connected. Total: {Clients.Count}");
         return true;
     }
 
@@ -150,7 +157,7 @@ internal class NetServer : NetMember {
             string[] lines = File.ReadAllLines(path);
             ChatHistorySaved = lines.ToList();
             ChatHistory.AddRange(ChatHistorySaved);
-            Log($"Chat History {lines.Length} entries");
+            Log($"Chat History Loaded: {lines.Length} entries");
         } else {
             Log("No Chat History");
         }

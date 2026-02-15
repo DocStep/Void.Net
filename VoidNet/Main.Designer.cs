@@ -36,7 +36,7 @@ partial class Main {
         TextField.BackColor = Color.FromArgb(16, 16, 16);
         TextField.BorderStyle = BorderStyle.None;
         TextField.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        TextField.ForeColor = Color.FromArgb(224, 224, 224);
+        TextField.ForeColor = Color.FromArgb(227, 208, 255);
         TextField.Location = new Point(13, 525);
         TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
@@ -52,7 +52,7 @@ partial class Main {
         Send.FlatAppearance.BorderSize = 0;
         Send.FlatStyle = FlatStyle.Flat;
         Send.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        Send.ForeColor = Color.FromArgb(224, 224, 224);
+        Send.ForeColor = Color.FromArgb(227, 208, 255);
         Send.Location = new Point(812, 525);
         Send.Margin = new Padding(4);
         Send.Name = "Send";
@@ -65,12 +65,14 @@ partial class Main {
         // 
         // MessagesList
         // 
+        MessagesList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         MessagesList.BackColor = Color.FromArgb(16, 16, 16);
         MessagesList.BorderStyle = BorderStyle.None;
         MessagesList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        MessagesList.ForeColor = Color.FromArgb(224, 224, 224);
+        MessagesList.ForeColor = Color.FromArgb(227, 208, 255);
         MessagesList.FormattingEnabled = true;
         MessagesList.HorizontalScrollbar = true;
+        MessagesList.IntegralHeight = false;
         MessagesList.Location = new Point(13, 0);
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
@@ -89,6 +91,7 @@ partial class Main {
         Controls.Add(Send);
         Controls.Add(TextField);
         Font = new Font("Consolas", 12F);
+        ForeColor = Color.FromArgb(227, 208, 255);
         Icon = (Icon)resources.GetObject("$this.Icon");
         Margin = new Padding(4);
         Name = "Main";

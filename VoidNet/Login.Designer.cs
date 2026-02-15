@@ -35,11 +35,12 @@ partial class Login {
         LoginTextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         LoginTextField.BackColor = Color.FromArgb(16, 16, 16);
         LoginTextField.BorderStyle = BorderStyle.None;
-        LoginTextField.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        LoginTextField.ForeColor = Color.FromArgb(224, 224, 224);
-        LoginTextField.Location = new Point(12, 12);
+        LoginTextField.Font = new Font("Consolas", 12F);
+        LoginTextField.ForeColor = Color.FromArgb(227, 208, 255);
+        LoginTextField.Location = new Point(13, 13);
+        LoginTextField.Margin = new Padding(4);
         LoginTextField.Name = "LoginTextField";
-        LoginTextField.Size = new Size(290, 19);
+        LoginTextField.Size = new Size(403, 19);
         LoginTextField.TabIndex = 0;
         LoginTextField.KeyDown += LoginTextField_KeyDown;
         // 
@@ -51,8 +52,9 @@ partial class Login {
         LoginButton.FlatAppearance.BorderSize = 0;
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        LoginButton.ForeColor = Color.FromArgb(224, 224, 224);
-        LoginButton.Location = new Point(12, 49);
+        LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
+        LoginButton.Location = new Point(13, 53);
+        LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
         LoginButton.Size = new Size(75, 19);
         LoginButton.TabIndex = 5;
@@ -66,8 +68,9 @@ partial class Login {
         WaitingServerText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         WaitingServerText.AutoSize = true;
         WaitingServerText.Font = new Font("Consolas", 12F);
-        WaitingServerText.ForeColor = Color.FromArgb(224, 224, 224);
-        WaitingServerText.Location = new Point(93, 49);
+        WaitingServerText.ForeColor = Color.FromArgb(227, 208, 255);
+        WaitingServerText.Location = new Point(96, 53);
+        WaitingServerText.Margin = new Padding(4, 0, 4, 0);
         WaitingServerText.Name = "WaitingServerText";
         WaitingServerText.Size = new Size(108, 19);
         WaitingServerText.TabIndex = 6;
@@ -75,16 +78,19 @@ partial class Login {
         // 
         // Login
         // 
-        AutoScaleDimensions = new SizeF(7F, 15F);
+        AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(314, 80);
+        ClientSize = new Size(429, 85);
         Controls.Add(WaitingServerText);
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
+        Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        ForeColor = Color.FromArgb(227, 208, 255);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         Icon = (Icon)resources.GetObject("$this.Icon");
+        Margin = new Padding(4);
         MaximizeBox = false;
         Name = "Login";
         StartPosition = FormStartPosition.CenterScreen;

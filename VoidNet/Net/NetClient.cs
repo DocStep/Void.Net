@@ -9,12 +9,15 @@ namespace VoidNet;
 
 
 internal class NetClient : NetMember {
-    internal NetClient (string name) : base(nameConsole) {
+    internal NetClient (Main main, string name) : base(nameConsole) {
+        this.main = main;
         lib.ConsoleTitle(name);
         nickname = name;
     }
 
-    internal TcpClient client;
+    internal Main main;
+
+    internal TcpClient tcpClient;
     internal const string nameConsole = "Client";
     internal string nickname = string.Empty;
 
@@ -27,15 +30,16 @@ internal class NetClient : NetMember {
 
 
     internal async Task Connect () {
-        client = new TcpClient();
-        Log("Connecting");
-        await client.ConnectAsync("127.0.0.1", lib.port);
-        _ = StartReceiving(client);
+        tcpClient = new TcpClient();
+        string ip = "127.0.0.1";
+        Log($"Connecting to {ip}:{lib.port}...");
+        await tcpClient.ConnectAsync(ip, lib.port);
+        _ = StartReceiving(tcpClient);
         /// LogIn
-        await SendMessage(client.GetStream(), MessageTypes.LogIn, nickname);
+        await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn, nickname);
     }
     internal void Disconnect () {
-        client.Dispose();
+        tcpClient.Dispose();
     }
 
 
@@ -50,16 +54,13 @@ internal class NetClient : NetMember {
                 MessageTypes type = (MessageTypes)header[0];
                 int length = BitConverter.ToInt32(header, 1);
 
-                /// Read payload
                 byte[] payload = await ReadExact(stream, length);
-
-                /// Dispatch
                 HandleMessage(type, payload);
             }
         } catch (Exception ex) {
-            Log($"{NetServer.nameConsole} Disconnected or error: {ex.Message}");
+            Log($"{Server.NetServer.nameConsole} Disconnected or error: {ex.Message}");
         }
-        Log("ReceivingEnded");
+        Log("Receiving Ended");
         de_Close?.Invoke();
     }
 
@@ -86,19 +87,17 @@ internal class NetClient : NetMember {
                 string nickname = parts[0];
                 message = parts[1];
 
-                Log(message, "[Chat] " + nickname);
+                Log(lib.ToLineFormat(nickname, message), "Chat");
                 de_MessageReceived?.Invoke(nickname, message);
                 break;
             case MessageTypes.ScrollToEnd:
                 de_ScrollDown?.Invoke();
                 break;
             default:
-                Log($" ! Unhandled header");
+                Log($"! Unhandled header");
                 break;
         }
     }
-
-
 
 
     internal async static Task SendMessage (NetworkStream stream, MessageTypes type, string message) {
@@ -117,34 +116,32 @@ internal class NetClient : NetMember {
     }
 
 
+    internal async void StartServer () {
+        if (tcpClient.Connected) return;
 
-    internal const string configFileFolder = @"/";
-    internal const string configFileName = "config.cfg";
+        Log($"No {Server.NetServer.nameConsole}");
+        Server.NetServer server = new Server.NetServer();
+        server.de_OnExit += main.Exit;
+        _ = new Server.NetServer().Start();
+    }
 
-    internal const string config_name = "name";
 
 
     internal static string ConfigLoad () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+        string path = Path.Combine(Directory.GetCurrentDirectory(), Dirs.configFileName);
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
             if (!string.IsNullOrEmpty(lines[0])) return lines[0].Split(":")[1];
-            Console.WriteLine($"Config Loaded");
+            Console.WriteLine($"Config loaded");
         } else {
-            Console.WriteLine($"No Config");
+            Console.WriteLine($"No config");
         }
         return null;
     }
     internal void ConfigSave (string name) {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
-        File.WriteAllText(path, $"{config_name}:{name}");
+        string path = Path.Combine(Directory.GetCurrentDirectory(), Dirs.configFileName);
+        File.WriteAllText(path, $"{Dirs.config_name}:{name}");
         Log($"Config Saved");
-    }
-
-
-    internal override void Log (string text, string nickname = null) {
-        if (nickname == null) Console.WriteLine(lib.ToLineFormat($"[{name}]", text));
-        else Console.WriteLine(lib.ToLineFormat(nickname, text));
     }
 
 }

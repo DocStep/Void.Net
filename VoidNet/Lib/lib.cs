@@ -7,17 +7,18 @@ using System.Net.Sockets;
 
 namespace VoidNet;
 
+
 internal class lib {
 
     [DllImport("kernel32.dll")]
     static extern bool AllocConsole ();
-    public static bool withConsole = false;
+    public static bool usesConsole = false;
     public static void ConsoleStart () {
-        withConsole = true;
+        usesConsole = true;
         AllocConsole();
     }
     public static void ConsoleTitle (string name) {
-        if (!lib.withConsole) return;
+        if (!lib.usesConsole) return;
         Console.Title = name;
     }
 
@@ -40,20 +41,21 @@ internal class lib {
 
 
 
-    internal const int port = 5000;
+    internal static int port = 5000;
     //internal const char messageSeparator = '\u001F';
     internal const char messageSeparator = '|';
 
     internal static string ToLineFormat (string name, string text) {
-        return name + ": " + text;
+        return $"[{name}] {text}";
     }
 
-    internal async static Task<(int typeI, string payload)> StreamListenerParser (NetworkStream stream, string debug) {
-        Console.WriteLine($"{debug} Started");
+
+    internal async static Task<(int typeI, string payloadS)> StreamListenerParser (NetworkStream stream, string debug) {
+        Console.WriteLine($"{debug} started");
         byte[] header = new byte[5]; /// 1 byte type + 4 bytes length
         int read = await stream.ReadAsync(header, 0, 5);
         if (read == 0) {
-            Console.WriteLine($"{debug} Disconnected");
+            Console.WriteLine($"{debug} disconnected");
             return (-1, null); /// Disconnected
         }
 
@@ -71,7 +73,7 @@ internal class lib {
         }
 
         string message = bytes_string(payload);
-        Console.WriteLine($"{debug} Parsed: ({typeI}:{message})");
+        Console.WriteLine($"{debug} parsed ({typeI}:{message})");
         return (typeI, message);
     }
 

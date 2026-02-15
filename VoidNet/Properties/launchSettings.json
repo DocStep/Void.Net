@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "VoidNet": {
+      "commandName": "Project"
+    },
+    "VoidNet -debug": {
+      "commandName": "Project",
+      "commandLineArgs": "-console"
+    }
+  }
+}

@@ -10,14 +10,15 @@ public partial class Main : Form {
 
         MessagesList.Items.Clear();
         Text = Text + $" ({name})";
-        client = new NetClient(name);
+        client = new NetClient(this, name);
         client.de_ScrollDown += ScrollDown;
         client.de_Close += Exit;
     }
 
-    internal NetServer server;
     internal NetClient client;
+    //private Server.NetServer server;
     internal Action<string> de_OnConnectionTry;
+    internal Action de_Exit;
 
 
     internal async Task Init () {
@@ -25,20 +26,16 @@ public partial class Main : Form {
         _ = client.Connect();
 
         for (int i = 0; i < NetClient.attempts; i++) {
-            if (client.client.Connected) break;
+            if (client.tcpClient.Connected) break;
             else {
-                string connectionLog = $"Waiting for {NetServer.nameConsole}...{i+1}";
+                string connectionLog = $"Waiting for {Server.NetServer.nameConsole}...{i+1}";
                 de_OnConnectionTry?.Invoke(connectionLog);
                 client.Log(connectionLog);
                 await Task.Delay(100);
             } 
         }
 
-        client.Log($"Connected: {client.client.Connected}");
-        if (!client.client.Connected) {
-            server = new NetServer();
-            _ = server.Start();
-        }
+        client.StartServer();
 
         client.ConfigSave(client.nickname);
     }
@@ -60,7 +57,7 @@ public partial class Main : Form {
         string textTrimmed = text.Trim();
         if (string.IsNullOrEmpty(textTrimmed)) return;
 
-        await NetClient.SendMessage(client.client.GetStream(), MessageTypes.Chat, text);
+        await NetClient.SendMessage(client.tcpClient.GetStream(), MessageTypes.Chat, text);
         TextField.Text = string.Empty;
     }
 
@@ -88,7 +85,7 @@ public partial class Main : Form {
         //client.de_MessageReceived -= AddMessage;
         client.Disconnect();
 
-        server?.de_OnExit?.Invoke();
+        de_Exit?.Invoke();
 
         Exit();
     }

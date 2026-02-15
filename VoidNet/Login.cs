@@ -25,7 +25,7 @@ public partial class Login : Form {
     }
 
     private async void LoginMain () {
-        string name = LoginTextField.Text;
+        string name = LoginTextField.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
 
         Main main = new Main(name);
