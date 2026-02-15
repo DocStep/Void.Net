@@ -11,11 +11,4 @@ internal static class Dirs {
     internal static string chatFilePath => Path.Combine(Directory.GetCurrentDirectory(), chatFileName);
 
 
-
-    internal const string configFileFolder = @"/";
-    internal const string configFileName = "config.cfg";
-
-    internal const string config_name = "name";
-
-
 }

@@ -20,7 +20,9 @@ internal class NetMember {
         //}
     }
 
-
+    /*internal virtual void Log (string text) {
+        Console.WriteLine(lib.ToLineFormat(name, text));
+    }*/
     internal virtual void Log (string text, string nickname = null) {
         Console.WriteLine(lib.ToLineFormat(nickname != null ? nickname : name, text));
     }

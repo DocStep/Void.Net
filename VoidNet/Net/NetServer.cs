@@ -26,8 +26,9 @@ internal class NetServer : NetMember {
 
 
     internal async Task Start () {
-        Log($"Started at {IPAddress.Loopback}:{lib.port}");
-        TcpListener listener = new TcpListener(IPAddress.Loopback, lib.port);
+        //string ip = IPAddress.Loopback;
+        Log($"Started at {IPAddress.Any}:{lib.port}");
+        TcpListener listener = new TcpListener(IPAddress.Any, lib.port);
         listener.Start();
 
         while (true) {

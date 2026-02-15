@@ -7,8 +7,17 @@ public partial class Login : Form {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
-        string name = NetClient.ConfigLoad();
+        Dictionary<string, string> config = Config.ConfigLoad();
+        string name = string.Empty;
+        string ip = string.Empty;
+        if (config != null) {
+            name = config[Config.config_name];
+            ip = config[Config.config_ip];
+        }
+
         LoginTextField.Text = name;
+        IPTextField.Text = ip;
+
         WaitingServerText.Text = string.Empty;
     }
 
@@ -28,15 +37,25 @@ public partial class Login : Form {
         string name = LoginTextField.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
 
-        Main main = new Main(name);
+        string ip = IPTextField.Text;
+        //if (!Config.IsValidIPv4(ip) && !Config.IsValidIPv6(ip)) return;
+
+        Main main = new Main(name, ip);
         main.de_OnConnectionTry += ConnectionTryUpdate;
 
         LoginTextField.Enabled = false;
         LoginButton.Enabled = false;
         
-        await main.Init();
+        bool res = await main.Init();
 
-        this.Hide();
+        if (!res) {
+            LoginTextField.Enabled = true;
+            LoginButton.Enabled = true;
+            ConnectionTryUpdate(string.Empty);
+            return;
+        }
+
+        Hide();
         main.Show();
         Console.WriteLine();
     }

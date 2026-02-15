@@ -9,10 +9,12 @@ namespace VoidNet;
 
 
 internal class NetClient : NetMember {
-    internal NetClient (Main main, string name) : base(nameConsole) {
+    internal NetClient (Main main, string name, string ip) : base(nameConsole) {
         this.main = main;
         lib.ConsoleTitle(name);
         nickname = name;
+        this.ip = ip;
+        //this.ip = "127.0.0.1";
     }
 
     internal Main main;
@@ -20,18 +22,18 @@ internal class NetClient : NetMember {
     internal TcpClient tcpClient;
     internal const string nameConsole = "Client";
     internal string nickname = string.Empty;
+    internal string ip = string.Empty;
 
     internal Action<string, string> de_MessageReceived;
     internal Action<string> de_TryConnect;
     internal Action de_ScrollDown;
     internal Action de_Close;
 
-    internal const int attempts = 5;
+    internal const int attempts = 10;
 
 
     internal async Task Connect () {
         tcpClient = new TcpClient();
-        string ip = "127.0.0.1";
         Log($"Connecting to {ip}:{lib.port}...");
         await tcpClient.ConnectAsync(ip, lib.port);
         _ = StartReceiving(tcpClient);
@@ -116,32 +118,21 @@ internal class NetClient : NetMember {
     }
 
 
-    internal async void StartServer () {
+    internal async Task StartServer () {
         if (tcpClient.Connected) return;
 
         Log($"No {Server.NetServer.nameConsole}");
         Server.NetServer server = new Server.NetServer();
         server.de_OnExit += main.Exit;
-        _ = new Server.NetServer().Start();
+        _ = server.Start();
+        return;
     }
 
-
-
-    internal static string ConfigLoad () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), Dirs.configFileName);
-        if (File.Exists(path)) {
-            string[] lines = File.ReadAllLines(path);
-            if (!string.IsNullOrEmpty(lines[0])) return lines[0].Split(":")[1];
-            Console.WriteLine($"Config loaded");
-        } else {
-            Console.WriteLine($"No config");
+    /*private async void scan () {
+        for (int i = 1; i < 255; i++) {
+            string ip = $"26.145.83.{i}";
+            _ = TryConnect(ip);
         }
-        return null;
-    }
-    internal void ConfigSave (string name) {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), Dirs.configFileName);
-        File.WriteAllText(path, $"{Dirs.config_name}:{name}");
-        Log($"Config Saved");
-    }
+    }*/
 
 }

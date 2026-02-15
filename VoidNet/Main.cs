@@ -4,13 +4,13 @@ namespace VoidNet;
 
 
 public partial class Main : Form {
-    public Main (string name) {
+    public Main (string name, string ip) {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
         MessagesList.Items.Clear();
         Text = Text + $" ({name})";
-        client = new NetClient(this, name);
+        client = new NetClient(this, name, ip);
         client.de_ScrollDown += ScrollDown;
         client.de_Close += Exit;
     }
@@ -21,23 +21,34 @@ public partial class Main : Form {
     internal Action de_Exit;
 
 
-    internal async Task Init () {
+    internal async Task<bool> Init () {
         client.de_MessageReceived += AddMessage;
         _ = client.Connect();
 
+        /// Try Connect
+        if (await TryConnect()) return true;
+
+        /// Host Server
+        await client.StartServer();
+
+        /// Try Connect Again
+        return await TryConnect();
+    }
+
+
+    private async Task<bool> TryConnect () {
         for (int i = 0; i < NetClient.attempts; i++) {
-            if (client.tcpClient.Connected) break;
-            else {
+            if (client.tcpClient.Connected) {
+                Config.ConfigSave(client);
+                return true;
+            } else {
                 string connectionLog = $"Waiting for {Server.NetServer.nameConsole}...{i+1}";
                 de_OnConnectionTry?.Invoke(connectionLog);
                 client.Log(connectionLog);
                 await Task.Delay(100);
-            } 
+            }
         }
-
-        client.StartServer();
-
-        client.ConfigSave(client.nickname);
+        return false;
     }
 
 
@@ -53,6 +64,10 @@ public partial class Main : Form {
     }
 
     private async void SendMessage () {
+        if (!client.tcpClient.Connected) {
+            client.Log("! Not connected");
+            return;
+        }
         string text = TextField.Text;
         string textTrimmed = text.Trim();
         if (string.IsNullOrEmpty(textTrimmed)) return;
