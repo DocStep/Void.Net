@@ -8,17 +8,20 @@ using System.Threading;
 namespace VoidNet;
 
 
-internal class NetClient {
-    internal NetClient (string name) {
-        this.nickname = name;
+internal class NetClient : NetMember {
+    internal NetClient (string name) : base(nameConsole) {
+        lib.ConsoleTitle(name);
+        nickname = name;
     }
 
     internal TcpClient client;
-    private const string name = "Client";
+    internal const string nameConsole = "Client";
     internal string nickname = string.Empty;
 
     internal Action<string, string> de_MessageReceived;
     internal Action<string> de_TryConnect;
+    internal Action de_ScrollDown;
+    internal Action de_Close;
 
     internal const int attempts = 5;
 
@@ -54,8 +57,10 @@ internal class NetClient {
                 HandleMessage(type, payload);
             }
         } catch (Exception ex) {
-            Console.WriteLine("Disconnected or error: " + ex.Message);
+            Log($"{NetServer.nameConsole} Disconnected or error: {ex.Message}");
         }
+        Log("ReceivingEnded");
+        de_Close?.Invoke();
     }
 
     private async Task<byte[]> ReadExact (NetworkStream stream, int size) {
@@ -73,14 +78,19 @@ internal class NetClient {
     }
 
     private void HandleMessage (MessageTypes type, byte[] payload) {
+        string[] parts;
+        string message;
         switch (type) {
             case MessageTypes.Chat:
-                string[] parts = lib.payloadS_nicknameMessage(lib.bytes_string(payload));
+                parts = lib.payloadS_nicknameMessage(lib.bytes_string(payload));
                 string nickname = parts[0];
-                string message = parts[1];
+                message = parts[1];
 
                 Log(message, "[Chat] " + nickname);
                 de_MessageReceived?.Invoke(nickname, message);
+                break;
+            case MessageTypes.ScrollToEnd:
+                de_ScrollDown?.Invoke();
                 break;
             default:
                 Log($" ! Unhandled header");
@@ -125,14 +135,14 @@ internal class NetClient {
         }
         return null;
     }
-    internal static void ConfigSave (string name) {
+    internal void ConfigSave (string name) {
         string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         File.WriteAllText(path, $"{config_name}:{name}");
-        Console.WriteLine($"Config Saved");
+        Log($"Config Saved");
     }
 
 
-    internal void Log (string text, string nickname = null) {
+    internal override void Log (string text, string nickname = null) {
         if (nickname == null) Console.WriteLine(lib.ToLineFormat($"[{name}]", text));
         else Console.WriteLine(lib.ToLineFormat(nickname, text));
     }

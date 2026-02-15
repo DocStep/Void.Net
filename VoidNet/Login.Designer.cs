@@ -24,6 +24,7 @@ partial class Login {
     ///  the contents of this method with the code editor.
     /// </summary>
     private void InitializeComponent () {
+        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Login));
         LoginTextField = new TextBox();
         LoginButton = new Button();
         WaitingServerText = new Label();
@@ -83,6 +84,7 @@ partial class Login {
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
         FormBorderStyle = FormBorderStyle.FixedSingle;
+        Icon = (Icon)resources.GetObject("$this.Icon");
         MaximizeBox = false;
         Name = "Login";
         StartPosition = FormStartPosition.CenterScreen;

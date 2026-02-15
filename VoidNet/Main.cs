@@ -7,7 +7,12 @@ public partial class Main : Form {
     public Main (string name) {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
+
+        MessagesList.Items.Clear();
+        Text = Text + $" ({name})";
         client = new NetClient(name);
+        client.de_ScrollDown += ScrollDown;
+        client.de_Close += Exit;
     }
 
     internal NetServer server;
@@ -22,7 +27,7 @@ public partial class Main : Form {
         for (int i = 0; i < NetClient.attempts; i++) {
             if (client.client.Connected) break;
             else {
-                string connectionLog = $"Waiting for {NetServer.name}...{i+1}";
+                string connectionLog = $"Waiting for {NetServer.nameConsole}...{i+1}";
                 de_OnConnectionTry?.Invoke(connectionLog);
                 client.Log(connectionLog);
                 await Task.Delay(100);
@@ -35,7 +40,7 @@ public partial class Main : Form {
             _ = server.Start();
         }
 
-        await NetClient.ConfigSave(client.nickname);
+        client.ConfigSave(client.nickname);
     }
 
 
@@ -66,6 +71,16 @@ public partial class Main : Form {
     }
 
 
+    internal void ScrollDown () {
+        MessagesList.TopIndex = MessagesList.Items.Count-1;
+    }
+
+
+
+    internal void Exit () {
+        Application.Exit();
+    }
+
 
     protected override void OnFormClosed (FormClosedEventArgs e) {
         base.OnFormClosed(e);
@@ -75,7 +90,7 @@ public partial class Main : Form {
 
         server?.de_OnExit?.Invoke();
 
-        Application.Exit();
+        Exit();
     }
 
 }

@@ -24,6 +24,7 @@ partial class Main {
     ///  the contents of this method with the code editor.
     /// </summary>
     private void InitializeComponent () {
+        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Main));
         TextField = new TextBox();
         Send = new Button();
         MessagesList = new ListBox();
@@ -64,12 +65,12 @@ partial class Main {
         // 
         // MessagesList
         // 
-        MessagesList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         MessagesList.BackColor = Color.FromArgb(16, 16, 16);
         MessagesList.BorderStyle = BorderStyle.None;
         MessagesList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         MessagesList.ForeColor = Color.FromArgb(224, 224, 224);
         MessagesList.FormattingEnabled = true;
+        MessagesList.HorizontalScrollbar = true;
         MessagesList.Location = new Point(13, 0);
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
@@ -88,6 +89,7 @@ partial class Main {
         Controls.Add(Send);
         Controls.Add(TextField);
         Font = new Font("Consolas", 12F);
+        Icon = (Icon)resources.GetObject("$this.Icon");
         Margin = new Padding(4);
         Name = "Main";
         StartPosition = FormStartPosition.CenterScreen;

@@ -10,7 +10,7 @@ internal static class Program {
     /// </summary>
     [STAThread]
     static async Task Main () {
-        //lib.AllocConsole();
+        //lib.Console();
 
         ApplicationConfiguration.Initialize();
         Application.Run(new Login());

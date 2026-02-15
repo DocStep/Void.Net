@@ -10,7 +10,16 @@ namespace VoidNet;
 internal class lib {
 
     [DllImport("kernel32.dll")]
-    public static extern bool AllocConsole ();
+    static extern bool AllocConsole ();
+    public static bool withConsole = false;
+    public static void ConsoleStart () {
+        withConsole = true;
+        AllocConsole();
+    }
+    public static void ConsoleTitle (string name) {
+        if (!lib.withConsole) return;
+        Console.Title = name;
+    }
 
     /// Win10 Dark Frame
     const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
