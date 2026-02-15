@@ -11,7 +11,7 @@ namespace VoidNet;
 
 internal class NetServer {
     internal NetServer () {
-        de_OnExit += ChatHistorySave;
+        //de_OnExit += ChatHistorySaveAll;
         ChatHistoryLoad();
     }
 
@@ -20,6 +20,7 @@ internal class NetServer {
     internal Action de_OnExit;
 
     private Dictionary<TcpClient, ClientConnection> Clients = new();
+    private List<string> ChatHistorySaved = new List<string>();
     private List<string> ChatHistory = new List<string>();
 
 
@@ -32,7 +33,7 @@ internal class NetServer {
         while (true) {
             TcpClient client = await listener.AcceptTcpClientAsync();
             while (true) {
-                (int typeI, string s_payload) = await lib.StreamListenerParser(client.GetStream(), $"{name}: Listener");
+                (int typeI, string s_payload) = await lib.StreamListenerParser(client.GetStream(), $"[{name}]: Listener");
                 if (s_payload == null) {
                     client.Close();
                     break; /// Disconnected
@@ -43,7 +44,7 @@ internal class NetServer {
                 switch (type) {
                     case MessageTypes.LogIn:
                         RegisterClient(client, s_payload);
-
+                        await SendChatHistory(client);
                         break;
                     case MessageTypes.LogOut:
 
@@ -52,9 +53,10 @@ internal class NetServer {
                         ClientConnection clientConnection = Clients[client];
                         string s_payloadMessage = lib.nicknameMessage_payloadS(clientConnection.nickname, s_payload);
                         ChatHistory.Add(s_payloadMessage);
+                        _ = ChatHistorySave(s_payloadMessage);
                         //string chatLine = lib.nicknameMessage_payloadS(clientConnection.nickname, s_payload);
                         //ChatHistory.Add(chatLine);
-                        await SendToClientAll(type, lib.string_bytes(s_payloadMessage));
+                        await SendMessageToClientAll(type, lib.string_bytes(s_payloadMessage));
                         break;
                     default:
                         Log($" ! Unhandled header");
@@ -68,7 +70,7 @@ internal class NetServer {
 
 
 
-    internal async Task SendToClient (TcpClient client, MessageTypes type, byte[] payload) {
+    internal async Task SendMessageToClient (TcpClient client, MessageTypes type, byte[] payload, bool silenced = false) {
         if (client == null || !client.Connected) return;
 
         NetworkStream stream = client.GetStream();
@@ -80,13 +82,13 @@ internal class NetServer {
 
         await stream.WriteAsync(packet, 0, packet.Length);
 
-        Log($"Send:{packet.Length}");
+        if (!silenced) Log($"Send:{packet.Length}");
     }
-    internal async Task SendToClientAll (MessageTypes type, byte[] payload) {
+    internal async Task SendMessageToClientAll (MessageTypes type, byte[] payload) {
         Log($"SendToAll Payload:{payload.Length}");
         foreach (var clientConnectKV in Clients) {
             TcpClient client = clientConnectKV.Value.Client;
-            if (client.Connected) await SendToClient(client, type, payload);
+            if (client.Connected) await SendMessageToClient(client, type, payload);
         }
     }
 
@@ -111,19 +113,38 @@ internal class NetServer {
     }
 
 
-    const string chatFileFolder = @"/";
-    const string chatFileName = "Chat.txt";
+    private async Task SendChatHistory (TcpClient client) {
+        ClientConnection clientConnect = Clients[client];
+        for (int i = 0; i < ChatHistory.Count; i++) {
+            //Log($"Send to {clientConnect.nickname}: {ChatHistory[i]}");
+            await SendMessageToClient(client, MessageTypes.Chat, lib.string_bytes(ChatHistory[i]), silenced: true);
+        }
+    }
 
-    private async void ChatHistorySave () {
+
+
+    const string chatFileFolder = @"/";
+    const string chatFileName = "ChatHistory.txt";
+
+    private object block = new object();
+    private async Task ChatHistorySave (string text) {
+        //lock (block) {
         string path = Path.Combine(Directory.GetCurrentDirectory(), chatFileName);
-        File.AppendAllLines(path, ChatHistory);
+        File.AppendAllText(path, text + Environment.NewLine);
+        //Log("Chat Saved: " + path);
+        //}
+    }
+    private async void ChatHistorySaveAll () {
+        string path = Path.Combine(Directory.GetCurrentDirectory(), chatFileName);
+        File.AppendAllLines(path, ChatHistorySaved);
         Log("Chat Saved: " + path);
     }
     private async void ChatHistoryLoad () {
         string path = Path.Combine(Directory.GetCurrentDirectory(), chatFileName);
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
-            ChatHistory = lines.ToList();
+            ChatHistorySaved = lines.ToList();
+            ChatHistory.AddRange(ChatHistorySaved);
             Log($"Chat History {lines.Length} entries");
         } else {
             Log("No Chat History");
@@ -131,8 +152,8 @@ internal class NetServer {
     }
 
 
-    internal void Log (string text) {
-        Console.WriteLine(lib.ToLineFormat(name, text));
+    internal static void Log (string text) {
+        Console.WriteLine(lib.ToLineFormat($"[{name}]", text));
     }
 
 }

@@ -14,10 +14,13 @@ internal class NetClient {
     }
 
     internal TcpClient client;
-    //private const string name = "Client";
-    internal string nickname = "";
+    private const string name = "Client";
+    internal string nickname = string.Empty;
 
     internal Action<string, string> de_MessageReceived;
+    internal Action<string> de_TryConnect;
+
+    internal const int attempts = 5;
 
 
     internal async Task Connect () {
@@ -76,7 +79,7 @@ internal class NetClient {
                 string nickname = parts[0];
                 string message = parts[1];
 
-                Log($"{message}", nickname);
+                Log(message, "[Chat] " + nickname);
                 de_MessageReceived?.Invoke(nickname, message);
                 break;
             default:
@@ -105,11 +108,32 @@ internal class NetClient {
 
 
 
+    internal const string configFileFolder = @"/";
+    internal const string configFileName = "config.cfg";
 
+    internal const string config_name = "name";
+
+
+    internal static string ConfigLoad () {
+        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+        if (File.Exists(path)) {
+            string[] lines = File.ReadAllLines(path);
+            if (!string.IsNullOrEmpty(lines[0])) return lines[0].Split(":")[1];
+            Console.WriteLine($"Config Loaded");
+        } else {
+            Console.WriteLine($"No Config");
+        }
+        return null;
+    }
+    internal static void ConfigSave (string name) {
+        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+        File.WriteAllText(path, $"{config_name}:{name}");
+        Console.WriteLine($"Config Saved");
+    }
 
 
     internal void Log (string text, string nickname = null) {
-        if (nickname == null) Console.WriteLine(lib.ToLineFormat(this.nickname, text));
+        if (nickname == null) Console.WriteLine(lib.ToLineFormat($"[{name}]", text));
         else Console.WriteLine(lib.ToLineFormat(nickname, text));
     }
 

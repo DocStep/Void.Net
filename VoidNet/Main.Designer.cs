@@ -31,52 +31,64 @@ partial class Main {
         // 
         // TextField
         // 
+        TextField.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         TextField.BackColor = Color.FromArgb(16, 16, 16);
-        TextField.Font = new Font("Segoe UI", 12F);
+        TextField.BorderStyle = BorderStyle.None;
+        TextField.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         TextField.ForeColor = Color.FromArgb(224, 224, 224);
-        TextField.Location = new Point(12, 421);
+        TextField.Location = new Point(13, 525);
+        TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
-        TextField.Size = new Size(698, 29);
+        TextField.Size = new Size(791, 19);
         TextField.TabIndex = 0;
         TextField.KeyDown += TextField_KeyDown;
         // 
         // Send
         // 
+        Send.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         Send.BackColor = Color.FromArgb(16, 16, 16);
+        Send.FlatAppearance.BorderColor = Color.FromArgb(64, 64, 64);
+        Send.FlatAppearance.BorderSize = 0;
         Send.FlatStyle = FlatStyle.Flat;
+        Send.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         Send.ForeColor = Color.FromArgb(224, 224, 224);
-        Send.Location = new Point(713, 421);
+        Send.Location = new Point(812, 525);
+        Send.Margin = new Padding(4);
         Send.Name = "Send";
-        Send.Size = new Size(75, 29);
+        Send.Size = new Size(75, 19);
         Send.TabIndex = 5;
         Send.Text = "Send";
+        Send.UseCompatibleTextRendering = true;
         Send.UseVisualStyleBackColor = false;
         Send.Click += Send_Click;
         // 
         // MessagesList
         // 
+        MessagesList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         MessagesList.BackColor = Color.FromArgb(16, 16, 16);
-        MessagesList.Font = new Font("Segoe UI", 12F);
+        MessagesList.BorderStyle = BorderStyle.None;
+        MessagesList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         MessagesList.ForeColor = Color.FromArgb(224, 224, 224);
         MessagesList.FormattingEnabled = true;
-        MessagesList.Location = new Point(12, 12);
+        MessagesList.Location = new Point(13, 0);
+        MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
         MessagesList.SelectionMode = SelectionMode.None;
-        MessagesList.Size = new Size(776, 403);
+        MessagesList.Size = new Size(874, 513);
         MessagesList.TabIndex = 12;
         // 
         // Main
         // 
-        AutoScaleDimensions = new SizeF(7F, 15F);
+        AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
-        BackColor = Color.FromArgb(16, 16, 16);
+        BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(800, 460);
+        ClientSize = new Size(900, 557);
         Controls.Add(MessagesList);
         Controls.Add(Send);
         Controls.Add(TextField);
-        MaximumSize = new Size(816, 499);
-        MinimumSize = new Size(816, 499);
+        Font = new Font("Consolas", 12F);
+        Margin = new Padding(4);
         Name = "Main";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";

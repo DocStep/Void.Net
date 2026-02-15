@@ -18,6 +18,7 @@ internal class lib {
     static extern int DwmSetWindowAttribute (IntPtr hwnd, int attr, ref int attrValue, int attrSize);
     internal static void EnableDarkMode (IntPtr handle) {
         int useDark = 1;
+        /// 91, 0, 255
         DwmSetWindowAttribute(handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
     }
 
