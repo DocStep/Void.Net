@@ -38,11 +38,12 @@ internal class NetServer : NetMember {
     }
 
 
-    private async Task HandleClient (TcpClient client) {
+    private async Task HandleClient (TcpClient client, bool silenced = false) {
+        Log("StartReceiving");
         try {
             while (true) {
                 (int typeI, byte[] payload) = 
-                    await NetMember.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener");
+                    await NetMember.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener", silenced: true);
                 if (payload == null) {
                     client.Close();
                     break;
@@ -52,8 +53,9 @@ internal class NetServer : NetMember {
                 HandleMessage(type, payload, client);
             }
         } catch (Exception ex) {
-            Log($"{nameConsole} error: {ex.Message}");
+            Log($"Error: {ex.Message}");
         }
+        Log("Receiving Ended");
     }
 
     protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client) {

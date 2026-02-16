@@ -14,6 +14,25 @@ internal class NetMember {
     internal readonly string name = string.Empty;
 
 
+    protected virtual async Task HandleClient (TcpClient client, bool silenced = false) {
+        Log("Receiving Start");
+        try {
+            while (true) {
+                (int typeI, byte[] payload) = await NetMember.StreamListenerParser(client.GetStream(), 
+                    debug: $"[{name}] Listener", silenced: silenced);
+                if (payload == null) {
+                    client.Close();
+                    break;
+                }
+
+                MessageTypes type = (MessageTypes)typeI;
+                HandleMessage(type, payload, client);
+            }
+        } catch (Exception ex) {
+            Log($"Error: {ex.Message}");
+        }
+        Log("Receiving Ended");
+    }
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debug, bool silenced = false) {

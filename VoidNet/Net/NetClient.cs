@@ -36,7 +36,7 @@ internal class NetClient : NetMember {
         tcpClient = new TcpClient();
         Log($"Connecting to {ip}:{lib.port}...");
         await tcpClient.ConnectAsync(ip, lib.port);
-        _ = StartReceiving(tcpClient);
+        _ = HandleClient(tcpClient);
         /// LogIn
         await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn, nickname);
     }
@@ -45,24 +45,8 @@ internal class NetClient : NetMember {
     }
 
 
-    protected async Task StartReceiving (TcpClient client) {
-        Log("StartReceiving");
-        try {
-            while (client.Connected) {
-                (int typeI, byte[] payload) =
-                    await NetMember.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener", silenced: true);
-                if (payload == null) {
-                    client.Close();
-                    break;
-                }
-
-                MessageTypes type = (MessageTypes)typeI;
-                HandleMessage(type, payload);
-            }
-        } catch (Exception ex) {
-            Log($"{Server.NetServer.nameConsole} Disconnected or error: {ex.Message}");
-        }
-        Log("Receiving Ended");
+    protected override async Task HandleClient (TcpClient client, bool silenced = false) {
+        await base.HandleClient(client, silenced);
         de_Close?.Invoke();
     }
 
