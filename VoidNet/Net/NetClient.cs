@@ -36,7 +36,7 @@ internal class NetClient : NetMember {
         tcpClient = new TcpClient();
         Log($"Connecting to {ip}:{lib.port}...");
         await tcpClient.ConnectAsync(ip, lib.port);
-        _ = HandleClient(tcpClient);
+        _ = HandleClient(tcpClient, silenced: true);
         /// LogIn
         await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn, nickname);
     }
@@ -101,11 +101,6 @@ internal class NetClient : NetMember {
         return;
     }
 
-    /*private async void scan () {
-        for (int i = 1; i < 255; i++) {
-            string ip = $"26.145.83.{i}";
-            _ = TryConnect(ip);
-        }
-    }*/
+    
 
 }

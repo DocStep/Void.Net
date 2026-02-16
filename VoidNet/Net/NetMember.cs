@@ -14,7 +14,7 @@ internal class NetMember {
     internal readonly string name = string.Empty;
 
 
-    protected virtual async Task HandleClient (TcpClient client, bool silenced = false) {
+    protected virtual async Task HandleClient (TcpClient client, bool silenced) {
         Log("Receiving Start");
         try {
             while (true) {

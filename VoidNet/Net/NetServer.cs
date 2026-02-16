@@ -33,30 +33,11 @@ internal class NetServer : NetMember {
 
         while (true) {
             TcpClient client = await listener.AcceptTcpClientAsync();
-            _ = HandleClient(client);
+            _ = HandleClient(client, silenced: false);
         }
     }
 
 
-    private async Task HandleClient (TcpClient client, bool silenced = false) {
-        Log("StartReceiving");
-        try {
-            while (true) {
-                (int typeI, byte[] payload) = 
-                    await NetMember.StreamListenerParser(client.GetStream(), debug: $"[{name}] Listener", silenced: true);
-                if (payload == null) {
-                    client.Close();
-                    break;
-                }
-
-                MessageTypes type = (MessageTypes)typeI;
-                HandleMessage(type, payload, client);
-            }
-        } catch (Exception ex) {
-            Log($"Error: {ex.Message}");
-        }
-        Log("Receiving Ended");
-    }
 
     protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client) {
         string payloadS;
@@ -88,9 +69,6 @@ internal class NetServer : NetMember {
         }
     }
 
-    internal async Task ClientDisconnect () {
-        await SendMessageToAll(MessageTypes.LogOut, $"ClientDisconnected");
-    } 
 
     internal async Task SendMessageToClient (TcpClient client, MessageTypes type, byte[] payload, bool silenced = false) {
         if (client == null || !client.Connected) return;
@@ -116,10 +94,6 @@ internal class NetServer : NetMember {
     }
 
 
-    private TcpClient GetClient (string nickname) {
-        TcpClient client = Clients.First(x => x.Value.nickname == nickname).Value.Client;
-        return client;
-    }
     private bool ConnectClient (TcpClient client, string payloadS) {
         if (Clients.ContainsKey(client)) {
             Log("! Already exists");
@@ -134,7 +108,14 @@ internal class NetServer : NetMember {
         Log($"{payloadS} connected. Total: {Clients.Count}");
         return true;
     }
+    private TcpClient GetClient (string nickname) {
+        TcpClient client = Clients.First(x => x.Value.nickname == nickname).Value.Client;
+        return client;
+    }
 
+    private async Task ClientDisconnect () {
+        await SendMessageToAll(MessageTypes.LogOut, $"ClientDisconnected");
+    }
 
     private async Task SendChatHistory (TcpClient client) {
         ClientConnection clientConnect = Clients[client];
@@ -153,11 +134,6 @@ internal class NetServer : NetMember {
     }
 
 
-    /*protected async void ChatHistorySaveAll () {
-        string path = Dirs.chatFilePath;
-        File.AppendAllLines(path, ChatHistorySaved);
-        Log("Chat Saved: " + path);
-    }*/
     private async void ChatHistoryLoad () {
         string path = Dirs.chatFilePath;
         if (File.Exists(path)) {
