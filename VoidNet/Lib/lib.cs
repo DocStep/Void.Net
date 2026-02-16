@@ -41,7 +41,8 @@ internal class lib {
 
 
 
-    internal static int port = 5000;
+    internal static int port = 7777;
+    internal static int portEmmitter = 7778;
     //internal const char messageSeparator = '\u001F';
     internal const char messageSeparator = '|';
 

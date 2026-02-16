@@ -9,40 +9,98 @@ namespace VoidNet;
 
 
 internal class NetClient : NetMember {
-    internal NetClient (Main main, string name, string ip) : base(nameConsole) {
+    internal NetClient (Main main, string name) : base(nameConsole) {
         this.main = main;
         lib.ConsoleTitle(name);
         nickname = name;
-        this.ip = ip;
-        //this.ip = "127.0.0.1";
+
+        tcpClient = new TcpClient();
     }
 
     internal Main main;
 
-    internal TcpClient tcpClient;
     internal const string nameConsole = "Client";
+
+    internal TcpClient tcpClient;
     internal string nickname = string.Empty;
-    internal string ip = string.Empty;
 
     internal Action<string, string> de_MessageReceived;
     internal Action<string> de_TryConnect;
     internal Action de_ScrollDown;
     internal Action de_Close;
 
-    internal const int attempts = 10;
+    internal const int connectAttempts = 10;
+    internal const int connectDelay = 100;
 
 
-    internal async Task Connect () {
-        tcpClient = new TcpClient();
-        Log($"Connecting to {ip}:{lib.port}...");
-        await tcpClient.ConnectAsync(ip, lib.port);
-        _ = HandleClient(tcpClient, silenced: true);
-        /// LogIn
-        await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn, nickname);
+
+    internal async Task<bool> Start () {
+        if (await Connect()) return true;
+        await Server.NetServer.Start(this);
+        return await Connect();
     }
+
+    internal async Task<bool> Connect () {
+        Log($"Searching {Server.NetServer.nameEmitterConsole}...");
+        IPEndPoint server = await Discover(lib.portEmmitter, connectAttempts, connectDelay);
+        if (server == null) return false;
+
+        try {
+            Log($"Connecting to {server}...");
+            await tcpClient.ConnectAsync(server.Address, lib.port);
+        } catch {
+            Log("TCP connect failed");
+            return false;
+        }
+
+        _ = HandleClient(tcpClient, silenced: true);
+
+        await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn, nickname);
+
+        Config.ConfigSave(this);
+        return true;
+    }
+
+
     internal void Disconnect () {
         tcpClient.Dispose();
     }
+
+
+
+
+    public async Task<IPEndPoint> Discover (int port, int attemptsConnect, int delayMs) {
+        using UdpClient udp = new UdpClient();
+        udp.EnableBroadcast = true;
+
+        byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
+        IPEndPoint broadcast = new IPEndPoint(IPAddress.Broadcast, port);
+
+        for (int i = 0; i < attemptsConnect; i++) {
+            await udp.SendAsync(data, data.Length, broadcast);
+            var receiveTask = udp.ReceiveAsync();
+            var delayTask = Task.Delay(delayMs);
+
+            var completed = await Task.WhenAny(receiveTask, delayTask);
+            if (completed == receiveTask) {
+                UdpReceiveResult result = receiveTask.Result;
+                string response = Encoding.UTF8.GetString(result.Buffer);
+
+                if (response.StartsWith(DISCOVER_MESSAGE_RESPONSE))
+                    return result.RemoteEndPoint;
+            }
+
+            Log($"Waiting for {Server.NetServer.nameConsole}...{i+1}");
+            /// Small spacing between attempts (optional but cleaner)
+            //await Task.Delay(10);
+        }
+
+        Log($"No {Server.NetServer.nameEmitterConsole}...");
+        return null;
+    }
+
+
+
 
 
     protected override async Task HandleClient (TcpClient client, bool silenced = false) {
@@ -91,16 +149,5 @@ internal class NetClient : NetMember {
     }
 
 
-    internal async Task StartServer () {
-        if (tcpClient.Connected) return;
-
-        Log($"No {Server.NetServer.nameConsole}");
-        Server.NetServer server = new Server.NetServer();
-        server.de_OnExit += main.Exit;
-        _ = server.Start();
-        return;
-    }
-
-    
 
 }

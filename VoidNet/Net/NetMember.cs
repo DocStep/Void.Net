@@ -14,6 +14,10 @@ internal class NetMember {
     internal readonly string name = string.Empty;
 
 
+    protected const string DISCOVER_MESSAGE = "DISCOVER_VOID_SERVER";
+    protected const string DISCOVER_MESSAGE_RESPONSE = "VOID_SERVER";
+
+
     protected virtual async Task HandleClient (TcpClient client, bool silenced) {
         Log("Receiving Start");
         try {

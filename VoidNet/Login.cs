@@ -9,14 +9,11 @@ public partial class Login : Form {
 
         Dictionary<string, string> config = Config.ConfigLoad();
         string name = string.Empty;
-        string ip = string.Empty;
         if (config != null) {
-            name = config[Config.config_name];
-            ip = config[Config.config_ip];
+            config.TryGetValue(Config.config_name, out name);
         }
 
         LoginTextField.Text = name;
-        IPTextField.Text = ip;
 
         WaitingServerText.Text = string.Empty;
     }
@@ -37,16 +34,14 @@ public partial class Login : Form {
         string name = LoginTextField.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
 
-        string ip = IPTextField.Text;
-        //if (!Config.IsValidIPv4(ip) && !Config.IsValidIPv6(ip)) return;
-
-        Main main = new Main(name, ip);
+        Main main = new Main(name);
         main.de_OnConnectionTry += ConnectionTryUpdate;
 
         LoginTextField.Enabled = false;
         LoginButton.Enabled = false;
-        
-        bool res = await main.Init();
+        ConnectionTryUpdate($"Searching {Server.NetServer.nameConsole}...");
+
+        bool res = await main.client.Start();
 
         if (!res) {
             LoginTextField.Enabled = true;

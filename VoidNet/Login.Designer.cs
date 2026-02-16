@@ -28,9 +28,7 @@ partial class Login {
         LoginTextField = new TextBox();
         LoginButton = new Button();
         WaitingServerText = new Label();
-        IPTextField = new TextBox();
         LoginText = new Label();
-        IPText = new Label();
         SuspendLayout();
         // 
         // LoginTextField
@@ -56,7 +54,7 @@ partial class Login {
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
-        LoginButton.Location = new Point(13, 115);
+        LoginButton.Location = new Point(13, 66);
         LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
         LoginButton.Size = new Size(75, 19);
@@ -72,25 +70,12 @@ partial class Login {
         WaitingServerText.AutoSize = true;
         WaitingServerText.Font = new Font("Consolas", 12F);
         WaitingServerText.ForeColor = Color.FromArgb(227, 208, 255);
-        WaitingServerText.Location = new Point(96, 115);
+        WaitingServerText.Location = new Point(96, 66);
         WaitingServerText.Margin = new Padding(4, 0, 4, 0);
         WaitingServerText.Name = "WaitingServerText";
         WaitingServerText.Size = new Size(108, 19);
         WaitingServerText.TabIndex = 6;
         WaitingServerText.Text = "Waiting...1";
-        // 
-        // IPTextField
-        // 
-        IPTextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        IPTextField.BackColor = Color.FromArgb(16, 16, 16);
-        IPTextField.BorderStyle = BorderStyle.None;
-        IPTextField.Font = new Font("Consolas", 12F);
-        IPTextField.ForeColor = Color.FromArgb(227, 208, 255);
-        IPTextField.Location = new Point(13, 78);
-        IPTextField.Margin = new Padding(4);
-        IPTextField.Name = "IPTextField";
-        IPTextField.Size = new Size(403, 19);
-        IPTextField.TabIndex = 7;
         // 
         // LoginText
         // 
@@ -104,28 +89,14 @@ partial class Login {
         LoginText.TabIndex = 8;
         LoginText.Text = "Name";
         // 
-        // IPText
-        // 
-        IPText.AutoSize = true;
-        IPText.Font = new Font("Consolas", 12F);
-        IPText.ForeColor = Color.FromArgb(227, 208, 255);
-        IPText.Location = new Point(13, 55);
-        IPText.Margin = new Padding(4, 0, 4, 0);
-        IPText.Name = "IPText";
-        IPText.Size = new Size(27, 19);
-        IPText.TabIndex = 9;
-        IPText.Text = "IP";
-        // 
         // Login
         // 
         AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(429, 147);
-        Controls.Add(IPText);
+        ClientSize = new Size(429, 98);
         Controls.Add(LoginText);
-        Controls.Add(IPTextField);
         Controls.Add(WaitingServerText);
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
@@ -147,7 +118,5 @@ partial class Login {
     private TextBox LoginTextField;
     private Button LoginButton;
     private Label WaitingServerText;
-    private TextBox IPTextField;
     private Label LoginText;
-    private Label IPText;
 }

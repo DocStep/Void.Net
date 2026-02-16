@@ -4,15 +4,18 @@ namespace VoidNet;
 
 
 public partial class Main : Form {
-    public Main (string name, string ip) {
+    public Main (string name) {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
         MessagesList.Items.Clear();
         Text = Text + $" ({name})";
-        client = new NetClient(this, name, ip);
+        client = new NetClient(this, name);
+        client.de_MessageReceived += AddMessage;
         client.de_ScrollDown += ScrollDown;
         client.de_Close += Exit;
+
+        //de_OnConnectionTry += client.de_TryConnect;
     }
 
     internal NetClient client;
@@ -21,23 +24,22 @@ public partial class Main : Form {
     internal Action de_Exit;
 
 
-    internal async Task<bool> Init () {
-        client.de_MessageReceived += AddMessage;
+    /*internal async Task<bool> Init () {
         _ = client.Connect();
 
         /// Try Connect
         if (await TryConnect()) return true;
 
         /// Host Server
-        await client.StartServer();
+        await Server.NetServer.StartServer(client);
 
         /// Try Connect Again
         return await TryConnect();
-    }
+    }*/
 
 
-    private async Task<bool> TryConnect () {
-        for (int i = 0; i < NetClient.attempts; i++) {
+    /*private async Task<bool> TryConnect () {
+        for (int i = 0; i < NetClient.attemptsFind; i++) {
             if (client.tcpClient.Connected) {
                 Config.ConfigSave(client);
                 return true;
@@ -49,7 +51,7 @@ public partial class Main : Form {
             }
         }
         return false;
-    }
+    }*/
 
 
     private void TextField_KeyDown (object sender, KeyEventArgs e) {

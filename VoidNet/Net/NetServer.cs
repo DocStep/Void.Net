@@ -16,6 +16,7 @@ internal class NetServer : NetMember {
     }
 
     internal const string nameConsole = "Server";
+    internal const string nameEmitterConsole = "ServerEmitter";
 
     internal Action de_OnExit;
 
@@ -25,9 +26,22 @@ internal class NetServer : NetMember {
 
 
 
-    internal async Task Start () {
+    internal static async Task Start (NetClient client) {
+        if (client.tcpClient.Connected) return;
+
+        client.Log($"No {nameConsole}");
+        NetServer server = new NetServer();
+        server.de_OnExit += client.main.Exit;
+
+        _ = server.StartEmitter(lib.portEmmitter);
+        _ = server.StartServer();
+
+        return;
+    }
+
+    private async Task StartServer () {
         //string ip = IPAddress.Loopback;
-        Log($"Started at {IPAddress.Any}:{lib.port}");
+        Log($"{nameConsole} Start at {IPAddress.Any}:{lib.port}");
         TcpListener listener = new TcpListener(IPAddress.Any, lib.port);
         listener.Start();
 
@@ -36,6 +50,27 @@ internal class NetServer : NetMember {
             _ = HandleClient(client, silenced: false);
         }
     }
+
+
+    //protected UdpClient udp;
+    protected async Task StartEmitter (int port) {
+        Log($"{nameEmitterConsole} Start at {IPAddress.Any}:{port}");
+        UdpClient udp = new UdpClient(port);
+        udp.EnableBroadcast = true;
+
+        while (true) {
+            UdpReceiveResult result = await udp.ReceiveAsync();
+            string msg = Encoding.UTF8.GetString(result.Buffer);
+
+            if (msg == DISCOVER_MESSAGE) {
+                string response = $"{DISCOVER_MESSAGE_RESPONSE}|{Environment.MachineName}";
+                byte[] data = Encoding.UTF8.GetBytes(response);
+
+                await udp.SendAsync(data, data.Length, result.RemoteEndPoint);
+            }
+        }
+    }
+
 
 
 

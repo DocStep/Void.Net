@@ -10,7 +10,6 @@ internal static class Config {
     internal const string configFileName = "config.cfg";
 
     internal const string config_name = "name";
-    internal const string config_ip = "ip";
 
 
 
@@ -31,12 +30,11 @@ internal static class Config {
             string[] lines = File.ReadAllLines(path);
             Dictionary<string, string> config = new Dictionary<string, string>();
             for (int i = 0; i < lines.Length; i++) {
-                if (string.IsNullOrEmpty(lines[0])) return null;
+                if (string.IsNullOrEmpty(lines[0])) continue;
 
                 string[] parts = lines[i].Split(":");
                 if (parts.Length < 2) return null;
-                if (string.IsNullOrEmpty(parts[0])) return null;
-                if (string.IsNullOrEmpty(parts[1])) return null;
+                if (string.IsNullOrEmpty(parts[0])) continue;
 
                 config.Add(parts[0], parts[1]);
             }
@@ -50,7 +48,6 @@ internal static class Config {
     internal static void ConfigSave (NetClient client) {
         Dictionary<string, string> config = new Dictionary<string, string>();
         config.Add(Config.config_name, client.nickname);
-        config.Add(Config.config_ip, client.ip);
 
         string path = Path.Combine(Directory.GetCurrentDirectory(), Config.configFileName);
         string configS = string.Empty;
