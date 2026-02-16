@@ -35,7 +35,7 @@ public partial class Login : Form {
         if (string.IsNullOrEmpty(name)) return;
 
         Main main = new Main(name);
-        main.de_OnConnectionTry += ConnectionTryUpdate;
+        //main.de_OnConnectionTry += ConnectionTryUpdate;
 
         LoginTextField.Enabled = false;
         LoginButton.Enabled = false;

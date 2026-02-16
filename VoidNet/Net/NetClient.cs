@@ -29,7 +29,7 @@ internal class NetClient : NetMember {
     internal Action de_ScrollDown;
     internal Action de_Close;
 
-    internal const int connectAttempts = 10;
+    internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
 
 
@@ -41,8 +41,8 @@ internal class NetClient : NetMember {
     }
 
     internal async Task<bool> Connect () {
-        Log($"Searching {Server.NetServer.nameEmitterConsole}...");
-        IPEndPoint server = await Discover(lib.portEmmitter, connectAttempts, connectDelay);
+        Log($"Searching {Server.NetServer.nameBroadcasterConsole}...");
+        IPEndPoint server = await Discover(lib.portBroadcaster, connectAttempts, connectDelay);
         if (server == null) return false;
 
         try {
@@ -95,7 +95,7 @@ internal class NetClient : NetMember {
             //await Task.Delay(10);
         }
 
-        Log($"No {Server.NetServer.nameEmitterConsole}...");
+        Log($"No {Server.NetServer.nameBroadcasterConsole}...");
         return null;
     }
 

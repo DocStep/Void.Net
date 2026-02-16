@@ -12,11 +12,11 @@ namespace VoidNet.Server;
 internal class NetServer : NetMember {
     internal NetServer () : base(nameConsole) {
         lib.ConsoleTitle(name);
-        ChatHistoryLoad();
+        //ChatHistoryLoad();
     }
 
     internal const string nameConsole = "Server";
-    internal const string nameEmitterConsole = "ServerEmitter";
+    internal const string nameBroadcasterConsole = "ServerBroadcaster";
 
     internal Action de_OnExit;
 
@@ -33,15 +33,17 @@ internal class NetServer : NetMember {
         NetServer server = new NetServer();
         server.de_OnExit += client.main.Exit;
 
-        _ = server.StartEmitter(lib.portEmmitter);
+        _ = server.StartEmitter(lib.portBroadcaster);
         _ = server.StartServer();
 
         return;
     }
 
     private async Task StartServer () {
-        //string ip = IPAddress.Loopback;
         Log($"{nameConsole} Start at {IPAddress.Any}:{lib.port}");
+
+        ChatHistoryLoad();
+
         TcpListener listener = new TcpListener(IPAddress.Any, lib.port);
         listener.Start();
 
@@ -54,7 +56,7 @@ internal class NetServer : NetMember {
 
     //protected UdpClient udp;
     protected async Task StartEmitter (int port) {
-        Log($"{nameEmitterConsole} Start at {IPAddress.Any}:{port}");
+        Log($"{nameBroadcasterConsole} Start at {IPAddress.Any}:{port}");
         UdpClient udp = new UdpClient(port);
         udp.EnableBroadcast = true;
 

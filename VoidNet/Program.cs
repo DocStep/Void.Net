@@ -25,4 +25,10 @@ internal static class Program {
         Application.Run(new Login());
     }
 
+
+    //internal static NetClient client;
+
+
+
+
 }
