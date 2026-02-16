@@ -31,7 +31,7 @@ internal class NetServer : NetMember {
 
         client.Log($"No {nameConsole}");
         NetServer server = new NetServer();
-        server.de_OnExit += client.main.Exit;
+        //server.de_OnExit += client.main.Exit;
 
         _ = server.StartEmitter(lib.portBroadcaster);
         _ = server.StartServer();

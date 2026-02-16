@@ -9,15 +9,11 @@ namespace VoidNet;
 
 
 internal class NetClient : NetMember {
-    internal NetClient (Main main, string name) : base(nameConsole) {
-        this.main = main;
+    internal NetClient () : base(nameConsole) {
         lib.ConsoleTitle(name);
-        nickname = name;
 
         tcpClient = new TcpClient();
     }
-
-    internal Main main;
 
     internal const string nameConsole = "Client";
 

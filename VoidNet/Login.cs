@@ -7,13 +7,7 @@ public partial class Login : Form {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
-        Dictionary<string, string> config = Config.ConfigLoad();
-        string name = string.Empty;
-        if (config != null) {
-            config.TryGetValue(Config.config_name, out name);
-        }
-
-        LoginTextField.Text = name;
+        LoginTextField.Text = Program.Client.nickname;
 
         WaitingServerText.Text = string.Empty;
     }
@@ -34,14 +28,16 @@ public partial class Login : Form {
         string name = LoginTextField.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
 
-        Main main = new Main(name);
+        Program.Client.nickname = name;
+        Main main = new Main();
+
         //main.de_OnConnectionTry += ConnectionTryUpdate;
 
         LoginTextField.Enabled = false;
         LoginButton.Enabled = false;
         ConnectionTryUpdate($"Searching {Server.NetServer.nameConsole}...");
 
-        bool res = await main.client.Start();
+        bool res = await Program.Client.Start();
 
         if (!res) {
             LoginTextField.Enabled = true;
