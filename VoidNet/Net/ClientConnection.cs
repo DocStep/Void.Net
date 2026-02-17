@@ -13,7 +13,7 @@ internal class ClientConnection {
         //Stream = client.GetStream();
     }
 
-    public string nickname;
+    public string name;
     public TcpClient Client;
     public NetworkStream Stream;
 

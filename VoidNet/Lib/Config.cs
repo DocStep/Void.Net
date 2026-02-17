@@ -10,10 +10,13 @@ internal static class Config {
     internal const string configFileName = "config.cfg";
 
     internal static Dictionary<string, string> config;
+    /// Permanent
     internal const string config_nameK = "name";
     internal static string config_nameV = string.Empty;
     internal const string config_passwordK = "password";
     internal static string config_passwordV = string.Empty;
+    /// Temp
+    internal static string config_newPasswordV = string.Empty;
 
 
 

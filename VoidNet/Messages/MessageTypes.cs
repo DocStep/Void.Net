@@ -5,7 +5,11 @@
 
     LogOut = 5,
 
+    ChangePassword_Reqiest = 10,
+    ChangePassword_Accept = 11,
+    ChangePassword_Refuse = 12,
+
     ScrollToEnd = 50,
 
-    Chat = 10,
+    Chat = 100,
 }

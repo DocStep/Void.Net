@@ -19,8 +19,10 @@ internal class NetClient : NetMember {
 
     internal TcpClient tcpClient;
 
-    internal Action de_LoginAccepted;
-    internal Action de_LoginRefused;
+    internal Action de_Login_Accepted;
+    internal Action de_Login_Refused;
+    internal Action de_PasswordChange_Accepted;
+    //internal Action de_PasswordChange_Refused;
     internal Action<string, string> de_MessageReceived;
     internal Action<string> de_TryConnect;
     internal Action de_ScrollDown;
@@ -36,7 +38,7 @@ internal class NetClient : NetMember {
         await Server.NetServer.Start(this);
         await Connect();
 
-        _ = HandleClient(tcpClient, silenced: false);
+        _ = HandleClient(tcpClient, silenced: true);
     }
 
     internal async Task<bool> Connect () {
@@ -59,6 +61,12 @@ internal class NetClient : NetMember {
     internal async void Login () {
         await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn_Reqiest,
             string.Concat(Config.config_nameV, NetConfig.messageSeparator, Config.config_passwordV));
+        //Config.ConfigSave(this);
+    }
+    internal async void ChangePassword () {
+        await SendMessage(tcpClient.GetStream(), MessageTypes.ChangePassword_Reqiest,
+            string.Concat(Config.config_nameV, NetConfig.messageSeparator, Config.config_passwordV, 
+            NetConfig.messageSeparator, Config.config_newPasswordV));
         //Config.ConfigSave(this);
     }
 
@@ -115,10 +123,13 @@ internal class NetClient : NetMember {
         string message;
         switch (type) {
             case MessageTypes.LogIn_Accept:
-                de_LoginAccepted?.Invoke();
+                de_Login_Accepted?.Invoke();
                 break;
             case MessageTypes.LogIn_Refuse:
-                de_LoginRefused?.Invoke();
+                de_Login_Refused?.Invoke();
+                break;
+            case MessageTypes.ChangePassword_Accept:
+                de_PasswordChange_Accepted?.Invoke();
                 break;
             case MessageTypes.Chat:
                 payloadS = lib.bytes_string(payload);

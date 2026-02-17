@@ -81,6 +81,7 @@ internal class NetServer : NetMember {
     protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client) {
         string payloadS;
         string[] parts;
+        ClientConnection clientConnection;
         Log($"Received: ({type}:{lib.bytes_string(payload)})");
         switch (type) {
             case MessageTypes.LogIn_Reqiest:
@@ -88,23 +89,54 @@ internal class NetServer : NetMember {
                 string name;
                 bool accepted = ConnectClient(client, payloadS, out name);
                 if (!accepted) {
-                    await SendMessageToClient(client, MessageTypes.LogIn_Refuse, []);
+                    await SendMessage(client, MessageTypes.LogIn_Refuse, []);
                     Log($"Login refused: {payloadS}");
                     return;
                 }
 
                 Log($"Login accepted: {payloadS}");
-                await SendMessageToClient(client, MessageTypes.LogIn_Accept, []);
+                await SendMessage(client, MessageTypes.LogIn_Accept, []);
                 await SyncClientWithServer(client);
 
                 payloadS = lib.nicknameMessage_payloadS(nameConsole, $"{name} connected");
                 await SendMessageToAll(MessageTypes.Chat, payloadS);
                 break;
+            case MessageTypes.ChangePassword_Reqiest:
+                payloadS = lib.bytes_string(payload);
+                parts = payloadS.Split(NetConfig.messageSeparator);
+                name = parts[0];
+                string password = parts[1];
+                string newPassword = parts[2];
+
+                if (!Logins.TryGetValue(name, out string namePassword)) {
+                    Log($"No registered Name: {name}");
+                    await SendMessage(client, MessageTypes.ChangePassword_Refuse, []);
+                    return;
+                }
+
+                if (namePassword == password) {
+                    accepted = true;
+                } else {
+                    accepted = false;
+                }
+
+                if (!accepted) {
+                    Log($"Password change refused: {payloadS}");
+                    await SendMessage(client, MessageTypes.ChangePassword_Refuse, []);
+                    return;
+                }
+
+                Log($"Password change accepted: {payloadS}");
+                Logins[name] = newPassword;
+                Console.WriteLine(Logins[name]);
+                LoginsSaveAll();
+                await SendMessage(client, MessageTypes.ChangePassword_Accept, []);
+                break;
             case MessageTypes.Chat:
-                ClientConnection clientConnection = Clients[client];
+                clientConnection = Clients[client];
                 Console.WriteLine("send0: " + lib.bytes_string(payload));
                 payloadS =
-                    lib.nicknameMessage_payloadS(clientConnection.nickname, lib.bytes_string(payload));
+                    lib.nicknameMessage_payloadS(clientConnection.name, lib.bytes_string(payload));
                 Console.WriteLine("send1: " + payloadS);
 
                 ChatHistory.Add(payloadS);
@@ -112,7 +144,7 @@ internal class NetServer : NetMember {
                 await SendMessageToAll(MessageTypes.Chat, payloadS);
                 break;
             case MessageTypes.LogOut:
-                await ClientDisconnect();
+                await ClientDisconnect(client);
                 break;
             default:
                 Log($"! Unhandled header {lib.bytes_string(payload)}");
@@ -121,7 +153,7 @@ internal class NetServer : NetMember {
     }
 
 
-    internal async Task SendMessageToClient (TcpClient client, MessageTypes type, byte[] payload, bool silenced = false) {
+    internal async Task SendMessage (TcpClient client, MessageTypes type, byte[] payload, bool silenced = false) {
         if (client == null || !client.Connected) return;
 
         NetworkStream stream = client.GetStream();
@@ -140,7 +172,7 @@ internal class NetServer : NetMember {
         Log($"Send to All (length:{payload.Length})");
         foreach (var clientConnectKV in Clients) {
             TcpClient client = clientConnectKV.Value.Client;
-            if (client.Connected) await SendMessageToClient(client, type, payload, silenced: true);
+            if (client.Connected) await SendMessage(client, type, payload, silenced: true);
         }
     }
 
@@ -150,7 +182,7 @@ internal class NetServer : NetMember {
         string[] parts = payloadS.Split(NetConfig.messageSeparator);
         string login = parts[0];
         string password = parts[1];
-        Clients.Values.Any(c => c.nickname == login);
+        Clients.Values.Any(c => c.name == login);
 
         if (Clients.ContainsKey(client)) {
             //client.Close();
@@ -170,7 +202,7 @@ internal class NetServer : NetMember {
         }
 
         ClientConnection clientConnect = new ClientConnection(client);
-        clientConnect.nickname = login;
+        clientConnect.name = login;
         Clients.Add(client, clientConnect);
 
         Log($"{login} connected. Total: {Clients.Count}");
@@ -178,7 +210,7 @@ internal class NetServer : NetMember {
         return true;
     }
     private TcpClient GetClient (string nickname) {
-        TcpClient client = Clients.First(x => x.Value.nickname == nickname).Value.Client;
+        TcpClient client = Clients.First(x => x.Value.name == nickname).Value.Client;
         return client;
     }
 
@@ -188,17 +220,18 @@ internal class NetServer : NetMember {
 
 
 
-    private async Task ClientDisconnect () {
-        await SendMessageToAll(MessageTypes.LogOut, $"ClientDisconnected");
+    private async Task ClientDisconnect (TcpClient client) {
+        await SendMessage(client, MessageTypes.LogOut, []);
+        await SendMessageToAll(MessageTypes.Chat, $"{Clients[client]} disconnected");
     }
 
     private async Task SendChatHistory (TcpClient client) {
         ClientConnection clientConnect = Clients[client];
         for (int i = 0; i < ChatHistory.Count; i++) {
             //Log($"Send to {clientConnect.nickname}: {ChatHistory[i]}");
-            await SendMessageToClient(client, MessageTypes.Chat, lib.string_bytes(ChatHistory[i]), silenced: true);
+            await SendMessage(client, MessageTypes.Chat, lib.string_bytes(ChatHistory[i]), silenced: true);
         }
-        await SendMessageToClient(client, MessageTypes.ScrollToEnd, lib.string_bytes(string.Empty));
+        await SendMessage(client, MessageTypes.ScrollToEnd, lib.string_bytes(string.Empty));
     }
 
 
@@ -233,9 +266,18 @@ internal class NetServer : NetMember {
             Log("No Logins");
         }
     }
+
+    private async void LoginsSaveAll () {
+        string path = Dirs.loginsFilePath;
+        string s = string.Empty;
+        foreach (var itemKV in Logins) {
+            s += string.Concat(itemKV.Key, NetConfig.messageSeparator, itemKV.Value, Environment.NewLine);
+        }
+        await File.WriteAllTextAsync(path, s);
+    }
     private async void LoginSave (string text) {
         string path = Dirs.loginsFilePath;
-        File.AppendAllText(path, text + Environment.NewLine);
+        await File.AppendAllTextAsync(path, text + Environment.NewLine);
     }
 
 
