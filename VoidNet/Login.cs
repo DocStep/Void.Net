@@ -7,9 +7,13 @@ public partial class Login : Form {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
-        LoginTextField.Text = Program.Client.nickname;
+        LoginTextField.Text = Config.config_nameV;
+        PasswordTextField.Text = Config.config_passwordV;
 
         WaitingServerText.Text = string.Empty;
+
+        Program.Client.de_LoginAccepted += ConnectionAccepted;
+        Program.Client.de_LoginRefused += ConnectionRefused;
     }
 
 
@@ -17,42 +21,90 @@ public partial class Login : Form {
         if (e.KeyCode == Keys.Enter) {
             e.Handled = true;
             e.SuppressKeyPress = true;
-            LoginMain();
+            LogIn();
         }
     }
     private void LoginButton_Click (object sender, EventArgs e) {
-        LoginMain();
+        LogIn();
     }
 
-    private async void LoginMain () {
+
+    private async void LogIn () {
         string name = LoginTextField.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
+        Config.config_nameV = name;
 
-        Program.Client.nickname = name;
-        Main main = new Main();
+        string password = PasswordTextField.Text.Trim();
+        if (!Config.isValidPassword(password)) return;
+        Config.config_passwordV = password;
+
+        FormLock(true);
+
+        Program.Client.Login();
 
         //main.de_OnConnectionTry += ConnectionTryUpdate;
 
-        LoginTextField.Enabled = false;
-        LoginButton.Enabled = false;
-        ConnectionTryUpdate($"Searching {Server.NetServer.nameConsole}...");
+        //FormLock(true);
 
-        bool res = await Program.Client.Start();
+        //Console.WriteLine();
+    }
 
-        if (!res) {
-            LoginTextField.Enabled = true;
-            LoginButton.Enabled = true;
-            ConnectionTryUpdate(string.Empty);
+
+    private void ConnectionAccepted () {
+        if (InvokeRequired) {
+            Invoke(ConnectionAccepted);
             return;
         }
 
+        Console.WriteLine("Connection Accepted");
+        OpenMain();
+        Config.Save();
+
+    }
+    private void ConnectionRefused () {
+        if (InvokeRequired) {
+            Invoke(ConnectionRefused);
+            return;
+        }
+
+        Console.WriteLine("Connection Refused");
+        FormLock(false);
+        ConnectionTryUpdate("Refused");
+    }
+
+    private void FormLock (bool locked) {
+        if (locked) {
+            LoginTextField.Enabled = false;
+            PasswordTextField.Enabled = false;
+            LoginButton.Enabled = false;
+            ConnectionTryUpdate($"Waiting {Server.NetServer.nameConsole} response...");
+        } else {
+            LoginTextField.Enabled = true;
+            PasswordTextField.Enabled = true;
+            LoginButton.Enabled = true;
+            ConnectionTryUpdate(string.Empty);
+        }
+    }
+
+
+
+    private void OpenMain () {
+        Main main = new Main();
         Hide();
         main.Show();
-        Console.WriteLine();
     }
+
 
     private void ConnectionTryUpdate (string text) {
         WaitingServerText.Text = text;
+    }
+
+    private void LoginTextField_TextChanged (object sender, EventArgs e) {
+        ConnectionTryUpdate(string.Empty);
+    }
+
+    private void PasswordTextField_TextChanged (object sender, EventArgs e) {
+        ConnectionTryUpdate(string.Empty);
     }
 
 }

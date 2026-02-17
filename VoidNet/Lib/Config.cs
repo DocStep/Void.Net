@@ -9,24 +9,35 @@ internal static class Config {
     internal const string configFileFolder = @"/";
     internal const string configFileName = "config.cfg";
 
-    internal static Dictionary<string, string> config/* = new Dictionary<string, string>()*/;
-    internal const string config_name = "name";
+    internal static Dictionary<string, string> config;
+    internal const string config_nameK = "name";
+    internal static string config_nameV = string.Empty;
+    internal const string config_passwordK = "password";
+    internal static string config_passwordV = string.Empty;
 
 
 
-    internal static bool IsValidIPv4 (string input) {
+    internal static bool isValidPassword (string input) {
+        input = input.Trim();
+        if (input.Length < 4) return false;
+
+        return true;
+    }
+
+
+    internal static bool isValidIPv4 (string input) {
         if (!IPAddress.TryParse(input, out IPAddress address)) return false;
         return address.AddressFamily == AddressFamily.InterNetwork;
     }
-    internal static bool IsValidIPv6 (string input) {
+    internal static bool isValidIPv6 (string input) {
         if (!IPAddress.TryParse(input, out IPAddress address)) return false;
         return address.AddressFamily == AddressFamily.InterNetworkV6;
     }
 
 
 
-    internal static Dictionary<string, string> ConfigLoad () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), VoidNet.Config.configFileName);
+    internal static void Load () {
+        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
             Dictionary<string, string> config = new Dictionary<string, string>();
@@ -36,7 +47,7 @@ internal static class Config {
                 string[] parts = lines[i].Split(":");
                 if (parts.Length < 2) {
                     Config.config = null;
-                    return null;
+                    return;
                 }
                 if (string.IsNullOrEmpty(parts[0])) continue;
 
@@ -44,24 +55,25 @@ internal static class Config {
             }
             Console.WriteLine($"Config loaded");
             Config.config = config;
-            return Config.config;
+            return;
         } else {
             Console.WriteLine($"No config");
         }
         Config.config = null;
-        return null;
     }
-    internal static void ConfigSave (NetClient client) {
+    internal static void Save () {
         Dictionary<string, string> config = new Dictionary<string, string>();
-        config.Add(VoidNet.Config.config_name, client.nickname);
 
-        string path = Path.Combine(Directory.GetCurrentDirectory(), VoidNet.Config.configFileName);
+        config.Add(config_nameK, config_nameV);
+        config.Add(config_passwordK, config_passwordV);
+
+        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         string configS = string.Empty;
         foreach (var itemKV in config) {
             configS += $"{itemKV.Key}:{itemKV.Value}\n";
         }
         File.WriteAllText(path, configS);
-        client.Log($"Config Saved");
+        Console.WriteLine("Config Saved");
     }
 
 

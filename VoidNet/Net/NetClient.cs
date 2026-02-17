@@ -12,14 +12,15 @@ internal class NetClient : NetMember {
     internal NetClient () : base(nameConsole) {
         lib.ConsoleTitle(name);
 
-        tcpClient = new TcpClient();
+        Start();
     }
 
     internal const string nameConsole = "Client";
 
     internal TcpClient tcpClient;
-    internal string nickname = string.Empty;
 
+    internal Action de_LoginAccepted;
+    internal Action de_LoginRefused;
     internal Action<string, string> de_MessageReceived;
     internal Action<string> de_TryConnect;
     internal Action de_ScrollDown;
@@ -29,34 +30,37 @@ internal class NetClient : NetMember {
     internal const int connectDelay = 100;
 
 
-
-    internal async Task<bool> Start () {
-        if (await Connect()) return true;
+    internal async void Start () {
+        tcpClient = new TcpClient();
+        if (await Connect()) return;
         await Server.NetServer.Start(this);
-        return await Connect();
+        await Connect();
+
+        _ = HandleClient(tcpClient, silenced: false);
     }
 
     internal async Task<bool> Connect () {
         Log($"Searching {Server.NetServer.nameBroadcasterConsole}...");
-        IPEndPoint server = await Discover(lib.portBroadcaster, connectAttempts, connectDelay);
+        IPEndPoint server = await Discover(NetConfig.portBroadcaster, connectAttempts, connectDelay);
         if (server == null) return false;
 
         try {
             Log($"Connecting to {server}...");
-            await tcpClient.ConnectAsync(server.Address, lib.port);
+            await tcpClient.ConnectAsync(server.Address, NetConfig.port);
         } catch {
             Log("TCP connect failed");
             return false;
         }
 
-        _ = HandleClient(tcpClient, silenced: true);
-
-        await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn, nickname);
-
-        Config.ConfigSave(this);
         return true;
     }
 
+
+    internal async void Login () {
+        await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn_Reqiest,
+            string.Concat(Config.config_nameV, NetConfig.messageSeparator, Config.config_passwordV));
+        //Config.ConfigSave(this);
+    }
 
     internal void Disconnect () {
         tcpClient.Dispose();
@@ -110,6 +114,12 @@ internal class NetClient : NetMember {
         string[] parts;
         string message;
         switch (type) {
+            case MessageTypes.LogIn_Accept:
+                de_LoginAccepted?.Invoke();
+                break;
+            case MessageTypes.LogIn_Refuse:
+                de_LoginRefused?.Invoke();
+                break;
             case MessageTypes.Chat:
                 payloadS = lib.bytes_string(payload);
                 parts = lib.payloadS_nicknameMessage(payloadS);
@@ -123,7 +133,7 @@ internal class NetClient : NetMember {
                 de_ScrollDown?.Invoke();
                 break;
             default:
-                Log($"! Unhandled header");
+                Log($"! Unhandled header {lib.bytes_string(payload)}");
                 break;
         }
     }

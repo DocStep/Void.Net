@@ -22,10 +22,13 @@ internal class NetMember {
         Log("Receiving Start");
         try {
             while (true) {
+                client.GetStream();
                 (int typeI, byte[] payload) = await NetMember.StreamListenerParser(client.GetStream(), 
                     debug: $"[{name}] Listener", silenced: silenced);
+
                 if (payload == null) {
                     client.Close();
+                    Log("client.Close");
                     break;
                 }
 

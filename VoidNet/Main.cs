@@ -8,8 +8,8 @@ public partial class Main : Form {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
+        Text = Text + $" ({Config.config_nameV})";
         MessagesList.Items.Clear();
-        Text = Text + $" ({Program.Client.nickname})";
         Program.Client.de_MessageReceived += AddMessage;
         //de_OnConnectionTry += client.de_TryConnect;
     }
@@ -31,14 +31,30 @@ public partial class Main : Form {
         SendMessage();
     }
 
+
     private async void SendMessage () {
+        string text = TextField.Text.Trim();
+        if (string.IsNullOrEmpty(text)) return;
+
+        if (text[0] == '/') {
+            string command = text.Substring(1);
+            switch (command) {
+                case "cls":
+                    Console.Clear();
+                    break;
+                case "clear":
+                    MessagesList.Items.Clear();
+                    break;
+            }
+            TextField.Text = string.Empty;
+            return;
+        }
+
+
         if (!Program.Client.tcpClient.Connected) {
             Program.Client.Log("! Not connected");
             return;
         }
-        string text = TextField.Text;
-        string textTrimmed = text.Trim();
-        if (string.IsNullOrEmpty(textTrimmed)) return;
 
         await NetClient.SendMessage(Program.Client.tcpClient.GetStream(), MessageTypes.Chat, text);
         TextField.Text = string.Empty;
@@ -47,6 +63,11 @@ public partial class Main : Form {
 
 
     internal void AddMessage (string user, string message) {
+        if (InvokeRequired) {
+            Invoke(() => AddMessage(user, message));
+            return;
+        }
+
         MessagesList.Items.Add(lib.ToLineFormat(user, message));
     }
 

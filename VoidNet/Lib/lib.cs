@@ -40,12 +40,6 @@ internal class lib {
     }
 
 
-
-    internal static int port = 7777;
-    internal static int portBroadcaster = 7778;
-    //internal const char messageSeparator = '\u001F';
-    internal const char messageSeparator = '|';
-
     internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
         return string.Concat(left, name, right, " ", text); //$"[{name}] {text}";
     }
@@ -58,10 +52,10 @@ internal class lib {
     }
 
     public static string nicknameMessage_payloadS (string nickname, string message) {
-        return nickname + messageSeparator + message;
+        return nickname + NetConfig.messageSeparator + message;
     }
     public static string[] payloadS_nicknameMessage (string payload) {
-        string[] parts = payload.Split(messageSeparator);
+        string[] parts = payload.Split(NetConfig.messageSeparator);
         return parts;
     }
 

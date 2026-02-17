@@ -21,6 +21,7 @@ internal class NetServer : NetMember {
     internal Action de_OnExit;
 
     private Dictionary<TcpClient, ClientConnection> Clients = new();
+    private Dictionary<string, string> Logins = new();
     private List<string> ChatHistorySaved = new List<string>();
     private List<string> ChatHistory = new List<string>();
 
@@ -33,18 +34,19 @@ internal class NetServer : NetMember {
         NetServer server = new NetServer();
         //server.de_OnExit += client.main.Exit;
 
-        _ = server.StartEmitter(lib.portBroadcaster);
+        _ = server.StartEmitter(NetConfig.portBroadcaster);
         _ = server.StartServer();
 
         return;
     }
 
     private async Task StartServer () {
-        Log($"{nameConsole} Start at {IPAddress.Any}:{lib.port}");
+        Log($"{nameConsole} Start at {IPAddress.Any}:{NetConfig.port}");
 
+        LoginLoad();
         ChatHistoryLoad();
 
-        TcpListener listener = new TcpListener(IPAddress.Any, lib.port);
+        TcpListener listener = new TcpListener(IPAddress.Any, NetConfig.port);
         listener.Start();
 
         while (true) {
@@ -81,27 +83,39 @@ internal class NetServer : NetMember {
         string[] parts;
         Log($"Received: ({type}:{lib.bytes_string(payload)})");
         switch (type) {
-            case MessageTypes.LogIn:
-                ConnectClient(client, lib.bytes_string(payload));
+            case MessageTypes.LogIn_Reqiest:
+                payloadS = lib.bytes_string(payload);
+                string name;
+                bool accepted = ConnectClient(client, payloadS, out name);
+                if (!accepted) {
+                    await SendMessageToClient(client, MessageTypes.LogIn_Refuse, []);
+                    Log($"Login refused: {payloadS}");
+                    return;
+                }
+
+                Log($"Login accepted: {payloadS}");
+                await SendMessageToClient(client, MessageTypes.LogIn_Accept, []);
                 await SyncClientWithServer(client);
-                payloadS = lib.nicknameMessage_payloadS(nameConsole, $"{lib.bytes_string(payload)} connected");
+
+                payloadS = lib.nicknameMessage_payloadS(nameConsole, $"{name} connected");
                 await SendMessageToAll(MessageTypes.Chat, payloadS);
                 break;
             case MessageTypes.Chat:
                 ClientConnection clientConnection = Clients[client];
+                Console.WriteLine("send0: " + lib.bytes_string(payload));
                 payloadS =
                     lib.nicknameMessage_payloadS(clientConnection.nickname, lib.bytes_string(payload));
+                Console.WriteLine("send1: " + payloadS);
 
                 ChatHistory.Add(payloadS);
                 ChatHistorySave(payloadS);
-
-                await SendMessageToAll(type, payloadS);
+                await SendMessageToAll(MessageTypes.Chat, payloadS);
                 break;
             case MessageTypes.LogOut:
                 await ClientDisconnect();
                 break;
             default:
-                Log($"! Unhandled header");
+                Log($"! Unhandled header {lib.bytes_string(payload)}");
                 break;
         }
     }
@@ -131,24 +145,48 @@ internal class NetServer : NetMember {
     }
 
 
-    private bool ConnectClient (TcpClient client, string payloadS) {
+
+    private bool ConnectClient (TcpClient client, string payloadS, out string name) {
+        string[] parts = payloadS.Split(NetConfig.messageSeparator);
+        string login = parts[0];
+        string password = parts[1];
+        Clients.Values.Any(c => c.nickname == login);
+
         if (Clients.ContainsKey(client)) {
+            //client.Close();
             Log("! Already exists");
-            client.Close();
+            name = string.Empty;
             return false;
         }
 
+        if (Logins.ContainsKey(login)) {
+            if (Logins[login] != password) {
+                name = string.Empty;
+                return false;
+            }
+        } else {
+            Logins.Add(login, password);
+            LoginSave(string.Concat(login, NetConfig.messageSeparator, password));
+        }
+
         ClientConnection clientConnect = new ClientConnection(client);
-        clientConnect.nickname = payloadS;
+        clientConnect.nickname = login;
         Clients.Add(client, clientConnect);
 
-        Log($"{payloadS} connected. Total: {Clients.Count}");
+        Log($"{login} connected. Total: {Clients.Count}");
+        name = login;
         return true;
     }
     private TcpClient GetClient (string nickname) {
         TcpClient client = Clients.First(x => x.Value.nickname == nickname).Value.Client;
         return client;
     }
+
+    private void AddLoggin () {
+
+    }
+
+
 
     private async Task ClientDisconnect () {
         await SendMessageToAll(MessageTypes.LogOut, $"ClientDisconnected");
@@ -182,5 +220,24 @@ internal class NetServer : NetMember {
             Log("No Chat History");
         }
     }
+    private async void LoginLoad () {
+        string path = Dirs.loginsFilePath;
+        if (File.Exists(path)) {
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++) {
+                string[] parts = lines[i].Split(NetConfig.messageSeparator);
+                Logins.Add(parts[0], parts[1]);
+            }
+            Log($"Logins Loaded: {lines.Length} entries");
+        } else {
+            Log("No Logins");
+        }
+    }
+    private async void LoginSave (string text) {
+        string path = Dirs.loginsFilePath;
+        File.AppendAllText(path, text + Environment.NewLine);
+    }
+
+
 
 }

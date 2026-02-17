@@ -29,6 +29,8 @@ partial class Login {
         LoginButton = new Button();
         WaitingServerText = new Label();
         LoginText = new Label();
+        PasswordText = new Label();
+        PasswordTextField = new TextBox();
         SuspendLayout();
         // 
         // LoginTextField
@@ -43,6 +45,7 @@ partial class Login {
         LoginTextField.Name = "LoginTextField";
         LoginTextField.Size = new Size(403, 19);
         LoginTextField.TabIndex = 0;
+        LoginTextField.TextChanged += LoginTextField_TextChanged;
         LoginTextField.KeyDown += LoginTextField_KeyDown;
         // 
         // LoginButton
@@ -54,7 +57,7 @@ partial class Login {
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
-        LoginButton.Location = new Point(13, 66);
+        LoginButton.Location = new Point(13, 122);
         LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
         LoginButton.Size = new Size(75, 19);
@@ -70,7 +73,7 @@ partial class Login {
         WaitingServerText.AutoSize = true;
         WaitingServerText.Font = new Font("Consolas", 12F);
         WaitingServerText.ForeColor = Color.FromArgb(227, 208, 255);
-        WaitingServerText.Location = new Point(96, 66);
+        WaitingServerText.Location = new Point(96, 122);
         WaitingServerText.Margin = new Padding(4, 0, 4, 0);
         WaitingServerText.Name = "WaitingServerText";
         WaitingServerText.Size = new Size(108, 19);
@@ -89,13 +92,41 @@ partial class Login {
         LoginText.TabIndex = 8;
         LoginText.Text = "Name";
         // 
+        // PasswordText
+        // 
+        PasswordText.AutoSize = true;
+        PasswordText.Font = new Font("Consolas", 12F);
+        PasswordText.ForeColor = Color.FromArgb(227, 208, 255);
+        PasswordText.Location = new Point(13, 55);
+        PasswordText.Margin = new Padding(4, 0, 4, 0);
+        PasswordText.Name = "PasswordText";
+        PasswordText.Size = new Size(81, 19);
+        PasswordText.TabIndex = 9;
+        PasswordText.Text = "Password";
+        // 
+        // PasswordTextField
+        // 
+        PasswordTextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        PasswordTextField.BackColor = Color.FromArgb(16, 16, 16);
+        PasswordTextField.BorderStyle = BorderStyle.None;
+        PasswordTextField.Font = new Font("Consolas", 12F);
+        PasswordTextField.ForeColor = Color.FromArgb(227, 208, 255);
+        PasswordTextField.Location = new Point(13, 78);
+        PasswordTextField.Margin = new Padding(4);
+        PasswordTextField.Name = "PasswordTextField";
+        PasswordTextField.Size = new Size(403, 19);
+        PasswordTextField.TabIndex = 10;
+        PasswordTextField.TextChanged += PasswordTextField_TextChanged;
+        // 
         // Login
         // 
         AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(429, 98);
+        ClientSize = new Size(429, 154);
+        Controls.Add(PasswordTextField);
+        Controls.Add(PasswordText);
         Controls.Add(LoginText);
         Controls.Add(WaitingServerText);
         Controls.Add(LoginButton);
@@ -119,4 +150,6 @@ partial class Login {
     private Button LoginButton;
     private Label WaitingServerText;
     private Label LoginText;
+    private Label PasswordText;
+    private TextBox PasswordTextField;
 }

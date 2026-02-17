@@ -16,7 +16,7 @@ internal static class Program {
         for (int i = 0; i < args.Length; i++) {
             if (args[i] == "-port" && i + 1 < args.Length) {
                 int port = int.Parse(args[i + 1]);
-                lib.port = port;
+                NetConfig.port = port;
             }
         }
 
@@ -33,14 +33,11 @@ internal static class Program {
     internal static void CreateNet () {
         Client = new NetClient();
 
-        Config.ConfigLoad();
-        string name = string.Empty;
+        Config.Load();
         if (Config.config != null) {
-            //Config.config.TryGetValue(Config.config_name, out name);
-            //name = Config.config[Config.config_name];
+            Config.config.TryGetValue(Config.config_nameK, out Config.config_nameV);
+            Config.config.TryGetValue(Config.config_passwordK, out Config.config_passwordV);
         }
-        name = Config.config[Config.config_name];
-        Client.nickname = name;
 
         //client.de_MessageReceived += AddMessage;
         //client.de_ScrollDown += ScrollDown;
