@@ -51,12 +51,4 @@ internal class lib {
         return Encoding.UTF8.GetBytes(text);
     }
 
-    public static string nicknameMessage_payloadS (string nickname, string message) {
-        return nickname + NetConfig.messageSeparator + message;
-    }
-    public static string[] payloadS_nicknameMessage (string payload) {
-        string[] parts = payload.Split(NetConfig.messageSeparator);
-        return parts;
-    }
-
 }

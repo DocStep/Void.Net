@@ -79,15 +79,15 @@ internal class NetClient : NetMember {
 
 
     public async Task<IPEndPoint> Discover (int port, int attemptsConnect, int delayMs) {
-        using UdpClient udp = new UdpClient();
-        udp.EnableBroadcast = true;
+        using UdpClient udpClient = new UdpClient();
+        udpClient.EnableBroadcast = true;
 
         byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
         IPEndPoint broadcast = new IPEndPoint(IPAddress.Broadcast, port);
 
         for (int i = 0; i < attemptsConnect; i++) {
-            await udp.SendAsync(data, data.Length, broadcast);
-            var receiveTask = udp.ReceiveAsync();
+            await udpClient.SendAsync(data, data.Length, broadcast);
+            var receiveTask = udpClient.ReceiveAsync();
             var delayTask = Task.Delay(delayMs);
 
             var completed = await Task.WhenAny(receiveTask, delayTask);
@@ -112,13 +112,13 @@ internal class NetClient : NetMember {
 
 
 
-    protected override async Task HandleClient (TcpClient client, bool silenced = false) {
-        await base.HandleClient(client, silenced);
+    protected override async Task HandleClient (TcpClient tcpClient, bool silenced = false) {
+        await base.HandleClient(tcpClient, silenced);
         de_Close?.Invoke();
     }
 
 
-    protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client = null) {
+    protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient tcpClient = null) {
         string payloadS;
         string[] parts;
         string message;
@@ -134,7 +134,7 @@ internal class NetClient : NetMember {
                 break;
             case MessageTypes.Chat:
                 payloadS = lib.bytes_string(payload);
-                parts = lib.payloadS_nicknameMessage(payloadS);
+                parts = NetConfig.payloadS_nicknameMessage(payloadS);
                 string nickname = parts[0];
                 message = parts[1];
 
