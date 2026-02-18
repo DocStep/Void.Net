@@ -9,6 +9,8 @@
     ChangePassword_Accept = 11,
     ChangePassword_Refuse = 12,
 
+    Server_Message = 20,
+
     ScrollToEnd = 50,
 
     ChatServer = 100,

@@ -37,11 +37,11 @@ internal static class Config {
 
                 config.Add(parts[0], parts[1]);
             }
-            Console.WriteLine($"Config loaded");
+            lib.LogInfo($"Config loaded");
             Config.config = config;
             return;
         } else {
-            Console.WriteLine($"No config");
+            lib.LogInfo($"No config");
         }
         Config.config = null;
     }
@@ -57,7 +57,7 @@ internal static class Config {
             configS += $"{itemKV.Key}:{itemKV.Value}\n";
         }
         File.WriteAllText(path, configS);
-        Console.WriteLine("Config Saved");
+        lib.LogInfo("Config Saved");
     }
 
 

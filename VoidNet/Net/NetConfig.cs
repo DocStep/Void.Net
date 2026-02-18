@@ -11,21 +11,24 @@ internal static class NetConfig {
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
 
+    internal const string namesConsole_Chat = "Chat";
 
 
-    public static string nicknameMessage_payloadS (string name, string message) {
-        string text = name + NetConfig.messageSeparator + message;
-        //text = Crypt.Encrypt(text, Crypt.password);
-        //Console.WriteLine($"--- Crypted: {text}");
-        return text;
-    }
-    public static string[] payloadS_nicknameMessage (string payloadS) {
-        Console.WriteLine($"--- Crypted: {Crypt.Decrypt(payloadS, Crypt.password)}" );
-        //payloadS = Crypt.Decrypt(payloadS, Crypt.password);
-        string[] parts = payloadS.Split(NetConfig.messageSeparator);
-        return parts;
+
+    public static string nameMessage_line (string name, string message) {
+        string line = string.Concat(name, messageSeparator, message);
+        return line;
     }
 
+
+    internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
+        return string.Concat(left, name, right, " ", text); //$"[{name}] {text}";
+    }
+
+    internal static string ToLineFormat (Message_ChatServer messageCR) {
+        var time = DateTimeOffset.FromUnixTimeMilliseconds(messageCR.timestamp).UtcDateTime;
+        return string.Concat("[", messageCR.name, "] ", messageCR.message); //$"[{name}] {text}";
+    }
 
 
     internal static string message_clinetConnected (string name) {

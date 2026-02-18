@@ -24,6 +24,9 @@ internal class lib {
     public static void ConsoleColorDefault () {
         Console.ForegroundColor = ConsoleColor.Gray;
     }
+    public static void ConsoleColorInfo () {
+        Console.ForegroundColor = ConsoleColor.Cyan;
+    }
     public static void ConsoleColorWarning () {
         Console.ForegroundColor = ConsoleColor.Yellow;
     }
@@ -51,13 +54,6 @@ internal class lib {
     }
 
 
-    internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
-        return string.Concat(left, name, right, " ", text); //$"[{name}] {text}";
-    }
-
-    internal static string ToLineFormat (Message_ChatServer messageCR) {
-        return string.Concat("[", messageCR.name, "]", " ", messageCR.message); //$"[{name}] {text}";
-    }
 
     public static string bytes_string (byte[] bytes) {
         return Encoding.UTF8.GetString(bytes);
@@ -65,5 +61,30 @@ internal class lib {
     public static byte[] string_bytes (string text) {
         return Encoding.UTF8.GetBytes(text);
     }
+
+
+
+
+
+
+    internal static void Log (string text) {
+        Console.WriteLine(text);
+    }
+    internal static void LogInfo (string text, string name = null) {
+        lib.ConsoleColorInfo();
+        Log(NetConfig.ToLineFormat(text, name));
+        lib.ConsoleColorDefault();
+    }
+    internal static void LogWarning (string text, string name = null) {
+        lib.ConsoleColorWarning();
+        Log(NetConfig.ToLineFormat(text, name));
+        lib.ConsoleColorDefault();
+    }
+    internal static void LogError (string text, string name = null) {
+        lib.ConsoleColorError();
+        Log(NetConfig.ToLineFormat(text, name));
+        lib.ConsoleColorDefault();
+    }
+
 
 }

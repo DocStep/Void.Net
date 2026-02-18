@@ -10,7 +10,8 @@ public partial class FormChat : Form {
 
         Text = Text + $" ({Config.config_nameV})";
         MessagesList.Items.Clear();
-        Program.Client.de_MessageReceived += AddMessage;
+        Program.Client.de_ChatServerReceived += ChatServerReceived;
+        Program.Client.de_ServerMessageReceived += ServerMessageReceived;
         //de_OnConnectionTry += client.de_TryConnect;
     }
 
@@ -52,27 +53,39 @@ public partial class FormChat : Form {
 
 
         if (!Program.Client.tcpClient.Connected) {
-            Program.Client.Log("! Not connected");
+            Program.Client.LogWarning("! Not connected");
             return;
         }
 
-        await NetClient.SendMessage(Program.Client.tcpClient.GetStream(), MessageTypes.ChatServer, text);
+        await NetClient.SendMessage(Program.Client.tcpClient.GetStream(), MessageTypes.ChatClient, text);
         TextField.Text = string.Empty;
     }
 
 
 
-    internal void AddMessage (Message_ChatServer messageCR) {
+    internal void ChatServerReceived (Message_ChatServer messageCR) {
         if (InvokeRequired) {
-            Invoke(() => AddMessage(messageCR));
+            Invoke(() => ChatServerReceived(messageCR));
             return;
         }
 
-        MessagesList.Items.Add(lib.ToLineFormat(messageCR));
-        ScrollDown();
+        AddMessage(NetConfig.ToLineFormat(messageCR));
+    }
+
+    internal void ServerMessageReceived (string message) {
+        if (InvokeRequired) {
+            Invoke(() => ServerMessageReceived(message));
+            return;
+        }
+
+        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message));
     }
 
 
+    internal void AddMessage (string message) {
+        MessagesList.Items.Add(message);
+        ScrollDown();
+    }
     internal void ScrollDown () {
         MessagesList.TopIndex = MessagesList.Items.Count-1;
     }

@@ -27,21 +27,15 @@ internal class NetServer : NetMember {
 
 
 
-    internal static async Task Start (NetClient client) {
-        if (client.tcpClient.Connected) return;
-
-        client.Log($"No {nameConsole}");
+    internal static async Task Start () {
         NetServer server = new NetServer();
-        //server.de_OnExit += client.main.Exit;
-
-        _ = server.StartEmitter(NetConfig.portBroadcaster);
+        _ = server.StartBroadcaster(NetConfig.portBroadcaster);
         _ = server.StartServer();
-
         return;
     }
 
     private async Task StartServer () {
-        Log($"{nameConsole} Start at {IPAddress.Any}:{NetConfig.port}");
+        LogInfo($"{nameConsole} Start at {IPAddress.Any}:{NetConfig.port}");
 
         LoginLoad();
         ChatHistoryLoad();
@@ -63,8 +57,8 @@ internal class NetServer : NetMember {
 
 
     //protected UdpClient udp;
-    protected async Task StartEmitter (int port) {
-        Log($"{nameBroadcasterConsole} Start at {IPAddress.Any}:{port}");
+    protected async Task StartBroadcaster (int port) {
+        LogInfo($"{nameBroadcasterConsole} Start at {IPAddress.Any}:{port}");
         UdpClient udpClient = new UdpClient(port);
         udpClient.EnableBroadcast = true;
 
@@ -84,10 +78,11 @@ internal class NetServer : NetMember {
 
 
 
-    protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient tcpClient) {
+    protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         string payloadS = lib.bytes_string(payload);
         ClientConnection clientConnection;
-        Log($"Received: {type}:{lib.bytes_string(payload)}");
+        //Log($"Received: {type}:{lib.bytes_string(payload)}");
+        LogInfo($"Received: {type}:{lib.bytes_string(payload)}");
         switch (type) {
             case MessageTypes.Login_Request:
                 Message_Login_Request message_LR = 
@@ -143,7 +138,7 @@ internal class NetServer : NetMember {
                 Message_ChatClient messageCC = new Message_ChatClient(payloadS);
                 clientConnection = Clients[tcpClient];
 
-                ChatHistoryAdd(messageCC.message);
+                ChatHistoryAdd(clientConnection.name, messageCC.message);
 
                 Message_ChatServer messageCS = new Message_ChatServer(clientConnection.name, messageCC.message);
                 string json = messageCS.ToString();
@@ -211,14 +206,13 @@ internal class NetServer : NetMember {
         await SendMessage(tcpClient, MessageTypes.Login_Accept, []);
         await SyncClientWithServer(tcpClient);
 
-        //string payloadS = NetConfig.nicknameMessage_payloadS(nameConsole, NetConfig.message_clinetConnected(login));
         string payloadS = NetConfig.message_clinetConnected(login);
 
         Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
         string json = Json.Packet_Json(messageCS);
-        await SendMessageToAll(MessageTypes.ChatServer, json);
+        await SendMessageToAll(MessageTypes.Server_Message, json);
 
-        Log($"{payloadS}. Total: {Clients.Count}");
+        LogInfo($"{payloadS}. Total: {Clients.Count}");
     }
 
     private TcpClient GetClient (string nickname) {
@@ -232,18 +226,14 @@ internal class NetServer : NetMember {
     }
 
 
+    private async Task SyncClientWithServer (TcpClient client) {
+        await SendChatHistory(client);
 
-    private async Task ClientDisconnect (TcpClient tcpClient) {
-        await SendMessage(tcpClient, MessageTypes.LogOut, []);
-        
-        string payloadS = NetConfig.message_clientDisconnect(Clients[tcpClient].name);
-        Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
-        string json = Json.Packet_Json(messageCS);
-        await SendMessageToAll(MessageTypes.ChatServer, json);
     }
 
     private async Task SendChatHistory (TcpClient tcpClient) {
         ClientConnection clientConnect = Clients[tcpClient];
+        Log($"Send {NetConfig.namesConsole_Chat} to {clientConnect.name}");
         for (int i = 0; i < ChatHistory.Count; i++) {
             string[] parts = ChatHistory[i].Split(NetConfig.messageSeparator);
             Message_ChatServer messageCS = new Message_ChatServer(parts[0], parts[1]);
@@ -255,18 +245,24 @@ internal class NetServer : NetMember {
 
 
 
-    private async Task SyncClientWithServer (TcpClient client) {
-        await SendChatHistory(client);
-        
+
+
+    private async Task ClientDisconnect (TcpClient tcpClient) {
+        await SendMessage(tcpClient, MessageTypes.LogOut, []);
+
+        string payloadS = NetConfig.message_clientDisconnect(Clients[tcpClient].name);
+        Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
+        string json = Json.Packet_Json(messageCS);
+        await SendMessageToAll(MessageTypes.ChatServer, json);
     }
 
 
 
 
-
-    protected async void ChatHistoryAdd (string text) {
-        ChatHistory.Add(text);
-        ChatHistorySave(text);
+    protected async void ChatHistoryAdd (string name, string message) {
+        string line = NetConfig.nameMessage_line(name, message);
+        ChatHistory.Add(line);
+        ChatHistorySave(line);
     }
 
 
@@ -277,9 +273,9 @@ internal class NetServer : NetMember {
             string[] lines = File.ReadAllLines(path);
             ChatHistorySaved = lines.ToList();
             ChatHistory.AddRange(ChatHistorySaved);
-            Log($"Chat History Loaded: {lines.Length} entries");
+            LogInfo($"Chat History Loaded: {lines.Length} entries");
         } else {
-            Log("No Chat History");
+            LogInfo("No Chat History");
         }
     }
     private async void LoginLoad () {
@@ -290,9 +286,9 @@ internal class NetServer : NetMember {
                 string[] parts = lines[i].Split(NetConfig.messageSeparator);
                 Logins.Add(parts[0], parts[1]);
             }
-            Log($"Logins Loaded: {lines.Length} entries");
+            LogInfo($"Logins Loaded: {lines.Length} entries");
         } else {
-            Log("No Logins");
+            LogInfo("No Logins");
         }
     }
 

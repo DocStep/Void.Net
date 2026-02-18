@@ -80,7 +80,6 @@ public partial class FormLogin : Form {
             return;
         }
 
-        Console.WriteLine("Connection Accepted");
         OpenMain();
         Config.Save();
     }
@@ -90,7 +89,6 @@ public partial class FormLogin : Form {
             return;
         }
 
-        Console.WriteLine("Connection Refused");
         FormLock(false);
         ConnectionTryUpdate("Refused");
     }
@@ -101,7 +99,6 @@ public partial class FormLogin : Form {
             return;
         }
 
-        Console.WriteLine("Password changed");
         PasswordTextField.Text = NewPasswordTextField.Text;
         NewPasswordTextField.Text = string.Empty;
         Config.config_passwordV = Config.config_newPasswordV;

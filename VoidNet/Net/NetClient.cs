@@ -23,8 +23,8 @@ internal class NetClient : NetMember {
     internal Action de_Login_Refused;
     internal Action de_PasswordChange_Accepted;
     //internal Action de_PasswordChange_Refused;
-    internal Action<Message_ChatServer> de_MessageReceived;
-    internal Action<string> de_TryConnect;
+    internal Action<Message_ChatServer> de_ChatServerReceived;
+    internal Action<string> de_ServerMessageReceived;
     internal Action de_ScrollDown;
     internal Action de_Close;
 
@@ -35,7 +35,8 @@ internal class NetClient : NetMember {
     internal async void Start () {
         tcpClient = new TcpClient();
         if (!await Connect()) {
-            await Server.NetServer.Start(this);
+            LogInfo($"No {nameConsole}");
+            await Server.NetServer.Start();
             await Connect();
         }
         
@@ -43,15 +44,15 @@ internal class NetClient : NetMember {
     }
 
     internal async Task<bool> Connect () {
-        Log($"Searching {Server.NetServer.nameBroadcasterConsole}...");
+        LogInfo($"Searching {Server.NetServer.nameBroadcasterConsole}...");
         IPEndPoint server = await Discover(NetConfig.portBroadcaster, connectAttempts, connectDelay);
         if (server == null) return false;
 
         try {
-            Log($"Connecting to {server}...");
+            LogInfo($"Connecting to {server}...");
             await tcpClient.ConnectAsync(server.Address, NetConfig.port);
         } catch {
-            Log("TCP connect failed");
+            LogError("TCP connect failed");
             return false;
         }
 
@@ -104,7 +105,7 @@ internal class NetClient : NetMember {
             //await Task.Delay(10);
         }
 
-        Log($"No {Server.NetServer.nameBroadcasterConsole}...");
+        LogInfo($"No {Server.NetServer.nameBroadcasterConsole}...");
         return null;
     }
 
@@ -118,7 +119,7 @@ internal class NetClient : NetMember {
     }
 
 
-    protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient tcpClient = null) {
+    protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         string payloadS = lib.bytes_string(payload);
         switch (type) {
             case MessageTypes.Login_Accept:
@@ -130,15 +131,20 @@ internal class NetClient : NetMember {
             case MessageTypes.ChangePassword_Accept:
                 de_PasswordChange_Accepted?.Invoke();
                 break;
+            case MessageTypes.Server_Message:
+                Message_ServerMessage messageSM = Json.Json_Packet<Message_ServerMessage>(payloadS);
+                de_ServerMessageReceived?.Invoke(messageSM.message);
+                break;
+
             case MessageTypes.ChatServer:
                 Message_ChatServer messageCS = Json.Json_Packet<Message_ChatServer>(payloadS);
-
-                de_MessageReceived?.Invoke(messageCS);
-                Log(lib.ToLineFormat(messageCS), "Chat");
+                de_ChatServerReceived?.Invoke(messageCS);
+                Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
                 break;
             case MessageTypes.ScrollToEnd:
                 de_ScrollDown?.Invoke();
                 break;
+
             default:
                 LogWarning($"! Unhandled header: {type}:{payloadS}");
                 break;

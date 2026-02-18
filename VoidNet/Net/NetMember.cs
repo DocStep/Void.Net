@@ -19,7 +19,7 @@ internal class NetMember {
 
 
     protected virtual async Task HandleClient (TcpClient client, bool silenced) {
-        Log("Receiving Start");
+        LogInfo("Receiving Start");
         try {
             while (true) {
                 client.GetStream();
@@ -28,17 +28,17 @@ internal class NetMember {
 
                 if (payload == null) {
                     client.Close();
-                    Log("client.Close");
+                    LogWarning("client.Close");
                     break;
                 }
 
                 MessageTypes type = (MessageTypes)typeI;
-                HandleMessage(type, payload, client);
+                HandleMessage(client, type, payload);
             }
         } catch (Exception ex) {
-            Log($"Error: {ex.Message}");
+            LogError($"Error: {ex.Message}");
         }
-        Log("Receiving Ended");
+        LogWarning("Receiving Ended");
     }
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
@@ -69,7 +69,7 @@ internal class NetMember {
         return (typeI, payload);
     }
     
-    protected virtual async void HandleMessage (MessageTypes type, byte[] payload, TcpClient client = null) {
+    protected virtual async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         
     }
 
@@ -87,16 +87,21 @@ internal class NetMember {
 
 
     internal virtual void Log (string text, string name = null) {
-        Console.WriteLine(lib.ToLineFormat(name != null ? name : this.name, text));
+        Console.WriteLine(NetConfig.ToLineFormat(name != null ? name : this.name, text));
+    }
+    internal virtual void LogInfo (string text, string name = null) {
+        lib.ConsoleColorInfo();
+        Log(NetConfig.ToLineFormat(text, name));
+        lib.ConsoleColorDefault();
     }
     internal virtual void LogWarning (string text, string name = null) {
         lib.ConsoleColorWarning();
-        Log(lib.ToLineFormat(text, name));
+        Log(NetConfig.ToLineFormat(text, name));
         lib.ConsoleColorDefault();
     }
     internal virtual void LogError (string text, string name = null) {
         lib.ConsoleColorError();
-        Log(lib.ToLineFormat(text, name));
+        Log(NetConfig.ToLineFormat(text, name));
         lib.ConsoleColorDefault();
     }
 
