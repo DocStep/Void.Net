@@ -67,7 +67,7 @@ public partial class FormLogin : Form {
 
             FormLock(false);
 
-            Program.Client.Login();
+            Program.Client.LoginRequest();
         }
     }
     

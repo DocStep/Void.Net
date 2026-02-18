@@ -3,6 +3,7 @@ using System.Net.Sockets;
 
 namespace VoidNet;
 
+
 internal static class NetConfig {
     //internal const char messageSeparator = '\u001F';
     internal const char messageSeparator = '|';
@@ -13,10 +14,15 @@ internal static class NetConfig {
 
 
     public static string nicknameMessage_payloadS (string name, string message) {
-        return name + NetConfig.messageSeparator + message;
+        string text = name + NetConfig.messageSeparator + message;
+        //text = Crypt.Encrypt(text, Crypt.password);
+        //Console.WriteLine($"--- Crypted: {text}");
+        return text;
     }
-    public static string[] payloadS_nicknameMessage (string payload) {
-        string[] parts = payload.Split(NetConfig.messageSeparator);
+    public static string[] payloadS_nicknameMessage (string payloadS) {
+        Console.WriteLine($"--- Crypted: {Crypt.Decrypt(payloadS, Crypt.password)}" );
+        //payloadS = Crypt.Decrypt(payloadS, Crypt.password);
+        string[] parts = payloadS.Split(NetConfig.messageSeparator);
         return parts;
     }
 
@@ -47,10 +53,11 @@ internal static class NetConfig {
     };
 
     internal static bool isValidPassword (string input) {
+        if (string.IsNullOrEmpty(input)) return false;
+        if (input.Length < 4) return false;
         for (int i = 0; i < invalidPasswordCharacters.Count; i++) {
             if (input.Contains(invalidPasswordCharacters[i])) return false;
         }
-        if (input.Length < 4) return false;
 
         return true;
     }

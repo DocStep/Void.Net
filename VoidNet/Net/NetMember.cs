@@ -65,7 +65,7 @@ internal class NetMember {
         }
 
         string message = lib.bytes_string(payload);
-        if (!silenced) Console.WriteLine($"{debug} parsed ({typeI}:{lib.bytes_string(payload)})");
+        if (!silenced) Console.WriteLine($"{debug} parsed: {typeI}:{lib.bytes_string(payload)}");
         return (typeI, payload);
     }
     
@@ -75,6 +75,7 @@ internal class NetMember {
 
 
 
+    
     private object block = new object();
     protected async void ChatHistorySave (string text) {
         //lock (block) {
@@ -84,12 +85,19 @@ internal class NetMember {
         //}
     }
 
-    /*internal virtual void Log (string text) {
-        Console.WriteLine(lib.ToLineFormat(name, text));
-    }*/
+
     internal virtual void Log (string text, string name = null) {
         Console.WriteLine(lib.ToLineFormat(name != null ? name : this.name, text));
     }
-
+    internal virtual void LogWarning (string text, string name = null) {
+        lib.ConsoleColorWarning();
+        Log(lib.ToLineFormat(text, name));
+        lib.ConsoleColorDefault();
+    }
+    internal virtual void LogError (string text, string name = null) {
+        lib.ConsoleColorError();
+        Log(lib.ToLineFormat(text, name));
+        lib.ConsoleColorDefault();
+    }
 
 }

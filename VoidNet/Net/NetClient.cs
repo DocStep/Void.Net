@@ -23,7 +23,7 @@ internal class NetClient : NetMember {
     internal Action de_Login_Refused;
     internal Action de_PasswordChange_Accepted;
     //internal Action de_PasswordChange_Refused;
-    internal Action<string, string> de_MessageReceived;
+    internal Action<Message_ChatServer> de_MessageReceived;
     internal Action<string> de_TryConnect;
     internal Action de_ScrollDown;
     internal Action de_Close;
@@ -59,16 +59,16 @@ internal class NetClient : NetMember {
     }
 
 
-    internal async void Login () {
-        await SendMessage(tcpClient.GetStream(), MessageTypes.LogIn_Reqiest,
-            string.Concat(Config.config_nameV, NetConfig.messageSeparator, Config.config_passwordV));
-        //Config.ConfigSave(this);
+    internal async void LoginRequest () {
+        Message_Login_Request messageLR = new Message_Login_Request(Config.config_nameV, Config.config_passwordV);
+        string json = Json.Packet_Json(messageLR);
+        await SendMessage(tcpClient.GetStream(), MessageTypes.Login_Request, json);
     }
     internal async void ChangePassword () {
-        await SendMessage(tcpClient.GetStream(), MessageTypes.ChangePassword_Reqiest,
-            string.Concat(Config.config_nameV, NetConfig.messageSeparator, Config.config_passwordV, 
-            NetConfig.messageSeparator, Config.config_newPasswordV));
-        //Config.ConfigSave(this);
+        Message_PasswordChange_Request messagePCR = new Message_PasswordChange_Request(Config.config_nameV, 
+            Config.config_passwordV, Config.config_newPasswordV);
+        string json = Json.Packet_Json(messagePCR);
+        await SendMessage(tcpClient.GetStream(), MessageTypes.ChangePassword_Reqiest, json);
     }
 
     internal void Disconnect () {
@@ -119,33 +119,28 @@ internal class NetClient : NetMember {
 
 
     protected override async void HandleMessage (MessageTypes type, byte[] payload, TcpClient tcpClient = null) {
-        string payloadS;
-        string[] parts;
-        string message;
+        string payloadS = lib.bytes_string(payload);
         switch (type) {
-            case MessageTypes.LogIn_Accept:
+            case MessageTypes.Login_Accept:
                 de_Login_Accepted?.Invoke();
                 break;
-            case MessageTypes.LogIn_Refuse:
+            case MessageTypes.Login_Refuse:
                 de_Login_Refused?.Invoke();
                 break;
             case MessageTypes.ChangePassword_Accept:
                 de_PasswordChange_Accepted?.Invoke();
                 break;
-            case MessageTypes.Chat:
-                payloadS = lib.bytes_string(payload);
-                parts = NetConfig.payloadS_nicknameMessage(payloadS);
-                string nickname = parts[0];
-                message = parts[1];
+            case MessageTypes.ChatServer:
+                Message_ChatServer messageCS = Json.Json_Packet<Message_ChatServer>(payloadS);
 
-                de_MessageReceived?.Invoke(nickname, message);
-                Log(lib.ToLineFormat(nickname, message), "Chat");
+                de_MessageReceived?.Invoke(messageCS);
+                Log(lib.ToLineFormat(messageCS), "Chat");
                 break;
             case MessageTypes.ScrollToEnd:
                 de_ScrollDown?.Invoke();
                 break;
             default:
-                Log($"! Unhandled header {lib.bytes_string(payload)}");
+                LogWarning($"! Unhandled header: {type}:{payloadS}");
                 break;
         }
     }

@@ -56,19 +56,20 @@ public partial class FormChat : Form {
             return;
         }
 
-        await NetClient.SendMessage(Program.Client.tcpClient.GetStream(), MessageTypes.Chat, text);
+        await NetClient.SendMessage(Program.Client.tcpClient.GetStream(), MessageTypes.ChatServer, text);
         TextField.Text = string.Empty;
     }
 
 
 
-    internal void AddMessage (string user, string message) {
+    internal void AddMessage (Message_ChatServer messageCR) {
         if (InvokeRequired) {
-            Invoke(() => AddMessage(user, message));
+            Invoke(() => AddMessage(messageCR));
             return;
         }
 
-        MessagesList.Items.Add(lib.ToLineFormat(user, message));
+        MessagesList.Items.Add(lib.ToLineFormat(messageCR));
+        ScrollDown();
     }
 
 

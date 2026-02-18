@@ -21,6 +21,17 @@ internal class lib {
         if (!lib.usesConsole) return;
         Console.Title = name;
     }
+    public static void ConsoleColorDefault () {
+        Console.ForegroundColor = ConsoleColor.Gray;
+    }
+    public static void ConsoleColorWarning () {
+        Console.ForegroundColor = ConsoleColor.Yellow;
+    }
+    public static void ConsoleColorError () {
+        Console.ForegroundColor = ConsoleColor.Red;
+    }
+
+
 
     /// Win10 Dark Frame
     const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
@@ -42,6 +53,10 @@ internal class lib {
 
     internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
         return string.Concat(left, name, right, " ", text); //$"[{name}] {text}";
+    }
+
+    internal static string ToLineFormat (Message_ChatServer messageCR) {
+        return string.Concat("[", messageCR.name, "]", " ", messageCR.message); //$"[{name}] {text}";
     }
 
     public static string bytes_string (byte[] bytes) {
