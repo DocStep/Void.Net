@@ -14,16 +14,20 @@ internal static class Program {
         if (enableConsole) lib.ConsoleStart();
 
         for (int i = 0; i < args.Length; i++) {
-            if (args[i] == "-port" && i + 1 < args.Length) {
-                int port = int.Parse(args[i + 1]);
-                NetConfig.port = port;
+            if (args[i] == "-port" && i+1 < args.Length) {
+                if (int.TryParse(args[i+1], out int port)) 
+                    NetConfig.port = port;
+            }
+            if (args[i] == "-portBroadcaster" && i+1 < args.Length) {
+                if (int.TryParse(args[i+1], out int port))
+                    NetConfig.portBroadcaster = port;
             }
         }
 
         CreateNet();
 
         ApplicationConfiguration.Initialize();
-        Application.Run(new Login());
+        Application.Run(new FormLogin());
     }
 
 

@@ -3,8 +3,8 @@
 namespace VoidNet;
 
 
-public partial class Main : Form {
-    public Main () {
+public partial class FormChat : Form {
+    public FormChat () {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 

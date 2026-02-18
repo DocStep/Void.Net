@@ -1,6 +1,6 @@
 ﻿namespace VoidNet;
 
-partial class Main {
+partial class FormChat {
     /// <summary>
     ///  Required designer variable.
     /// </summary>
@@ -24,7 +24,7 @@ partial class Main {
     ///  the contents of this method with the code editor.
     /// </summary>
     private void InitializeComponent () {
-        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Main));
+        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormChat));
         TextField = new TextBox();
         Send = new Button();
         MessagesList = new ListBox();

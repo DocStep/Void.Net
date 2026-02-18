@@ -1,6 +1,6 @@
 ﻿namespace VoidNet;
 
-partial class Login {
+partial class FormLogin {
     /// <summary>
     ///  Required designer variable.
     /// </summary>
@@ -24,16 +24,15 @@ partial class Login {
     ///  the contents of this method with the code editor.
     /// </summary>
     private void InitializeComponent () {
-        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Login));
+        System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormLogin));
         LoginTextField = new TextBox();
         LoginButton = new Button();
-        WaitingServerText = new Label();
+        LogText = new Label();
         LoginText = new Label();
         PasswordText = new Label();
         PasswordTextField = new TextBox();
         NewPasswordText = new Label();
         NewPasswordTextField = new TextBox();
-        ChangePasswordButton = new Button();
         SuspendLayout();
         // 
         // LoginTextField
@@ -60,7 +59,7 @@ partial class Login {
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
-        LoginButton.Location = new Point(13, 183);
+        LoginButton.Location = new Point(13, 170);
         LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
         LoginButton.Size = new Size(75, 19);
@@ -70,18 +69,18 @@ partial class Login {
         LoginButton.UseVisualStyleBackColor = false;
         LoginButton.Click += LoginButton_Click;
         // 
-        // WaitingServerText
+        // LogText
         // 
-        WaitingServerText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        WaitingServerText.AutoSize = true;
-        WaitingServerText.Font = new Font("Consolas", 12F);
-        WaitingServerText.ForeColor = Color.FromArgb(227, 208, 255);
-        WaitingServerText.Location = new Point(96, 183);
-        WaitingServerText.Margin = new Padding(4, 0, 4, 0);
-        WaitingServerText.Name = "WaitingServerText";
-        WaitingServerText.Size = new Size(108, 19);
-        WaitingServerText.TabIndex = 6;
-        WaitingServerText.Text = "Waiting...1";
+        LogText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        LogText.AutoSize = true;
+        LogText.Font = new Font("Consolas", 12F);
+        LogText.ForeColor = Color.FromArgb(227, 208, 255);
+        LogText.Location = new Point(96, 170);
+        LogText.Margin = new Padding(4, 0, 4, 0);
+        LogText.Name = "LogText";
+        LogText.Size = new Size(108, 19);
+        LogText.TabIndex = 6;
+        LogText.Text = "Waiting...1";
         // 
         // LoginText
         // 
@@ -147,39 +146,19 @@ partial class Login {
         NewPasswordTextField.TabIndex = 12;
         NewPasswordTextField.TextChanged += NewPasswordTextField_TextChanged;
         // 
-        // ChangePasswordButton
-        // 
-        ChangePasswordButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        ChangePasswordButton.BackColor = Color.FromArgb(16, 16, 16);
-        ChangePasswordButton.BackgroundImageLayout = ImageLayout.None;
-        ChangePasswordButton.FlatAppearance.BorderSize = 0;
-        ChangePasswordButton.FlatStyle = FlatStyle.Flat;
-        ChangePasswordButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        ChangePasswordButton.ForeColor = Color.FromArgb(227, 208, 255);
-        ChangePasswordButton.Location = new Point(120, 151);
-        ChangePasswordButton.Margin = new Padding(4);
-        ChangePasswordButton.Name = "ChangePasswordButton";
-        ChangePasswordButton.Size = new Size(150, 19);
-        ChangePasswordButton.TabIndex = 13;
-        ChangePasswordButton.Text = "Change Password";
-        ChangePasswordButton.UseCompatibleTextRendering = true;
-        ChangePasswordButton.UseVisualStyleBackColor = false;
-        ChangePasswordButton.Click += PasswordChangeButton_Click;
-        // 
-        // Login
+        // FormLogin
         // 
         AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(283, 215);
-        Controls.Add(ChangePasswordButton);
+        ClientSize = new Size(283, 202);
         Controls.Add(NewPasswordTextField);
         Controls.Add(NewPasswordText);
         Controls.Add(PasswordTextField);
         Controls.Add(PasswordText);
         Controls.Add(LoginText);
-        Controls.Add(WaitingServerText);
+        Controls.Add(LogText);
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
         Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -188,7 +167,7 @@ partial class Login {
         Icon = (Icon)resources.GetObject("$this.Icon");
         Margin = new Padding(4);
         MaximizeBox = false;
-        Name = "Login";
+        Name = "FormLogin";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net Login";
         ResumeLayout(false);
@@ -199,11 +178,10 @@ partial class Login {
 
     private TextBox LoginTextField;
     private Button LoginButton;
-    private Label WaitingServerText;
+    private Label LogText;
     private Label LoginText;
     private Label PasswordText;
     private TextBox PasswordTextField;
     private Label NewPasswordText;
     private TextBox NewPasswordTextField;
-    private Button ChangePasswordButton;
 }

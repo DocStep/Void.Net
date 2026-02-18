@@ -20,25 +20,6 @@ internal static class Config {
 
 
 
-    internal static bool isValidPassword (string input) {
-        input = input.Trim();
-        if (input.Length < 4) return false;
-
-        return true;
-    }
-
-
-    internal static bool isValidIPv4 (string input) {
-        if (!IPAddress.TryParse(input, out IPAddress address)) return false;
-        return address.AddressFamily == AddressFamily.InterNetwork;
-    }
-    internal static bool isValidIPv6 (string input) {
-        if (!IPAddress.TryParse(input, out IPAddress address)) return false;
-        return address.AddressFamily == AddressFamily.InterNetworkV6;
-    }
-
-
-
     internal static void Load () {
         string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         if (File.Exists(path)) {

@@ -8,7 +8,7 @@
     <DebuggerFlavor>ProjectDebugger</DebuggerFlavor>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Update="Main.cs">
+    <Compile Update="FormChat.cs">
       <SubType>Form</SubType>
     </Compile>
   </ItemGroup>

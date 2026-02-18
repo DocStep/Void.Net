@@ -2,20 +2,24 @@
 
 namespace VoidNet;
 
-public partial class Login : Form {
-    public Login () {
+public partial class FormLogin : Form {
+    public FormLogin () {
         InitializeComponent();
         lib.EnableDarkMode(this.Handle);
 
-        LoginTextField.Text = Config.config_nameV;
-        PasswordTextField.Text = Config.config_passwordV;
-
-        WaitingServerText.Text = string.Empty;
+        ApplyConfig();
 
         Program.Client.de_Login_Accepted += Connection_Accepted;
         Program.Client.de_Login_Refused += Connection_Refused;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
     }
+    private void ApplyConfig () {
+        LoginTextField.Text = Config.config_nameV;
+        PasswordTextField.Text = Config.config_passwordV;
+
+        LogText.Text = string.Empty;
+    }
+
 
 
     private void LoginTextField_KeyDown (object sender, KeyEventArgs e) {
@@ -35,43 +39,38 @@ public partial class Login : Form {
 
         string name = LoginTextField.Text.Trim();
         if (string.IsNullOrEmpty(name)) return;
-        Config.config_nameV = name;
 
         string password = PasswordTextField.Text.Trim();
-        if (!Config.isValidPassword(password)) return;
-        Config.config_passwordV = password;
-
-        NewPasswordTextField.Text = string.Empty;
-        Config.config_newPasswordV = string.Empty;
-
-        FormLock(true);
-
-        Program.Client.Login();
-
-        //FormLock(true);
-        //Console.WriteLine();
-    }
-    private void PasswordChangeButton_Click (object sender, EventArgs e) {
-        PasswordChange();
-    }
-    private void PasswordChange () {
-        if (!Program.Client.tcpClient.Connected) return;
-
-        string name = LoginTextField.Text.Trim();
-        if (string.IsNullOrEmpty(name)) return;
-        Config.config_nameV = name;
-
-        string password = PasswordTextField.Text.Trim();
-        if (!Config.isValidPassword(password)) return;
-        Config.config_passwordV = password;
+        if (!NetConfig.isValidPassword(password)) {
+            Log("Invalid password");
+            return;
+        }
 
         string newPassword = NewPasswordTextField.Text.Trim();
-        if (!Config.isValidPassword(newPassword)) return;
-        Config.config_newPasswordV = newPassword;
+        if (!string.IsNullOrEmpty(newPassword)) {
+            if (!NetConfig.isValidPassword(newPassword)) {
+                Log("Invalid new password");
+                return;
+            }
+            //if (password == newPassword) return;
 
-        Program.Client.ChangePassword();
+            Config.config_nameV = name;
+            Config.config_passwordV = password;
+            Config.config_newPasswordV = newPassword;
 
+            FormLock(false);
+
+            Program.Client.ChangePassword();
+        } else {
+            Config.config_nameV = name;
+            Config.config_passwordV = password;
+
+            FormLock(false);
+
+            Program.Client.Login();
+        }
     }
+    
 
 
 
@@ -92,9 +91,6 @@ public partial class Login : Form {
         }
 
         Console.WriteLine("Connection Refused");
-
-        PasswordTextField.Text = string.Empty;
-        NewPasswordTextField.Text = string.Empty;
         FormLock(false);
         ConnectionTryUpdate("Refused");
     }
@@ -134,14 +130,15 @@ public partial class Login : Form {
 
 
     private void OpenMain () {
-        Main main = new Main();
+        FormChat main = new FormChat();
         Hide();
         main.Show();
     }
 
 
+
     private void ConnectionTryUpdate (string text) {
-        WaitingServerText.Text = text;
+        LogText.Text = text;
     }
 
     private void LoginTextField_TextChanged (object sender, EventArgs e) {
@@ -152,12 +149,12 @@ public partial class Login : Form {
     }
     private void NewPasswordTextField_TextChanged (object sender, EventArgs e) {
         ConnectionTryUpdate(string.Empty);
+    }
 
-        if (string.IsNullOrEmpty(NewPasswordTextField.Text)) {
-            ChangePasswordButton.Enabled = false;
-        } else {
-            ChangePasswordButton.Enabled = true;
-        }
+
+    internal void Log (string text) {
+        LogText.Text = text;
+        Program.Client.Log(text);
     }
 
 }

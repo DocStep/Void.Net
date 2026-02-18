@@ -86,51 +86,57 @@ internal class NetServer : NetMember {
         switch (type) {
             case MessageTypes.LogIn_Reqiest:
                 payloadS = lib.bytes_string(payload);
-                string name;
-                bool accepted = ConnectClient(client, payloadS, out name);
-                if (!accepted) {
-                    await SendMessage(client, MessageTypes.LogIn_Refuse, []);
+                parts = payloadS.Split(NetConfig.messageSeparator);
+                string login = parts[0];
+                string password = parts[1];
+                if (CanConnectClient(client, login, password)) {
+                    ConnectClient(client, login);
+                } else {
                     Log($"Login refused: {payloadS}");
-                    return;
+
+                    await SendMessage(client, MessageTypes.LogIn_Refuse, []);
                 }
-
-                Log($"Login accepted: {payloadS}");
-                await SendMessage(client, MessageTypes.LogIn_Accept, []);
-                await SyncClientWithServer(client);
-
-                payloadS = lib.nicknameMessage_payloadS(nameConsole, $"{name} connected");
-                await SendMessageToAll(MessageTypes.Chat, payloadS);
                 break;
             case MessageTypes.ChangePassword_Reqiest:
                 payloadS = lib.bytes_string(payload);
                 parts = payloadS.Split(NetConfig.messageSeparator);
-                name = parts[0];
-                string password = parts[1];
+                login = parts[0];
+                password = parts[1];
                 string newPassword = parts[2];
 
-                if (!Logins.TryGetValue(name, out string namePassword)) {
-                    Log($"No registered Name: {name}");
-                    await SendMessage(client, MessageTypes.ChangePassword_Refuse, []);
-                    return;
-                }
+                if (Logins.TryGetValue(login, out string savedPassword)) {
+                    Log($"Registered: {login}");
 
-                if (namePassword == password) {
-                    accepted = true;
+                    if (savedPassword == password) {
+                        Log($"Password change accepted: {payloadS}");
+
+                        Logins[login] = newPassword;
+                        LoginsSaveAll();
+                        await SendMessage(client, MessageTypes.ChangePassword_Accept, []);
+                    } else {
+                        Log($"Password change refused: {payloadS}");
+
+                        await SendMessage(client, MessageTypes.ChangePassword_Refuse, []);
+                        return;
+                    }
                 } else {
-                    accepted = false;
-                }
+                    Log($"Not registered: {login}");
 
-                if (!accepted) {
-                    Log($"Password change refused: {payloadS}");
-                    await SendMessage(client, MessageTypes.ChangePassword_Refuse, []);
+                    if (CanAddLogin()) {
+                        AddLogin(login, password);
+                        ConnectClient(client, login);
+                    } else {
+                        await SendMessage(client, MessageTypes.LogIn_Refuse, []);
+                    }
                     return;
-                }
 
-                Log($"Password change accepted: {payloadS}");
-                Logins[name] = newPassword;
-                Console.WriteLine(Logins[name]);
-                LoginsSaveAll();
-                await SendMessage(client, MessageTypes.ChangePassword_Accept, []);
+                    bool CanAddLogin () {
+                        if (!NetConfig.isValidPassword(password)) return false;
+                        if (!NetConfig.isValidPassword(newPassword)) return false;
+                        if (password != newPassword) return false;
+                        return true;
+                    }
+                }
                 break;
             case MessageTypes.Chat:
                 clientConnection = Clients[client];
@@ -178,44 +184,44 @@ internal class NetServer : NetMember {
 
 
 
-    private bool ConnectClient (TcpClient client, string payloadS, out string name) {
-        string[] parts = payloadS.Split(NetConfig.messageSeparator);
-        string login = parts[0];
-        string password = parts[1];
-        Clients.Values.Any(c => c.name == login);
-
+    private bool CanConnectClient (TcpClient client, string login, string password) {
+        if (!NetConfig.isValidPassword(password)) return false;
         if (Clients.ContainsKey(client)) {
-            //client.Close();
-            Log("! Already exists");
-            name = string.Empty;
+            Log($"? {NetClient.nameConsole} already connected: {login}");
             return false;
         }
 
         if (Logins.ContainsKey(login)) {
-            if (Logins[login] != password) {
-                name = string.Empty;
-                return false;
-            }
+            if (Logins[login] != password) return false;
         } else {
-            Logins.Add(login, password);
-            LoginSave(string.Concat(login, NetConfig.messageSeparator, password));
+            Log($"? Not registered: {login}");
+            return false;
         }
 
+        return true;
+    }
+    private async void ConnectClient (TcpClient client, string login) {
         ClientConnection clientConnect = new ClientConnection(client);
         clientConnect.name = login;
         Clients.Add(client, clientConnect);
 
-        Log($"{login} connected. Total: {Clients.Count}");
-        name = login;
-        return true;
+        await SendMessage(client, MessageTypes.LogIn_Accept, []);
+        await SyncClientWithServer(client);
+
+        string payloadS = lib.nicknameMessage_payloadS(nameConsole, $"{login} connected");
+        await SendMessageToAll(MessageTypes.Chat, payloadS);
+
+        Log($"{payloadS}. Total: {Clients.Count}");
     }
+
     private TcpClient GetClient (string nickname) {
         TcpClient client = Clients.First(x => x.Value.name == nickname).Value.Client;
         return client;
     }
 
-    private void AddLoggin () {
-
+    private void AddLogin (string login, string password) {
+        Logins.Add(login, password);
+        LoginSaveAdd(string.Concat(login, NetConfig.messageSeparator, password));
     }
 
 
@@ -275,7 +281,7 @@ internal class NetServer : NetMember {
         }
         await File.WriteAllTextAsync(path, s);
     }
-    private async void LoginSave (string text) {
+    private async void LoginSaveAdd (string text) {
         string path = Dirs.loginsFilePath;
         await File.AppendAllTextAsync(path, text + Environment.NewLine);
     }

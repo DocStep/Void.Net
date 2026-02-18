@@ -34,10 +34,11 @@ internal class NetClient : NetMember {
 
     internal async void Start () {
         tcpClient = new TcpClient();
-        if (await Connect()) return;
-        await Server.NetServer.Start(this);
-        await Connect();
-
+        if (!await Connect()) {
+            await Server.NetServer.Start(this);
+            await Connect();
+        }
+        
         _ = HandleClient(tcpClient, silenced: true);
     }
 
