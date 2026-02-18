@@ -28,7 +28,6 @@ internal class NetMember {
 
                 if (payload == null) {
                     client.Close();
-                    LogWarning("client.Close");
                     break;
                 }
 
@@ -43,11 +42,11 @@ internal class NetMember {
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debug, bool silenced = false) {
-        if (!silenced) Console.WriteLine($"{debug} started");
+        if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} started");
         byte[] header = new byte[5]; /// 1 byte type + 4 bytes length
         int read = await stream.ReadAsync(header, 0, 5);
         if (read == 0) {
-            if (!silenced) Console.WriteLine($"{debug} disconnected");
+            if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} disconnected");
             return (-1, null); /// Disconnected
         }
 

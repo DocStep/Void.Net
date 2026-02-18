@@ -80,7 +80,7 @@ partial class FormChat {
         MessagesList.Size = new Size(874, 513);
         MessagesList.TabIndex = 12;
         // 
-        // Main
+        // FormChat
         // 
         AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
@@ -94,7 +94,7 @@ partial class FormChat {
         ForeColor = Color.FromArgb(227, 208, 255);
         Icon = (Icon)resources.GetObject("$this.Icon");
         Margin = new Padding(4);
-        Name = "Main";
+        Name = "FormChat";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";
         ResumeLayout(false);

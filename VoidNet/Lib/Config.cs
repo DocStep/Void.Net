@@ -57,7 +57,7 @@ internal static class Config {
             configS += $"{itemKV.Key}:{itemKV.Value}\n";
         }
         File.WriteAllText(path, configS);
-        lib.LogInfo("Config Saved");
+        lib.LogInfo("Config saved");
     }
 
 

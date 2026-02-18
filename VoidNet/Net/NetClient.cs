@@ -35,7 +35,7 @@ internal class NetClient : NetMember {
     internal async void Start () {
         tcpClient = new TcpClient();
         if (!await Connect()) {
-            LogInfo($"No {nameConsole}");
+            Log($"No {nameConsole}");
             await Server.NetServer.Start();
             await Connect();
         }
@@ -105,7 +105,7 @@ internal class NetClient : NetMember {
             //await Task.Delay(10);
         }
 
-        LogInfo($"No {Server.NetServer.nameBroadcasterConsole}...");
+        Log($"No {Server.NetServer.nameBroadcasterConsole}...");
         return null;
     }
 

@@ -3,10 +3,10 @@
 namespace VoidNet;
 
 
-public partial class FormChat : Form {
+internal partial class FormChat : NetForm {
     public FormChat () {
         InitializeComponent();
-        lib.EnableDarkMode(this.Handle);
+        ApplyTheme();
 
         Text = Text + $" ({Config.config_nameV})";
         MessagesList.Items.Clear();
@@ -14,6 +14,7 @@ public partial class FormChat : Form {
         Program.Client.de_ServerMessageReceived += ServerMessageReceived;
         //de_OnConnectionTry += client.de_TryConnect;
     }
+
 
     //internal NetClient client;
     //private Server.NetServer server;
@@ -88,24 +89,6 @@ public partial class FormChat : Form {
     }
     internal void ScrollDown () {
         MessagesList.TopIndex = MessagesList.Items.Count-1;
-    }
-
-
-
-    internal void Exit () {
-        Application.Exit();
-    }
-
-
-    protected override void OnFormClosed (FormClosedEventArgs e) {
-        base.OnFormClosed(e);
-
-        //client.de_MessageReceived -= AddMessage;
-        Program.Client.Disconnect();
-
-        de_Exit?.Invoke();
-
-        Exit();
     }
 
 }

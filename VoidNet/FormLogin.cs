@@ -2,10 +2,11 @@
 
 namespace VoidNet;
 
-public partial class FormLogin : Form {
+
+internal partial class FormLogin : NetForm {
     public FormLogin () {
         InitializeComponent();
-        lib.EnableDarkMode(this.Handle);
+        ApplyTheme();
 
         ApplyConfig();
 
@@ -19,6 +20,7 @@ public partial class FormLogin : Form {
 
         LogText.Text = string.Empty;
     }
+
 
 
 
@@ -70,7 +72,7 @@ public partial class FormLogin : Form {
             Program.Client.LoginRequest();
         }
     }
-    
+
 
 
 
@@ -147,6 +149,7 @@ public partial class FormLogin : Form {
     private void NewPasswordTextField_TextChanged (object sender, EventArgs e) {
         ConnectionTryUpdate(string.Empty);
     }
+
 
 
     internal void Log (string text) {
