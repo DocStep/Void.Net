@@ -37,16 +37,16 @@ public partial class FormLogin : Form {
     private async void LogIn () {
         if (!Program.Client.tcpClient.Connected) return;
 
-        string name = LoginTextField.Text.Trim();
+        string name = LoginTextField.Text;
         if (string.IsNullOrEmpty(name)) return;
 
-        string password = PasswordTextField.Text.Trim();
+        string password = PasswordTextField.Text;
         if (!NetConfig.isValidPassword(password)) {
             Log("Invalid password");
             return;
         }
 
-        string newPassword = NewPasswordTextField.Text.Trim();
+        string newPassword = NewPasswordTextField.Text;
         if (!string.IsNullOrEmpty(newPassword)) {
             if (!NetConfig.isValidPassword(newPassword)) {
                 Log("Invalid new password");

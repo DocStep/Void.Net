@@ -21,9 +21,14 @@ internal static class NetConfig {
     }
 
 
+    internal readonly static List<char> invalidPasswordCharacters = new List<char>() {
+        ' ', '|', ':', 
+    };
 
     internal static bool isValidPassword (string input) {
-        input = input.Trim();
+        for (int i = 0; i < invalidPasswordCharacters.Count; i++) {
+            if (input.Contains(invalidPasswordCharacters[i])) return false;
+        }
         if (input.Length < 4) return false;
 
         return true;
