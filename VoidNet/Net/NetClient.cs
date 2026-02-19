@@ -12,7 +12,8 @@ internal class NetClient : NetMember {
     internal NetClient () : base(nameConsole) {
         lib.ConsoleTitle(name);
 
-        Start();
+        //tcpClient = new TcpClient();
+        Start(true);
     }
 
     internal const string nameConsole = "Client";
@@ -26,33 +27,54 @@ internal class NetClient : NetMember {
     internal Action<Message_ChatServer> de_ChatServerReceived;
     internal Action<string> de_ServerMessageReceived;
     internal Action de_ScrollDown;
-    internal Action de_Close;
+    internal Action de_Disconnected;
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
 
+    private int queue = -1;
 
-    internal async void Start () {
+
+    internal async void Start (bool startHandler) {
+        if (tcpClient != null) {
+            tcpClient.Close();
+            tcpClient.Dispose();
+        }
         tcpClient = new TcpClient();
+
+        await TryConnect();
+
+        if (startHandler) 
+            _ = HandleClient(tcpClient, silenced: true);
+    }
+
+    internal async Task TryConnect () {
         if (!await Connect()) {
-            Log($"No {nameConsole}");
             await Server.NetServer.Start();
             await Connect();
         }
-        
-        _ = HandleClient(tcpClient, silenced: true);
     }
-
     internal async Task<bool> Connect () {
         LogInfo($"Searching {Server.NetServer.nameBroadcasterConsole}...");
-        IPEndPoint server = await Discover(NetConfig.portBroadcaster, connectAttempts, connectDelay);
-        if (server == null) return false;
+        IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster, connectAttempts, connectDelay);
+        if (serverEndPoint == null) return false;
+
+        if (tcpClient.Connected) {
+            Log($"Already connected");
+            IPEndPoint remote = (IPEndPoint)tcpClient.Client.RemoteEndPoint;
+            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) return true;
+
+            tcpClient.Close();
+            tcpClient.Dispose();
+            tcpClient = new TcpClient();
+        }
 
         try {
-            LogInfo($"Connecting to {server}...");
-            await tcpClient.ConnectAsync(server.Address, NetConfig.port);
-        } catch {
-            LogError("TCP connect failed");
+            LogInfo($"Connecting to {serverEndPoint.Address}:{NetConfig.port}...");
+            await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port);
+        } catch (Exception ex) {
+            LogError($"TCP connect failed: \n{ex}");
+            await Task.Delay(30000);
             return false;
         }
 
@@ -61,8 +83,8 @@ internal class NetClient : NetMember {
 
 
     internal async void LoginRequest () {
-        Message_Login_Request messageLR = new Message_Login_Request(Config.config_nameV, Config.config_passwordV);
-        string json = Json.Packet_Json(messageLR);
+        Message_Login_Request message_LR = new Message_Login_Request(Config.config_nameV, Config.config_passwordV);
+        string json = Json.Packet_Json(message_LR);
         await SendMessage(tcpClient.GetStream(), MessageTypes.Login_Request, json);
     }
     internal async void ChangePassword () {
@@ -113,17 +135,43 @@ internal class NetClient : NetMember {
 
 
 
-    protected override async Task HandleClient (TcpClient tcpClient, bool silenced = false) {
+    /*protected override async Task HandleClient (TcpClient tcpClient, bool silenced = false) {
         await base.HandleClient(tcpClient, silenced);
         de_Close?.Invoke();
-    }
+    }*/
 
+    protected override async Task HandleConnectionLost () {
+        de_Disconnected?.Invoke();
+
+        tcpClient.Close();
+        tcpClient.Dispose();
+        tcpClient = new TcpClient();
+
+        //Message_ServerMessage messageSM = new Message_ServerMessage($"{Server.NetServer.nameConsole} lost");
+        de_ServerMessageReceived?.Invoke($"{Server.NetServer.nameConsole} lost");
+
+        if (NetConfig.doRehost) {
+            LogError("Server Rehost");
+            if (0 <= queue) {
+                Log(queue.ToString());
+                await Task.Delay(queue*1000);
+                await Server.NetServer.Start();
+                await Task.Delay(queue*1000);
+                await Connect();
+                _ = HandleClient(tcpClient, silenced: true);
+                Log($"final connected? {tcpClient.Connected}");
+                LoginRequest();
+            }
+        }
+    }
 
     protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         string payloadS = lib.bytes_string(payload);
         switch (type) {
             case MessageTypes.Login_Accept:
                 de_Login_Accepted?.Invoke();
+                Message_Login_Accept messageLA = Json.Json_Packet<Message_Login_Accept>(payloadS);
+                queue = messageLA.queue;
                 break;
             case MessageTypes.Login_Refuse:
                 de_Login_Refused?.Invoke();

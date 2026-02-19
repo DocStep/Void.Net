@@ -13,6 +13,7 @@ internal partial class FormLogin : NetForm {
         Program.Client.de_Login_Accepted += Connection_Accepted;
         Program.Client.de_Login_Refused += Connection_Refused;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
+        Program.Client.de_Disconnected += Disconnected;
     }
     private void ApplyConfig () {
         LoginTextField.Text = Config.config_nameV;
@@ -108,6 +109,15 @@ internal partial class FormLogin : NetForm {
         Config.Save();
     }
 
+    private void Disconnected () {
+        if (InvokeRequired) {
+            Invoke(Disconnected);
+            return;
+        }
+
+        Show();
+    }
+
 
 
     private void FormLock (bool locked) {
@@ -129,9 +139,15 @@ internal partial class FormLogin : NetForm {
 
 
     private void OpenMain () {
-        FormChat main = new FormChat();
+        /*if (Program.FormChat != null) {
+            Program.FormChat.Dispose();
+        }*/
+        if (Program.FormChat == null) {
+            Program.FormChat = new FormChat();
+        }
+
         Hide();
-        main.Show();
+        Program.FormChat.Show();
     }
 
 

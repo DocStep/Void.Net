@@ -6,12 +6,15 @@ namespace VoidNet;
 
 internal static class NetConfig {
     //internal const char messageSeparator = '\u001F';
-    internal const char messageSeparator = '|';
+    internal static readonly char messageSeparator = '|';
 
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
 
-    internal const string namesConsole_Chat = "Chat";
+    internal static readonly bool doRehost = true;
+    internal static readonly int queue = 1;
+
+    internal static readonly string namesConsole_Chat = "Chat";
 
 
 
@@ -22,21 +25,27 @@ internal static class NetConfig {
 
 
     internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
-        return string.Concat(left, name, right, " ", text); //$"[{name}] {text}";
+        return string.Concat(left, name, right, " ", text);
     }
 
     internal static string ToLineFormat (Message_ChatServer messageCR) {
-        var time = DateTimeOffset.FromUnixTimeMilliseconds(messageCR.timestamp).UtcDateTime;
-        return string.Concat("[", messageCR.name, "] ", messageCR.message); //$"[{name}] {text}";
+        DateTime dateTime = DateTimeOffset.FromUnixTimeMilliseconds(messageCR.timestamp).UtcDateTime;
+        string formatted = timeFormat(dateTime);
+        return string.Concat(formatted, " [", messageCR.name, "] ", messageCR.message);
     }
 
 
-    internal static string message_clinetConnected (string name) {
-        return $"{name} connected";
+    internal static DateTime currectTime () {
+        return DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).UtcDateTime;
     }
-    internal static string message_clientDisconnect (string name) {
-        return $"{name} disconnected";
+
+    internal static string timeFormat (DateTime dateTime) {
+        return dateTime.ToString("MM/dd HH:mm");
     }
+
+
+    internal static string message_clinetConnected (string name) => $"{name} connected";
+    internal static string message_clientDisconnect (string name) => $"{name} disconnected";
 
 
 

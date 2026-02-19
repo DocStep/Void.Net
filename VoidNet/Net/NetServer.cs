@@ -13,8 +13,10 @@ internal class NetServer : NetMember {
     internal NetServer () : base(nameConsole) {
         lib.ConsoleTitle(name);
         //ChatHistoryLoad();
+        id = new System.Random().Next(int.MaxValue);
     }
 
+    private int id;
     internal const string nameConsole = "Server";
     internal const string nameBroadcasterConsole = "ServerBroadcaster";
 
@@ -22,8 +24,8 @@ internal class NetServer : NetMember {
 
     private Dictionary<TcpClient, ClientConnection> Clients = new();
     private Dictionary<string, string> Logins = new();
-    private List<string> ChatHistorySaved = new List<string>();
-    private List<string> ChatHistory = new List<string>();
+    private List<Message_ChatServer> ChatHistorySaved = new List<Message_ChatServer>();
+    private List<Message_ChatServer> ChatHistory = new List<Message_ChatServer>();
 
 
 
@@ -35,7 +37,7 @@ internal class NetServer : NetMember {
     }
 
     private async Task StartServer () {
-        LogInfo($"{nameConsole} Start at {IPAddress.Any}:{NetConfig.port}");
+        LogInfo($"Start {nameConsole} at {IPAddress.Any}:{NetConfig.port}");
 
         LoginLoad();
         ChatHistoryLoad();
@@ -43,12 +45,19 @@ internal class NetServer : NetMember {
         TcpListener tcpListener = new TcpListener(IPAddress.Any, NetConfig.port);
         tcpListener.Start();
 
+        //_ = debug();
         while (true) {
             TcpClient tcpClient = await tcpListener.AcceptTcpClientAsync();
             _ = HandleClient(tcpClient, silenced: false);
         }
     }
 
+    protected async Task debug () {
+        while (true) {
+            await Task.Delay(1000);
+            Log($"id: {id}");
+        }
+    }
 
     protected override async Task HandleClient (TcpClient tcpClient, bool silenced = false) {
         await base.HandleClient(tcpClient, silenced);
@@ -58,7 +67,7 @@ internal class NetServer : NetMember {
 
     //protected UdpClient udp;
     protected async Task StartBroadcaster (int port) {
-        LogInfo($"{nameBroadcasterConsole} Start at {IPAddress.Any}:{port}");
+        LogInfo($"Start {nameBroadcasterConsole} at {IPAddress.Any}:{port}");
         UdpClient udpClient = new UdpClient(port);
         udpClient.EnableBroadcast = true;
 
@@ -137,11 +146,10 @@ internal class NetServer : NetMember {
             case MessageTypes.ChatClient:
                 Message_ChatClient messageCC = new Message_ChatClient(payloadS);
                 clientConnection = Clients[tcpClient];
-
-                ChatHistoryAdd(clientConnection.name, messageCC.message);
-
                 Message_ChatServer messageCS = new Message_ChatServer(clientConnection.name, messageCC.message);
-                string json = messageCS.ToString();
+                ChatHistoryAdd(messageCS);
+
+                string json = messageCS.ToJson();
                 await SendMessageToAll(MessageTypes.ChatServer, json);
                 break;
             case MessageTypes.LogOut:
@@ -203,16 +211,24 @@ internal class NetServer : NetMember {
         clientConnect.name = login;
         Clients.Add(tcpClient, clientConnect);
 
-        await SendMessage(tcpClient, MessageTypes.Login_Accept, []);
+        int queue = Clients.Count-1;
+        queue = queue <= NetConfig.queue ? queue : -1;
+        Message_Login_Accept messageLA = new Message_Login_Accept(queue);
+        string jsonLA = messageLA.ToJson();
+        await SendMessage(tcpClient, MessageTypes.Login_Accept, jsonLA);
         await SyncClientWithServer(tcpClient);
 
         string payloadS = NetConfig.message_clinetConnected(login);
 
         Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
-        string json = Json.Packet_Json(messageCS);
-        await SendMessageToAll(MessageTypes.Server_Message, json);
+        string jsonCS = Json.Packet_Json(messageCS);
+        await SendMessageToAll(MessageTypes.ChatServer, jsonCS);
 
-        LogInfo($"{payloadS}. Total: {Clients.Count}");
+        string s = string.Empty;
+        foreach (var item in Clients) {
+            s += " " + item.Value.name;
+        }
+        LogWarning($"{payloadS}. Total ({Clients.Count}):{s}");
     }
 
     private TcpClient GetClient (string nickname) {
@@ -233,11 +249,9 @@ internal class NetServer : NetMember {
 
     private async Task SendChatHistory (TcpClient tcpClient) {
         ClientConnection clientConnect = Clients[tcpClient];
-        Log($"Send {NetConfig.namesConsole_Chat} to {clientConnect.name}");
+        //Log($"Send {NetConfig.namesConsole_Chat} to {clientConnect.name}");
         for (int i = 0; i < ChatHistory.Count; i++) {
-            string[] parts = ChatHistory[i].Split(NetConfig.messageSeparator);
-            Message_ChatServer messageCS = new Message_ChatServer(parts[0], parts[1]);
-            string json = messageCS.ToString();
+            string json = ChatHistory[i].ToJson();
             await SendMessage(tcpClient, MessageTypes.ChatServer, json, silenced: true);
         }
         await SendMessage(tcpClient, MessageTypes.ScrollToEnd, []);
@@ -248,6 +262,8 @@ internal class NetServer : NetMember {
 
 
     private async Task ClientDisconnect (TcpClient tcpClient) {
+        Clients.Remove(tcpClient);
+
         await SendMessage(tcpClient, MessageTypes.LogOut, []);
 
         string payloadS = NetConfig.message_clientDisconnect(Clients[tcpClient].name);
@@ -259,10 +275,10 @@ internal class NetServer : NetMember {
 
 
 
-    protected async void ChatHistoryAdd (string name, string message) {
-        string line = NetConfig.nameMessage_line(name, message);
-        ChatHistory.Add(line);
-        ChatHistorySave(line);
+    protected async void ChatHistoryAdd (Message_ChatServer messageCS) {
+        string line = NetConfig.nameMessage_line(messageCS.name, messageCS.message);
+        ChatHistory.Add(messageCS);
+        ChatHistoryAddSave(messageCS);
     }
 
 
@@ -271,7 +287,11 @@ internal class NetServer : NetMember {
         string path = Dirs.chatFilePath;
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
-            ChatHistorySaved = lines.ToList();
+            for (int i = 0; i < lines.Length; i++) {
+                string json = lines[i];
+                Message_ChatServer messageCS = Json.GetPacket(json);
+                ChatHistorySaved.Add(messageCS);
+            }
             ChatHistory.AddRange(ChatHistorySaved);
             LogInfo($"Chat History Loaded: {lines.Length} entries");
         } else {
@@ -304,7 +324,5 @@ internal class NetServer : NetMember {
         string path = Dirs.loginsFilePath;
         await File.AppendAllTextAsync(path, text + Environment.NewLine);
     }
-
-
 
 }

@@ -27,11 +27,15 @@ internal static class Program {
         CreateNet();
 
         ApplicationConfiguration.Initialize();
-        Application.Run(new FormLogin());
+        FormLogin = new FormLogin();
+        Application.Run(FormLogin);
     }
 
 
     internal static NetClient Client;
+
+    internal static FormLogin FormLogin;
+    internal static FormChat FormChat;
 
 
     internal static void CreateNet () {

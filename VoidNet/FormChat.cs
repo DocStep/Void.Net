@@ -12,6 +12,7 @@ internal partial class FormChat : NetForm {
         MessagesList.Items.Clear();
         Program.Client.de_ChatServerReceived += ChatServerReceived;
         Program.Client.de_ServerMessageReceived += ServerMessageReceived;
+        Program.Client.de_Disconnected += Disconnected;
         //de_OnConnectionTry += client.de_TryConnect;
     }
 
@@ -89,6 +90,17 @@ internal partial class FormChat : NetForm {
     }
     internal void ScrollDown () {
         MessagesList.TopIndex = MessagesList.Items.Count-1;
+    }
+
+    private void Disconnected () {
+        if (InvokeRequired) {
+            Invoke(Disconnected);
+            return;
+        }
+
+        Hide();
+        MessagesList.Items.Clear();
+        //Dispose();
     }
 
 }
