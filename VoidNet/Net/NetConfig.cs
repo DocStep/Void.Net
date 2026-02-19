@@ -14,6 +14,9 @@ internal static class NetConfig {
     internal static readonly bool doRehost = true;
     internal static readonly int queue = 1;
 
+    //internal static readonly int headerTagSize = 1;
+    internal static readonly int headerSize = 5;
+
     internal static readonly string namesConsole_Chat = "Chat";
 
 
@@ -29,18 +32,18 @@ internal static class NetConfig {
     }
 
     internal static string ToLineFormat (Message_ChatServer messageCR) {
-        DateTime dateTime = DateTimeOffset.FromUnixTimeMilliseconds(messageCR.timestamp).UtcDateTime;
+        DateTime dateTime = long_time(messageCR.timestamp);
         string formatted = timeFormat(dateTime);
         return string.Concat(formatted, " [", messageCR.name, "] ", messageCR.message);
     }
 
-
-    internal static DateTime currectTime () {
-        return DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).UtcDateTime;
-    }
+    internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    internal static DateTime currectTime => DateTimeOffset.FromUnixTimeMilliseconds(currectTimeLong).UtcDateTime;
+    internal static DateTime long_time (long timestamp) => DateTimeOffset.FromUnixTimeMilliseconds(timestamp).UtcDateTime;
+    
 
     internal static string timeFormat (DateTime dateTime) {
-        return dateTime.ToString("MM/dd HH:mm");
+        return dateTime.ToString("HH:mm");
     }
 
 

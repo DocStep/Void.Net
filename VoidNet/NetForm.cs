@@ -4,6 +4,7 @@ using System.Text;
 
 namespace VoidNet;
 
+
 internal class NetForm : Form {
     internal NetForm () {
         

@@ -10,10 +10,12 @@ internal partial class FormLogin : NetForm {
 
         ApplyConfig();
 
+
         Program.Client.de_Login_Accepted += Connection_Accepted;
-        Program.Client.de_Login_Refused += Connection_Refused;
+        Program.Client.de_ServerMessage_Login += Connection_Refused;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
         Program.Client.de_Disconnected += Disconnected;
+        Program.Client.de_Close += DisconnectClose;
     }
     private void ApplyConfig () {
         LoginTextField.Text = Config.config_nameV;
@@ -77,6 +79,15 @@ internal partial class FormLogin : NetForm {
 
 
 
+    private void Server_Message (string message) {
+        if (InvokeRequired) {
+            Invoke(() => Server_Message(message));
+            return;
+        }
+
+        SetServerMessage(message);
+    }
+
     private void Connection_Accepted () {
         if (InvokeRequired) {
             Invoke(Connection_Accepted);
@@ -86,14 +97,14 @@ internal partial class FormLogin : NetForm {
         OpenMain();
         Config.Save();
     }
-    private void Connection_Refused () {
+    private void Connection_Refused (string message) {
         if (InvokeRequired) {
-            Invoke(Connection_Refused);
+            Invoke(() => Connection_Refused(message));
             return;
         }
 
         FormLock(false);
-        ConnectionTryUpdate("Refused");
+        SetServerMessage(message);
     }
 
     private void PasswordChange_Accepted () {
@@ -107,6 +118,8 @@ internal partial class FormLogin : NetForm {
         Config.config_passwordV = Config.config_newPasswordV;
         Config.config_newPasswordV = string.Empty;
         Config.Save();
+
+        SetServerMessage("Password changed");
     }
 
     private void Disconnected () {
@@ -118,6 +131,15 @@ internal partial class FormLogin : NetForm {
         Show();
     }
 
+    private void DisconnectClose () {
+        if (InvokeRequired) {
+            Invoke(DisconnectClose);
+            return;
+        }
+
+        Application.Exit();
+    }
+
 
 
     private void FormLock (bool locked) {
@@ -126,44 +148,42 @@ internal partial class FormLogin : NetForm {
             PasswordTextField.Enabled = false;
             LoginButton.Enabled = false;
             NewPasswordTextField.Enabled = false;
-            ConnectionTryUpdate($"Waiting {Server.NetServer.nameConsole} response...");
+            SetServerMessage($"Waiting {Server.NetServer.nameConsole} response...");
         } else {
             LoginTextField.Enabled = true;
             PasswordTextField.Enabled = true;
             LoginButton.Enabled = true;
             NewPasswordTextField.Enabled = true;
-            ConnectionTryUpdate(string.Empty);
+            SetServerMessage(string.Empty);
         }
     }
 
 
 
     private void OpenMain () {
-        /*if (Program.FormChat != null) {
+        if (Program.FormChat != null) {
             Program.FormChat.Dispose();
-        }*/
-        if (Program.FormChat == null) {
-            Program.FormChat = new FormChat();
         }
 
+        Program.FormChat = new FormChat();
         Hide();
         Program.FormChat.Show();
     }
 
 
 
-    private void ConnectionTryUpdate (string text) {
+    private void SetServerMessage (string text) {
         LogText.Text = text;
     }
 
     private void LoginTextField_TextChanged (object sender, EventArgs e) {
-        ConnectionTryUpdate(string.Empty);
+        SetServerMessage(string.Empty);
     }
     private void PasswordTextField_TextChanged (object sender, EventArgs e) {
-        ConnectionTryUpdate(string.Empty);
+        SetServerMessage(string.Empty);
     }
     private void NewPasswordTextField_TextChanged (object sender, EventArgs e) {
-        ConnectionTryUpdate(string.Empty);
+        SetServerMessage(string.Empty);
     }
 
 

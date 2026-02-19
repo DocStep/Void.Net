@@ -9,7 +9,8 @@
     ChangePassword_Accept = 11,
     ChangePassword_Refuse = 12,
 
-    Server_Message = 20,
+    ServerMessage = 20,
+    //ServerMessage_Login = 21,
 
     ScrollToEnd = 50,
 

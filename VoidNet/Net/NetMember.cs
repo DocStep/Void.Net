@@ -19,12 +19,16 @@ internal class NetMember {
 
 
     protected virtual async Task HandleClient (TcpClient client, bool silenced) {
-        LogError("Handle Receiving Start");
+        LogInfo("Handle Receiving Start");
         try {
-            NetworkStream stream = client.GetStream();
+            //NetworkStream stream = client.GetStream();
             while (true) {
                 //Console.WriteLine($"\n{client.Connected} {stream != null}");
-                (int typeI, byte[] payload) = await StreamListenerParser(stream, 
+                if (!client.Connected) {
+                    await Task.Delay(100);
+                    continue;
+                }
+                (int typeI, byte[] payload) = await StreamListenerParser(client.GetStream(), 
                     debug: $"[{name}] Listener", silenced: silenced);
 
                 if (payload == null) {
@@ -36,7 +40,7 @@ internal class NetMember {
                 HandleMessage(client, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
-            LogWarning("Server connection reset (unexpected disconnect)");
+            LogError("Server connection reset (unexpected disconnect)");
         } catch (IOException) {
             LogWarning("Server disconnected gracefully");
         } catch (Exception ex) {
@@ -47,7 +51,7 @@ internal class NetMember {
             await HandleConnectionLost();
         }
 
-        LogError("Handle Receiving Ended");
+        LogWarning("Handle Receiving Ended");
         //await Task.Delay(10000);
     }
 
@@ -58,8 +62,8 @@ internal class NetMember {
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debug, bool silenced = false) {
         //if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} started");
-        byte[] header = new byte[5]; /// 1 byte type + 4 bytes length
-        int read = await stream.ReadAsync(header, 0, 5);
+        byte[] header = new byte[NetConfig.headerSize]; /// 1 byte type + 4 bytes length
+        int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
         if (read == 0) {
             if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} disconnected");
             return (-1, null); /// Disconnected

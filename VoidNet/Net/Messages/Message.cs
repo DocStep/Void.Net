@@ -6,6 +6,6 @@ namespace VoidNet;
 
 internal class Message {
     public virtual string ToJson () {
-        return Json.Packet_Json(this);
+        return Json.ToJson(this);
     }
 }

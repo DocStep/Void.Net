@@ -10,9 +10,9 @@ internal partial class FormChat : NetForm {
 
         Text = Text + $" ({Config.config_nameV})";
         MessagesList.Items.Clear();
-        Program.Client.de_ChatServerReceived += ChatServerReceived;
-        Program.Client.de_ServerMessageReceived += ServerMessageReceived;
-        Program.Client.de_Disconnected += Disconnected;
+        Program.Client.de_ChatServer += ChatServer_Received;
+        Program.Client.de_ServerMessage_Chat += ServerMessage_Received;
+        //Program.Client.de_Disconnected += Disconnected;
         //de_OnConnectionTry += client.de_TryConnect;
     }
 
@@ -22,6 +22,7 @@ internal partial class FormChat : NetForm {
     internal Action<string> de_OnConnectionTry;
     internal Action de_Exit;
 
+    private DateTime lastDate = new DateTime();
 
     private void TextField_KeyDown (object sender, KeyEventArgs e) {
         if (e.KeyCode == Keys.Enter) {
@@ -65,42 +66,51 @@ internal partial class FormChat : NetForm {
 
 
 
-    internal void ChatServerReceived (Message_ChatServer messageCR) {
+    internal void ChatServer_Received (Message_ChatServer messageCR) {
         if (InvokeRequired) {
-            Invoke(() => ChatServerReceived(messageCR));
+            Invoke(() => ChatServer_Received(messageCR));
             return;
         }
 
+        AddMessage(messageCR);
+    }
+
+    internal void ServerMessage_Received (Message_ServerMessage message_SM) {
+        if (InvokeRequired) {
+            Invoke(() => ServerMessage_Received(message_SM));
+            return;
+        }
+        
+        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message_SM.message));
+    }
+
+
+    internal void AddMessage (Message_ChatServer messageCR) {
+        DateTime date = NetConfig.long_time(messageCR.timestamp);
+        if (lastDate.Day < date.Day) {
+            lastDate = date;
+            AddMessage(date.ToString("yy/M/d"));
+        }
         AddMessage(NetConfig.ToLineFormat(messageCR));
     }
-
-    internal void ServerMessageReceived (string message) {
-        if (InvokeRequired) {
-            Invoke(() => ServerMessageReceived(message));
-            return;
-        }
-
-        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message));
-    }
-
-
     internal void AddMessage (string message) {
         MessagesList.Items.Add(message);
         ScrollDown();
     }
+
     internal void ScrollDown () {
         MessagesList.TopIndex = MessagesList.Items.Count-1;
     }
 
-    private void Disconnected () {
+    /*private void Disconnected () {
         if (InvokeRequired) {
             Invoke(Disconnected);
             return;
         }
 
-        Hide();
-        MessagesList.Items.Clear();
-        //Dispose();
-    }
+        //Hide();
+        //MessagesList.Items.Clear();
+        Dispose();
+    }*/
 
 }

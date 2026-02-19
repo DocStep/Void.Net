@@ -21,13 +21,15 @@ internal class NetClient : NetMember {
     internal TcpClient tcpClient;
 
     internal Action de_Login_Accepted;
-    internal Action de_Login_Refused;
     internal Action de_PasswordChange_Accepted;
-    //internal Action de_PasswordChange_Refused;
-    internal Action<Message_ChatServer> de_ChatServerReceived;
-    internal Action<string> de_ServerMessageReceived;
+    internal Action<string> de_ServerMessage_Login;
+
+    internal Action<Message_ChatServer> de_ChatServer;
+    internal Action<Message_ServerMessage> de_ServerMessage_Chat;
+
     internal Action de_ScrollDown;
     internal Action de_Disconnected;
+    internal Action de_Close;
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
@@ -40,12 +42,12 @@ internal class NetClient : NetMember {
             tcpClient.Close();
             tcpClient.Dispose();
         }
+
         tcpClient = new TcpClient();
+        if (startHandler)
+            _ = HandleClient(tcpClient, silenced: true);
 
         await TryConnect();
-
-        if (startHandler) 
-            _ = HandleClient(tcpClient, silenced: true);
     }
 
     internal async Task TryConnect () {
@@ -83,14 +85,14 @@ internal class NetClient : NetMember {
 
 
     internal async void LoginRequest () {
-        Message_Login_Request message_LR = new Message_Login_Request(Config.config_nameV, Config.config_passwordV);
-        string json = Json.Packet_Json(message_LR);
+        Message_LoginRequest message_LR = new Message_LoginRequest(Config.config_nameV, Config.config_passwordV);
+        string json = Json.ToJson(message_LR);
         await SendMessage(tcpClient.GetStream(), MessageTypes.Login_Request, json);
     }
     internal async void ChangePassword () {
         Message_PasswordChange_Request messagePCR = new Message_PasswordChange_Request(Config.config_nameV, 
             Config.config_passwordV, Config.config_newPasswordV);
-        string json = Json.Packet_Json(messagePCR);
+        string json = Json.ToJson(messagePCR);
         await SendMessage(tcpClient.GetStream(), MessageTypes.ChangePassword_Reqiest, json);
     }
 
@@ -148,19 +150,19 @@ internal class NetClient : NetMember {
         tcpClient = new TcpClient();
 
         //Message_ServerMessage messageSM = new Message_ServerMessage($"{Server.NetServer.nameConsole} lost");
-        de_ServerMessageReceived?.Invoke($"{Server.NetServer.nameConsole} lost");
+        Message_ServerMessage message_SM = new Message_ServerMessage($"{Server.NetServer.nameConsole} lost");
+        de_ServerMessage_Chat?.Invoke(message_SM);
 
         if (NetConfig.doRehost) {
-            LogError("Server Rehost");
+            LogInfo($"Server Rehost {queue}");
             if (0 <= queue) {
-                Log(queue.ToString());
-                await Task.Delay(queue*1000);
+                Log($"Try {name}");
                 await Server.NetServer.Start();
-                await Task.Delay(queue*1000);
-                await Connect();
                 _ = HandleClient(tcpClient, silenced: true);
-                Log($"final connected? {tcpClient.Connected}");
+                await Connect();
                 LoginRequest();
+            } else {
+                de_Close?.Invoke();
             }
         }
     }
@@ -170,23 +172,25 @@ internal class NetClient : NetMember {
         switch (type) {
             case MessageTypes.Login_Accept:
                 de_Login_Accepted?.Invoke();
-                Message_Login_Accept messageLA = Json.Json_Packet<Message_Login_Accept>(payloadS);
+                Message_LoginAccept messageLA = Json.Json_Obj<Message_LoginAccept>(payloadS);
                 queue = messageLA.queue;
                 break;
             case MessageTypes.Login_Refuse:
-                de_Login_Refused?.Invoke();
+                Message_LoginRefuse message_LRf = Json.Json_Obj<Message_LoginRefuse>(payloadS);
+                de_ServerMessage_Login?.Invoke(message_LRf.message);
                 break;
             case MessageTypes.ChangePassword_Accept:
                 de_PasswordChange_Accepted?.Invoke();
                 break;
-            case MessageTypes.Server_Message:
-                Message_ServerMessage messageSM = Json.Json_Packet<Message_ServerMessage>(payloadS);
-                de_ServerMessageReceived?.Invoke(messageSM.message);
+            case MessageTypes.ChangePassword_Refuse:
+            case MessageTypes.ServerMessage:
+                Message_ServerMessage messageSM = Json.Json_Obj<Message_ServerMessage>(payloadS);
+                de_ServerMessage_Chat?.Invoke(messageSM);
                 break;
 
             case MessageTypes.ChatServer:
-                Message_ChatServer messageCS = Json.Json_Packet<Message_ChatServer>(payloadS);
-                de_ChatServerReceived?.Invoke(messageCS);
+                Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
+                de_ChatServer?.Invoke(messageCS);
                 Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
                 break;
             case MessageTypes.ScrollToEnd:
@@ -207,10 +211,10 @@ internal class NetClient : NetMember {
         if (!BitConverter.IsLittleEndian)
             Array.Reverse(length); // make sure endian matches
 
-        byte[] packet = new byte[1 + 4 + payload.Length];
+        byte[] packet = new byte[1 + NetConfig.headerSize-1 + payload.Length];
         packet[0] = (byte)type; // first byte = type
-        Array.Copy(length, 0, packet, 1, 4); // next 4 bytes = length
-        Array.Copy(payload, 0, packet, 5, payload.Length); // payload
+        Array.Copy(length, 0, packet, 1, NetConfig.headerSize-1); // next 4 bytes = length
+        Array.Copy(payload, 0, packet, NetConfig.headerSize, payload.Length); // payload
 
         await stream.WriteAsync(packet, 0, packet.Length);
     }
