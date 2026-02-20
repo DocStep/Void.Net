@@ -6,9 +6,12 @@ using System.Text;
 namespace VoidNet;
 
 
-internal class ClientInfo {
+internal class ClientInfo : Jsonable {
+    /// <summary> Do not use. Use: public ClientInfo (string login, string password) </summary>
+    [Newtonsoft.Json.JsonConstructor]
+    public ClientInfo () { }
     public ClientInfo (string login, string password) {
-        id = RandomNumberGenerator.GetInt32(int.MinValue, int.MaxValue);
+        id = RandomNumberGenerator.GetInt32(0, int.MaxValue);
         this.login = login;
         this.password = password;
         lastChange_timestamp = NetConfig.currectTimeLong;

@@ -11,7 +11,9 @@ internal partial class FormChat : NetForm {
         Text = Text + $" ({Config.config_nameV})";
         MessagesList.Items.Clear();
         Program.Client.de_ChatServer += ChatServer_Received;
-        Program.Client.de_ServerMessage_Chat += ServerMessage_Received;
+        Program.Client.de_Sync_ChatServerAll += Sync_ChatServerAll_Received;
+        Program.Client.de_ServerMessage += ServerMessage_Received;
+
         //Program.Client.de_Disconnected += Disconnected;
         //de_OnConnectionTry += client.de_TryConnect;
     }
@@ -73,6 +75,16 @@ internal partial class FormChat : NetForm {
         }
 
         AddMessage(messageCR);
+    }
+    internal void Sync_ChatServerAll_Received (List<Message_ChatServer> message_CSA) {
+        if (InvokeRequired) {
+            Invoke(() => Sync_ChatServerAll_Received(message_CSA));
+            return;
+        }
+
+        for (int i = 0; i < message_CSA.Count; i++) {
+            AddMessage(message_CSA[i]);
+        }
     }
 
     internal void ServerMessage_Received (Message_ServerMessage message_SM) {

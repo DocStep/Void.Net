@@ -10,6 +10,7 @@ internal static class NetConfig {
 
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
+    internal static bool debugClient = false;
 
     internal static readonly bool doRehost = true;
     internal static readonly int queue = 1;

@@ -40,7 +40,7 @@ partial class FormChat {
         TextField.Location = new Point(13, 525);
         TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
-        TextField.Size = new Size(791, 19);
+        TextField.Size = new Size(260, 19);
         TextField.TabIndex = 0;
         TextField.KeyDown += TextField_KeyDown;
         // 
@@ -53,7 +53,7 @@ partial class FormChat {
         Send.FlatStyle = FlatStyle.Flat;
         Send.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         Send.ForeColor = Color.FromArgb(227, 208, 255);
-        Send.Location = new Point(812, 525);
+        Send.Location = new Point(281, 525);
         Send.Margin = new Padding(4);
         Send.Name = "Send";
         Send.Size = new Size(75, 19);
@@ -77,7 +77,7 @@ partial class FormChat {
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
         MessagesList.SelectionMode = SelectionMode.None;
-        MessagesList.Size = new Size(874, 513);
+        MessagesList.Size = new Size(343, 513);
         MessagesList.TabIndex = 12;
         // 
         // FormChat
@@ -86,7 +86,7 @@ partial class FormChat {
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(900, 557);
+        ClientSize = new Size(369, 557);
         Controls.Add(MessagesList);
         Controls.Add(Send);
         Controls.Add(TextField);

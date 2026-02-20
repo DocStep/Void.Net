@@ -10,10 +10,13 @@
     ChangePassword_Refuse = 12,
 
     ServerMessage = 20,
-    //ServerMessage_Login = 21,
 
-    ScrollToEnd = 50,
+    ServerSync_LoginsAll = 30,
+    ServerSync_Login = 31,
+
+    //ScrollToEnd = 50,
 
     ChatServer = 100,
     ChatClient = 101,
+    ServerSync_ChatServerAll = 102,
 }

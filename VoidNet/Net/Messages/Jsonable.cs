@@ -4,7 +4,8 @@ using System.Text;
 
 namespace VoidNet;
 
-internal class Message {
+
+internal class Jsonable {
     public virtual string ToJson () {
         return Json.ToJson(this);
     }

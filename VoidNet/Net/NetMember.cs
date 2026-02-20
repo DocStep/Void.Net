@@ -105,17 +105,6 @@ internal class NetMember {
 
 
 
-    
-    private object block = new object();
-    protected async void ChatHistoryAddSave (Message_ChatServer messageCS) {
-        //lock (block) {
-        string path = Dirs.chatFilePath;
-        string json = messageCS.ToJson();
-        File.AppendAllText(path, json + Environment.NewLine);
-        //Log("Chat Saved: " + path);
-        //}
-    }
-
 
     internal virtual void Log (string text, string name = null) {
         Console.WriteLine(NetConfig.ToLineFormat(name != null ? name : this.name, text));

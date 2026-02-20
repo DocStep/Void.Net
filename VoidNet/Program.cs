@@ -22,6 +22,7 @@ internal static class Program {
                 if (int.TryParse(args[i+1], out int port))
                     NetConfig.portBroadcaster = port;
             }
+            if (enableConsole) NetConfig.debugClient = args.Contains("+client");
         }
 
         CreateNet();

@@ -6,6 +6,10 @@
     "VoidNet -debug": {
       "commandName": "Project",
       "commandLineArgs": "-console"
+    },
+    "VoidNet +client": {
+      "commandName": "Project",
+      "commandLineArgs": "-console +client"
     }
   }
 }

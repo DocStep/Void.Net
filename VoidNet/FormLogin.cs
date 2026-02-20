@@ -12,7 +12,7 @@ internal partial class FormLogin : NetForm {
 
 
         Program.Client.de_Login_Accepted += Connection_Accepted;
-        Program.Client.de_ServerMessage_Login += Connection_Refused;
+        Program.Client.de_ServerMessage += Connection_Refused;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
         Program.Client.de_Disconnected += Disconnected;
         Program.Client.de_Close += DisconnectClose;
@@ -97,14 +97,14 @@ internal partial class FormLogin : NetForm {
         OpenMain();
         Config.Save();
     }
-    private void Connection_Refused (string message) {
+    private void Connection_Refused (Message_ServerMessage message_SM) {
         if (InvokeRequired) {
-            Invoke(() => Connection_Refused(message));
+            Invoke(() => Connection_Refused(message_SM));
             return;
         }
 
         FormLock(false);
-        SetServerMessage(message);
+        SetServerMessage(message_SM.message);
     }
 
     private void PasswordChange_Accepted () {

@@ -22,12 +22,17 @@ internal class NetClient : NetMember {
 
     internal Action de_Login_Accepted;
     internal Action de_PasswordChange_Accepted;
-    internal Action<string> de_ServerMessage_Login;
+    //internal Action<string> de_ServerMessage_Login;
 
     internal Action<Message_ChatServer> de_ChatServer;
-    internal Action<Message_ServerMessage> de_ServerMessage_Chat;
+    internal Action<List<Message_ChatServer>> de_Sync_ChatServerAll;
 
-    internal Action de_ScrollDown;
+    internal Action<List<ClientInfo>> de_Sync_LoginsAll;
+    internal Action<ClientInfo> de_Sync_Login;
+
+    internal Action<Message_ServerMessage> de_ServerMessage;
+
+    //internal Action de_ScrollDown;
     internal Action de_Disconnected;
     internal Action de_Close;
 
@@ -45,7 +50,7 @@ internal class NetClient : NetMember {
 
         tcpClient = new TcpClient();
         if (startHandler)
-            _ = HandleClient(tcpClient, silenced: true);
+            _ = HandleClient(tcpClient, silenced: !NetConfig.debugClient);
 
         await TryConnect();
     }
@@ -149,14 +154,12 @@ internal class NetClient : NetMember {
         tcpClient.Dispose();
         tcpClient = new TcpClient();
 
-        //Message_ServerMessage messageSM = new Message_ServerMessage($"{Server.NetServer.nameConsole} lost");
-        Message_ServerMessage message_SM = new Message_ServerMessage($"{Server.NetServer.nameConsole} lost");
-        de_ServerMessage_Chat?.Invoke(message_SM);
+        de_ServerMessage?.Invoke(new Message_ServerMessage($"{Server.NetServer.nameConsole} lost"));
 
         if (NetConfig.doRehost) {
-            LogInfo($"Server Rehost {queue}");
+            LogInfo($"{Server.NetServer.nameConsole} Rehost {queue}");
             if (0 <= queue) {
-                Log($"Try {name}");
+                Log($"Try {Server.NetServer.nameConsole} Rehost {name}");
                 await Server.NetServer.Start();
                 _ = HandleClient(tcpClient, silenced: true);
                 await Connect();
@@ -169,6 +172,7 @@ internal class NetClient : NetMember {
 
     protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         string payloadS = lib.bytes_string(payload);
+        //Log($"HandleMessage: {type}:{payloadS}");
         switch (type) {
             case MessageTypes.Login_Accept:
                 de_Login_Accepted?.Invoke();
@@ -177,25 +181,41 @@ internal class NetClient : NetMember {
                 break;
             case MessageTypes.Login_Refuse:
                 Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                de_ServerMessage_Login?.Invoke(message_SM.message);
+                de_ServerMessage?.Invoke(message_SM);
                 break;
             case MessageTypes.ChangePassword_Accept:
                 de_PasswordChange_Accepted?.Invoke();
                 break;
-            case MessageTypes.ChangePassword_Refuse:
             case MessageTypes.ServerMessage:
-                Message_ServerMessage messageSM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                de_ServerMessage_Chat?.Invoke(messageSM);
+                message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
+                de_ServerMessage?.Invoke(message_SM);
+                break;
+
+            case MessageTypes.ServerSync_LoginsAll:
+                List<ClientInfo> message_LA = Json.Json_Obj<List<ClientInfo>>(payloadS);
+                LoginsSaveAll(message_LA);
+                de_Sync_LoginsAll?.Invoke(message_LA);
+                break;
+            case MessageTypes.ServerSync_Login:
+                ClientInfo clientInfo = Json.Json_Obj<ClientInfo>(payloadS);
+                LoginSave(clientInfo);
+                de_Sync_Login?.Invoke(clientInfo);
+                break;
+            case MessageTypes.ServerSync_ChatServerAll:
+                List<Message_ChatServer> message_CSA = Json.Json_Obj<List<Message_ChatServer>>(payloadS);
+                ChatHistorySaveAll(message_CSA);
+                de_Sync_ChatServerAll?.Invoke(message_CSA);
                 break;
 
             case MessageTypes.ChatServer:
                 Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
+                ChatHistorySave(messageCS);
                 de_ChatServer?.Invoke(messageCS);
                 Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
                 break;
-            case MessageTypes.ScrollToEnd:
-                de_ScrollDown?.Invoke();
-                break;
+            //case MessageTypes.ScrollToEnd:
+            //    de_ScrollDown?.Invoke();
+            //    break;
 
             default:
                 LogWarning($"! Unhandled header: {type}:{payloadS}");
@@ -220,5 +240,34 @@ internal class NetClient : NetMember {
     }
 
 
+
+    private object block = new object();
+
+    private async void LoginsSaveAll (List<ClientInfo> clientInfos) {
+        string path = Dirs.loginsFilePath;
+        string s = string.Empty;
+        for (int l = 0; l < clientInfos.Count; l++) {
+            s += Json.ToJson(clientInfos[l]) + Environment.NewLine;
+        }
+        await File.WriteAllTextAsync(path, s);
+    }
+    private async void LoginSave (ClientInfo clientInfo) {
+        string path = Dirs.loginsFilePath;
+        await File.AppendAllTextAsync(path, Json.ToJson(clientInfo) + Environment.NewLine);
+    }
+
+
+    private async void ChatHistorySaveAll (List<Message_ChatServer> message_CSA) {
+        string path = Dirs.chatFilePath;
+        string s = string.Empty;
+        for (int i = 0; i < message_CSA.Count; i++) {
+            s += Json.ToJson(message_CSA[i]) + Environment.NewLine;
+        }
+        File.WriteAllText(path, s);
+    }
+    private async void ChatHistorySave (Message_ChatServer message_CS) {
+        string path = Dirs.chatFilePath;
+        File.AppendAllText(path, message_CS.ToJson() + Environment.NewLine);
+    }
 
 }

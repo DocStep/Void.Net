@@ -1,6 +1,6 @@
 ﻿namespace VoidNet;
 
-internal class Message_ChatServer : Message {
+internal class Message_ChatServer : Jsonable {
     public Message_ChatServer (string name, string message) {
         this.name = name;
         this.message = message;
