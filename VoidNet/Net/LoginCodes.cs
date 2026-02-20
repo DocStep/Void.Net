@@ -1,4 +1,4 @@
-﻿namespace VoidNet;
+﻿namespace VoidNet.Server;
 
 
 internal enum LoginCodes {
@@ -7,4 +7,6 @@ internal enum LoginCodes {
     NotRegistered = 2,
 
     AlreadyConnected = 3,
+
+    InvalidPassword = 5,
 }

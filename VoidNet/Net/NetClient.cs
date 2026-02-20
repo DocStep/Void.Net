@@ -176,8 +176,8 @@ internal class NetClient : NetMember {
                 queue = messageLA.queue;
                 break;
             case MessageTypes.Login_Refuse:
-                Message_LoginRefuse message_LRf = Json.Json_Obj<Message_LoginRefuse>(payloadS);
-                de_ServerMessage_Login?.Invoke(message_LRf.message);
+                Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
+                de_ServerMessage_Login?.Invoke(message_SM.message);
                 break;
             case MessageTypes.ChangePassword_Accept:
                 de_PasswordChange_Accepted?.Invoke();

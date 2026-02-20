@@ -22,9 +22,9 @@ internal class NetServer : NetMember {
 
     internal Action de_OnExit;
 
-    private Dictionary<TcpClient, ClientConnection> Clients = new();
-    //private Dictionary<string, string> Logins = new();
-    private List<ClientInfo> Logins = new List<ClientInfo>();
+    private Dictionary<TcpClient, ClientInfo> ClientsConnected = new Dictionary<TcpClient, ClientInfo>();
+    private List<ClientInfo> ClientLogins = new List<ClientInfo>();
+
     private List<Message_ChatServer> ChatHistorySaved = new List<Message_ChatServer>();
     private List<Message_ChatServer> ChatHistory = new List<Message_ChatServer>();
 
@@ -90,42 +90,46 @@ internal class NetServer : NetMember {
 
     protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         string payloadS = lib.bytes_string(payload);
-        ClientConnection clientConnection;
+        ClientInfo clientInfo;
         //Log($"Received: {type}:{lib.bytes_string(payload)}");
         LogInfo($"Received: {type}:{lib.bytes_string(payload)}");
         switch (type) {
             case MessageTypes.Login_Request:
-                Message_LoginRequest message_LR = 
+                Message_LoginRequest message_LRq = 
                     Json.Json_Obj<Message_LoginRequest>(payloadS);
 
-                LoginCodes loginCodes = CanConnectClient(tcpClient, message_LR.login, message_LR.password);
-                Message_LoginRefuse message_LRs = null;
+                clientInfo = ClientLogins.FirstOrDefault(x => x.login == message_LRq.login);
+                LoginCodes loginCodes = CanConnectClient(tcpClient, message_LRq.login, message_LRq.password, clientInfo);
+                Message_ServerMessage message_SM = null;
                 switch (loginCodes) {
                     case LoginCodes.Accepted:
-                        ConnectClient(tcpClient, message_LR.login);
+                        ConnectClient(tcpClient, clientInfo);
                         return;
 
                     case LoginCodes.WrongPassword:
-                        message_LRs = new Message_LoginRefuse("Wrong password");
+                        message_SM = new Message_ServerMessage("Wrong password");
                         break;
                     case LoginCodes.NotRegistered:
-                        message_LRs = new Message_LoginRefuse("Not registered");
+                        message_SM = new Message_ServerMessage("Not registered");
                         break;
                     case LoginCodes.AlreadyConnected:
-                        message_LRs = new Message_LoginRefuse("Already connected");
+                        message_SM = new Message_ServerMessage("Already connected");
+                        break;
+                    case LoginCodes.InvalidPassword:
+                        message_SM = new Message_ServerMessage("Invalid password");
                         break;
                     default:
-                        message_LRs = new Message_LoginRefuse("Refused");
+                        message_SM = new Message_ServerMessage("Refused");
                         break;
                 }
-                LogWarning($"? {message_LRs.message}");
-                await SendMessage(tcpClient, MessageTypes.Login_Refuse, message_LRs.ToJson());
+                LogWarning($"? {message_SM.message}");
+                await SendMessage(tcpClient, MessageTypes.Login_Refuse, message_SM.ToJson());
                 break;
             case MessageTypes.ChangePassword_Reqiest:
                 Message_PasswordChange_Request message_PCR = 
                     Json.Json_Obj<Message_PasswordChange_Request>(payloadS);
 
-                ClientInfo clientInfo = Logins.FirstOrDefault(x => x.login == message_PCR.login);
+                clientInfo = ClientLogins.FirstOrDefault(x => x.login == message_PCR.login);
                 if (clientInfo != null) {
                     Log($"Registered: {message_PCR.login}");
 
@@ -136,16 +140,16 @@ internal class NetServer : NetMember {
                         await SendMessage(tcpClient, MessageTypes.ChangePassword_Accept, []);
                     } else {
                         LogWarning($"Password change refused: {payloadS}");
-                        message_LRs = new Message_LoginRefuse("Password change refused");
-                        await SendMessage(tcpClient, MessageTypes.ServerMessage, message_LRs.ToJson());
+                        message_SM = new Message_ServerMessage("Password change refused");
+                        await SendMessage(tcpClient, MessageTypes.ServerMessage, message_SM.ToJson());
                         return;
                     }
                 } else {
                     Log($"Not registered: {message_PCR.login}");
 
                     if (CanAddLogin()) {
-                        AddLogin(message_PCR.login, message_PCR.password);
-                        ConnectClient(tcpClient, message_PCR.login);
+                        clientInfo = AddLogin(message_PCR.login, message_PCR.password);
+                        ConnectClient(tcpClient, clientInfo);
                     } else {
                         await SendMessage(tcpClient, MessageTypes.Login_Refuse, []);
                     }
@@ -161,8 +165,8 @@ internal class NetServer : NetMember {
                 break;
             case MessageTypes.ChatClient:
                 Message_ChatClient messageCC = new Message_ChatClient(payloadS);
-                clientConnection = Clients[tcpClient];
-                Message_ChatServer messageCS = new Message_ChatServer(clientConnection.name, messageCC.message);
+                clientInfo = ClientsConnected[tcpClient];
+                Message_ChatServer messageCS = new Message_ChatServer(clientInfo.login, messageCC.message);
                 ChatHistoryAdd(messageCS);
 
                 string json = messageCS.ToJson();
@@ -198,65 +202,69 @@ internal class NetServer : NetMember {
     }
     internal async Task SendMessageToAll (MessageTypes type, string payloadS) {
         Log($"Send to All: {payloadS}");
-        foreach (var clientConnectKV in Clients) {
-            TcpClient client = clientConnectKV.Value.Client;
+        foreach (var clientConnectKV in ClientsConnected) {
+            TcpClient client = clientConnectKV.Key;
             if (client.Connected) await SendMessage(client, type, payloadS, silenced: true);
         }
     }
 
 
 
-    private LoginCodes CanConnectClient (TcpClient tcpClient, string login, string password) {
-        if (!NetConfig.isValidPassword(password)) return LoginCodes.WrongPassword;
-        if (Clients.ContainsKey(tcpClient)) {
+    private LoginCodes CanConnectClient (TcpClient tcpClient, string login, string password, ClientInfo clientInfo) {
+        if (!NetConfig.isValidPassword(password)) return LoginCodes.InvalidPassword;
+
+        /*if (Clients.ContainsKey(tcpClient)) {
             Log($"? {NetClient.nameConsole} already connected: {login}");
             return LoginCodes.AlreadyConnected;
-        }
+        }*/
 
-        ClientInfo clientInfo = Logins.FirstOrDefault(x => x.login == login);
         if (clientInfo != null) {
+            /// Registered
+            ClientInfo clientConnectedInfo = ClientsConnected.FirstOrDefault(x => x.Value.login == login).Value;
+            if (clientConnectedInfo != null)
+                return LoginCodes.AlreadyConnected;
             if (clientInfo.password != password) 
                 return LoginCodes.WrongPassword;
         } else {
+            /// Not registered
             return LoginCodes.NotRegistered;
         }
 
         return LoginCodes.Accepted;
     }
-    private async void ConnectClient (TcpClient tcpClient, string login) {
-        ClientConnection clientConnect = new ClientConnection(tcpClient);
-        clientConnect.name = login;
-        Clients.Add(tcpClient, clientConnect);
+    private async void ConnectClient (TcpClient tcpClient, ClientInfo clientConnect) {
+        ClientsConnected.Add(tcpClient, clientConnect);
 
-        int queue = Clients.Count-1;
+        int queue = ClientsConnected.Count-1;
         queue = queue <= NetConfig.queue ? queue : -1;
         Message_LoginAccept messageLA = new Message_LoginAccept(queue);
         string jsonLA = messageLA.ToJson();
         await SendMessage(tcpClient, MessageTypes.Login_Accept, jsonLA);
         await SyncClientWithServer(tcpClient);
 
-        string payloadS = NetConfig.message_clinetConnected(login);
+        string payloadS = NetConfig.message_clinetConnected(clientConnect.login);
 
         Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
         string jsonCS = Json.ToJson(messageCS);
         await SendMessageToAll(MessageTypes.ChatServer, jsonCS);
 
         string s = string.Empty;
-        foreach (var item in Clients) {
-            s += " " + item.Value.name;
+        foreach (var item in ClientsConnected) {
+            s += " " + item.Value.login;
         }
-        LogWarning($"{payloadS}. Total ({Clients.Count}):{s}");
+        LogWarning($"{payloadS}. Total ({ClientsConnected.Count}):{s}");
     }
 
-    private TcpClient GetClient (string nickname) {
-        TcpClient client = Clients.First(x => x.Value.name == nickname).Value.Client;
+    private TcpClient GetClient (string login) {
+        TcpClient client = ClientsConnected.First(x => x.Value.login == login).Key;
         return client;
     }
 
-    private void AddLogin (string login, string password) {
+    private ClientInfo AddLogin (string login, string password) {
         ClientInfo clientInfo = new ClientInfo(login, password);
-        Logins.Add(clientInfo);
+        ClientLogins.Add(clientInfo);
         LoginSaveAdd(clientInfo);
+        return clientInfo;
     }
 
 
@@ -266,7 +274,7 @@ internal class NetServer : NetMember {
     }
 
     private async Task SendChatHistory (TcpClient tcpClient) {
-        ClientConnection clientConnect = Clients[tcpClient];
+        ClientInfo clientConnect = ClientsConnected[tcpClient];
         //Log($"Send {NetConfig.namesConsole_Chat} to {clientConnect.name}");
         for (int i = 0; i < ChatHistory.Count; i++) {
             string json = ChatHistory[i].ToJson();
@@ -280,11 +288,11 @@ internal class NetServer : NetMember {
 
 
     private async Task ClientDisconnect (TcpClient tcpClient) {
-        Clients.Remove(tcpClient);
+        ClientsConnected.Remove(tcpClient);
 
         await SendMessage(tcpClient, MessageTypes.LogOut, []);
 
-        string payloadS = NetConfig.message_clientDisconnect(Clients[tcpClient].name);
+        string payloadS = NetConfig.message_clientDisconnect(ClientsConnected[tcpClient].login);
         Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
         string json = Json.ToJson(messageCS);
         await SendMessageToAll(MessageTypes.ChatServer, json);
@@ -322,7 +330,7 @@ internal class NetServer : NetMember {
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
                 ClientInfo clientInfo = Json.Get_ClientInfo(lines[i]);
-                Logins.Add(clientInfo);
+                ClientLogins.Add(clientInfo);
             }
             LogInfo($"Logins Loaded: {lines.Length} entries");
         } else {
@@ -333,8 +341,8 @@ internal class NetServer : NetMember {
     private async void LoginsSaveAll () {
         string path = Dirs.loginsFilePath;
         string s = string.Empty;
-        for (int l = 0; l < Logins.Count; l++) {
-            s += Json.ToJson(Logins[l]) + Environment.NewLine;
+        for (int l = 0; l < ClientLogins.Count; l++) {
+            s += Json.ToJson(ClientLogins[l]) + Environment.NewLine;
         }
         await File.WriteAllTextAsync(path, s);
     }
