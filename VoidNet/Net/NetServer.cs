@@ -129,7 +129,7 @@ internal class NetServer : NetMember {
 
                 if (clientInfo != null) {
                     Log($"Registered: {message_PCR.login}");
-                    if (clientInfo.password == message_PCR.password) {
+                    if (clientInfo.password == message_PCR.password && clientInfo.password != message_PCR.newPassword) {
                         LogInfo($"Password change accepted for: {clientInfo.login}");
                         clientInfo.password = message_PCR.newPassword;
                         await Sync_LoginsAll();
