@@ -7,29 +7,28 @@ namespace VoidNet;
 
 
 internal class ClientInfo : Jsonable {
-    /// <summary> Do not use. Use: public ClientInfo (string login, string password) </summary>
     [Newtonsoft.Json.JsonConstructor]
-    public ClientInfo () { }
+    protected ClientInfo () { }
     public ClientInfo (string login, string password) {
-        id = RandomNumberGenerator.GetInt32(0, int.MaxValue);
+        id = NetConfig.id;
         this.login = login;
         this.password = password;
-        lastChange_timestamp = NetConfig.currectTimeLong;
+        timestampLastChange = NetConfig.currectTimeLong;
     }
 
-    public int id;
+    public long id;
     public string login;
     public string password;
-    public long lastChange_timestamp;
+    public long timestampLastChange;
 
 
     internal void ChangeName (string newName) {
         login = newName;
-        lastChange_timestamp = NetConfig.currectTimeLong;
+        timestampLastChange = NetConfig.currectTimeLong;
     }
     internal void ChangePassword (string newPassword) {
         password = newPassword;
-        lastChange_timestamp = NetConfig.currectTimeLong;
+        timestampLastChange = NetConfig.currectTimeLong;
     }
 
 }

@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 
 namespace VoidNet;
 
@@ -19,6 +20,25 @@ internal static class NetConfig {
     internal static readonly int headerSize = 5;
 
     internal static readonly string namesConsole_Chat = "Chat";
+
+
+
+    public static Guid guid {
+        get {
+            return Guid.NewGuid();
+        }
+    }
+    public static string uuid {
+        get {
+            return guid.ToString("N");
+        }
+    }
+
+    public static long id {
+        get {
+            return BitConverter.ToInt64(Guid.NewGuid().ToByteArray(), 0);
+        }
+    }
 
 
 

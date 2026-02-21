@@ -92,7 +92,7 @@ internal class NetMember {
         while (offset < length) {
             int read = await stream.ReadAsync(buffer, offset, length - offset);
 
-            if (read == 0)
+            if (read == 0) 
                 throw new IOException("Remote closed connection gracefully.");
 
             offset += read;
@@ -102,6 +102,61 @@ internal class NetMember {
     protected virtual async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         
     }
+
+
+    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, string payloadS, bool silenced = false) {
+        if (!silenced) Log($"Send: {type}:{payloadS}");
+        byte[] payload = lib.string_bytes(payloadS);
+        await SendMessage(tcpClient, type, payload);
+    }
+    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, byte[] payload, bool silenced = false) {
+        NetworkStream stream = tcpClient.GetStream();
+        if (stream == null || !stream.CanWrite) return;
+
+        byte[] packet = PacketBuilder.Build(type, payload);
+        await stream.WriteAsync(packet, 0, packet.Length);
+    }
+
+
+
+
+
+    protected async Task<List<ClientInfo>> LoginsAll_Load () {
+        List<ClientInfo> ClientLogins = null;
+        string path = Dirs.loginsFilePath;
+        if (File.Exists(path)) {
+            ClientLogins = new List<ClientInfo>();
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++) {
+                ClientInfo clientInfo = Json.Get_ClientInfo(lines[i]);
+                ClientLogins.Add(clientInfo);
+            }
+            LogInfo($"Logins Loaded: {lines.Length} entries");
+        } else {
+            LogInfo("No Logins");
+        }
+        return ClientLogins;
+    }
+    protected async Task<List<Message_ChatServer>> ChatAll_Load () {
+        List<Message_ChatServer> ChatAll = null;
+        string path = Dirs.chatFilePath;
+        if (File.Exists(path)) {
+            ChatAll = new List<Message_ChatServer>();
+            string[] lines = File.ReadAllLines(path);
+            for (int i = 0; i < lines.Length; i++) {
+                string json = lines[i];
+                Message_ChatServer messageCS = Json.Get_Message_ChatServer(json);
+                ChatAll.Add(messageCS);
+            }
+            //ChatHistory.AddRange(ChatAllSaved);
+            LogInfo($"Chat History Loaded: {lines.Length} entries");
+        } else {
+            LogInfo("No Chat History");
+        }
+        return ChatAll;
+    }
+
+
 
 
 

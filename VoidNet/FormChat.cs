@@ -62,7 +62,7 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        await NetClient.SendMessage(Program.Client.tcpClient.GetStream(), MessageTypes.ChatClient, text);
+        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.ChatClient, text);
         TextField.Text = string.Empty;
     }
 
