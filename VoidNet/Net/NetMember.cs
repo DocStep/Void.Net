@@ -122,10 +122,9 @@ internal class NetMember {
 
 
     protected async Task<List<ClientInfo>> LoginsAll_Load () {
-        List<ClientInfo> ClientLogins = null;
+        List<ClientInfo> ClientLogins = new List<ClientInfo>();
         string path = Dirs.loginsFilePath;
         if (File.Exists(path)) {
-            ClientLogins = new List<ClientInfo>();
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
                 ClientInfo clientInfo = Json.Get_ClientInfo(lines[i]);
@@ -138,17 +137,15 @@ internal class NetMember {
         return ClientLogins;
     }
     protected async Task<List<Message_ChatServer>> ChatAll_Load () {
-        List<Message_ChatServer> ChatAll = null;
+        List<Message_ChatServer> ChatAll = new List<Message_ChatServer>();
         string path = Dirs.chatFilePath;
         if (File.Exists(path)) {
-            ChatAll = new List<Message_ChatServer>();
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
                 string json = lines[i];
                 Message_ChatServer messageCS = Json.Get_Message_ChatServer(json);
                 ChatAll.Add(messageCS);
             }
-            //ChatHistory.AddRange(ChatAllSaved);
             LogInfo($"Chat History Loaded: {lines.Length} entries");
         } else {
             LogInfo("No Chat History");
