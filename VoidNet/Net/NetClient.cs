@@ -234,10 +234,8 @@ internal class NetClient : NetMember {
 
 
 
-    internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, string payloadS, bool silenced = false) {
-        if (!silenced) Log($"Send: {type}:{payloadS}");
-        byte[] payload = lib.string_bytes(payloadS);
-        await SendMessage(tcpClient, type, payload);
+    internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, string payloadS) {
+        await SendMessage(tcpClient, type, payloadS, !NetConfig.debugClient);
     }
 
 

@@ -17,7 +17,7 @@ internal class NetServer : NetMember {
     }
 
     private int id;
-    internal const string nameConsole = "--Server";
+    internal const string nameConsole = "Server>";
     internal const string nameBroadcasterConsole = "ServerBroadcaster";
 
     internal Action de_OnExit;
@@ -204,16 +204,25 @@ internal class NetServer : NetMember {
 
                     if (clientInfo != null) {
                         Log($"Registered: {message_PCR.login}");
-                        if (clientInfo.password == message_PCR.password && clientInfo.password != message_PCR.newPassword) {
-                            LogInfo($"Password change accepted for: {clientInfo.login}");
-                            clientInfo.password = message_PCR.newPassword;
-                            await Sync_ClientsAll_LoginsAll();
-                            await SendMessage(tcpClient, MessageTypes.ChangePassword_Accept, []);
-                        } else {
+                        if (message_PCR.password == message_PCR.newPassword) {
+                            await refuse();
+                            break;
+                        }
+                        if (!PasswordHasher.Verify(message_PCR.password, clientInfo)) {
+                            await refuse();
+                            break;
+                        }
+
+                        LogInfo($"Password change accepted for: {clientInfo.login}");
+
+                        PasswordHasher.Create(message_PCR.newPassword, out clientInfo.hash, out clientInfo.salt);
+                        await Sync_ClientsAll_LoginsAll();
+                        await SendMessage(tcpClient, MessageTypes.ChangePassword_Accept, []);
+
+                        async Task refuse () {
                             LogWarning($"Password change refused: {payloadS}");
                             Message_ServerMessage message_SM = new Message_ServerMessage("Password change refused");
                             await SendMessage(tcpClient, MessageTypes.ServerMessage, message_SM.ToJson());
-                            return;
                         }
                     } else {
                         Log($"Not registered: {message_PCR.login}");
@@ -236,16 +245,18 @@ internal class NetServer : NetMember {
                     }
                 }
                 break;
-            case MessageTypes.ChatClient:
-                clientInfo = ClientsLoggedIn[tcpClient];
+            case MessageTypes.ChatClient: 
                 {
+                    clientInfo = ClientsLoggedIn[tcpClient];
                     Message_ChatServer messageCS = new Message_ChatServer(clientInfo.login, payloadS);
                     ChatHistory.Add(messageCS);
                     await SendMessageToAll(MessageTypes.ChatServer, messageCS.ToJson());
                 }
                 break;
             case MessageTypes.LogOut:
-                await ClientDisconnect(tcpClient);
+                {
+                    await ClientDisconnect(tcpClient);
+                }
                 break;
             default:
                 LogWarning($"! Unhandled header: {type}:{payload}");
@@ -286,7 +297,8 @@ internal class NetServer : NetMember {
             ClientInfo clientConnectedInfo = GetClientConnected(login).Value;
             if (clientConnectedInfo != null)
                 return LoginCodes.AlreadyConnected;
-            if (clientInfo.password != password) 
+
+            if (!PasswordHasher.Verify(password, clientInfo)) 
                 return LoginCodes.WrongPassword;
         } else {
             /// Not registered
@@ -313,7 +325,8 @@ internal class NetServer : NetMember {
         return clientInfo;
     }
     private ClientInfo AddLogin (string login, string password) {
-        ClientInfo clientInfo = new ClientInfo(login, password);
+        PasswordHasher.Create(password, out byte[] hash, out byte[] salt);
+        ClientInfo clientInfo = new ClientInfo(login, hash, salt);
         ClientLogins.Add(clientInfo);
         return clientInfo;
     }
