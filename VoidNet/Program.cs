@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace VoidNet;
 
+
 internal static class Program {
     /// <summary>
     ///  The main entry point for the application.
@@ -11,7 +12,7 @@ internal static class Program {
     [STAThread]
     static void Main (string[] args) {
         bool enableConsole = args.Contains("-console");
-        if (enableConsole) lib.ConsoleStart();
+        if (enableConsole) libn.ConsoleStart();
 
         for (int i = 0; i < args.Length; i++) {
             if (args[i] == "-port" && i+1 < args.Length) {

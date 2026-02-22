@@ -61,9 +61,9 @@ internal partial class FormChat : NetForm {
                 case "cls":
                     Console.Clear();
                     break;
-                case "clear":
-                    MessagesList.Items.Clear();
-                    break;
+                //case "clear":
+                //    MessagesList.Items.Clear();
+                //    break;
                 case "file":
                     if (parts.Length < 2) return;
 
@@ -89,7 +89,6 @@ internal partial class FormChat : NetForm {
             TextField.Text = string.Empty;
             return;
         }
-
 
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.Chat_Client, textTrimed);
         TextField.Text = string.Empty;

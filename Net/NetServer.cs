@@ -11,7 +11,7 @@ namespace VoidNet.Server;
 
 internal class NetServer : NetMember {
     internal NetServer () : base(nameConsole) {
-        lib.ConsoleTitle(name);
+        libn.ConsoleTitle(name);
 
         colorLog = ConsoleColor.DarkGray;
         colorLogInfo = ConsoleColor.White;

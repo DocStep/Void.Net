@@ -11,7 +11,7 @@ namespace VoidNet;
 
 internal class NetClient : NetMember {
     internal NetClient () : base(nameConsole) {
-        lib.ConsoleTitle(name);
+        libn.ConsoleTitle(name);
 
         colorLog = ConsoleColor.DarkGray;
         colorLogInfo = ConsoleColor.Cyan;

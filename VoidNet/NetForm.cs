@@ -8,7 +8,7 @@ namespace VoidNet;
 internal class NetForm : Form {
 
     protected void ApplyTheme () {
-        lib.EnableDarkMode(Handle);
+        libf.EnableDarkMode(Handle);
 
     }
 
