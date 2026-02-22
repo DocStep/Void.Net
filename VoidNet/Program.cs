@@ -9,7 +9,7 @@ internal static class Program {
     ///  The main entry point for the application.
     /// </summary>
     [STAThread]
-    static async Task Main (string[] args) {
+    static void Main (string[] args) {
         bool enableConsole = args.Contains("-console");
         if (enableConsole) lib.ConsoleStart();
 

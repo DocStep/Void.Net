@@ -7,12 +7,14 @@ internal partial class FormChat : NetForm {
     public FormChat () {
         InitializeComponent();
         ApplyTheme();
+        //AcceptButton = SendButton;
 
         Text = Text + $" ({Config.config_nameV})";
         MessagesList.Items.Clear();
         Program.Client.de_ChatServer += ChatServer_Received;
         Program.Client.de_Sync_ChatServerAll += Sync_ChatServerAll_Received;
         Program.Client.de_ServerMessage += ServerMessage_Received;
+
 
         //Program.Client.de_Disconnected += Disconnected;
         //de_OnConnectionTry += client.de_TryConnect;
@@ -112,7 +114,7 @@ internal partial class FormChat : NetForm {
             Invoke(() => ServerMessage_Received(message_SM));
             return;
         }
-        
+
         AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message_SM.message));
     }
 
@@ -133,6 +135,38 @@ internal partial class FormChat : NetForm {
     internal void ScrollDown () {
         MessagesList.TopIndex = MessagesList.Items.Count-1;
     }
+
+    private void FormChat_DragDrop (object sender, DragEventArgs e) {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+
+        string[] items = (string[])e.Data.GetData(DataFormats.FileDrop);
+        if (items.Length != 1) return;
+
+        string path = items[0];
+        if (!File.Exists(path)) return;
+
+        TextField.Text = "/file " + path;
+        SendButton.Focus();
+    }
+    private void FormChat_DragEnter (object sender, DragEventArgs e) {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) {
+            e.Effect = DragDropEffects.None;
+            return;
+        }
+
+        string[] items = (string[])e.Data.GetData(DataFormats.FileDrop);
+
+        if (items.Length != 1) {
+            e.Effect = DragDropEffects.None;
+            return;
+        }
+
+        if (File.Exists(items[0]))
+            e.Effect = DragDropEffects.Copy;
+        else
+            e.Effect = DragDropEffects.None;
+    }
+
 
     /*private void Disconnected () {
         if (InvokeRequired) {

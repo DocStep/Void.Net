@@ -82,6 +82,7 @@ partial class FormChat {
         // 
         // FormChat
         // 
+        AllowDrop = true;
         AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
@@ -97,6 +98,8 @@ partial class FormChat {
         Name = "FormChat";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";
+        DragDrop += FormChat_DragDrop;
+        DragEnter += FormChat_DragEnter;
         ResumeLayout(false);
         PerformLayout();
     }
