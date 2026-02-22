@@ -88,7 +88,7 @@ internal class NetMember {
             totalRead += bytesRead;
         }
 
-        string message = lib.bytes_string(payload);
+        string message = NetConfig.bytes_string(payload);
         //if (!silenced) Console.WriteLine($"{debug} parsed: {typeI}:{lib.bytes_string(payload)}");
         return (typeI, payload);
     }
@@ -112,7 +112,7 @@ internal class NetMember {
 
     protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, string payloadS, bool debug = true) {
         if (debug) Log($"Send: {type}:{payloadS}");
-        byte[] payload = lib.string_bytes(payloadS);
+        byte[] payload = NetConfig.string_bytes(payloadS);
         await SendMessage(tcpClient, type, payload, debug);
     }
     protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, byte[] payload, bool debug = true) {

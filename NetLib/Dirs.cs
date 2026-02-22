@@ -5,6 +5,7 @@ using System.Text;
 
 namespace VoidNet;
 
+
 internal static class Dirs {
 
     internal const string chatFileFolder = @"";

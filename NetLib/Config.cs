@@ -4,6 +4,7 @@ using System.Text;
 
 namespace VoidNet;
 
+
 internal static class Config {
 
     internal const string configFileFolder = @"/";

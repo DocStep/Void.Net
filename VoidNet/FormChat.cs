@@ -65,15 +65,14 @@ internal partial class FormChat : NetForm {
                 case "file":
                     if (parts.Length < 2) return;
 
-                    string path = parts[1];
-                    //Console.WriteLine($"path {path}");
+                    string path = command.Substring("file".Length+1);
                     if (!File.Exists(path)) return;
-                    /// /file D:/temp/a.webp
+                    
+                    TextField.Text = string.Empty;
+
                     byte[] data = await File.ReadAllBytesAsync(path);
                     Message_File message_F = new Message_File(Path.GetFileName(path), data);
-
                     await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.File_Client, message_F.ToJson());
-                    TextField.Text = string.Empty;
                     return;
                 default:
                     return;
@@ -136,6 +135,7 @@ internal partial class FormChat : NetForm {
         MessagesList.TopIndex = MessagesList.Items.Count-1;
     }
 
+
     private void FormChat_DragDrop (object sender, DragEventArgs e) {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
 
@@ -147,6 +147,7 @@ internal partial class FormChat : NetForm {
 
         TextField.Text = "/file " + path;
         TextField.Focus();
+        Activate();
     }
     private void FormChat_DragEnter (object sender, DragEventArgs e) {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) {

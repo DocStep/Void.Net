@@ -1,11 +1,12 @@
-﻿using System.Net;
+﻿using System.Text;
+using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 
 namespace VoidNet;
 
 
-internal static class NetConfig {
+public static class NetConfig {
     //internal const char messageSeparator = '\u001F';
     internal static readonly char messageSeparator = '|';
 
@@ -41,6 +42,12 @@ internal static class NetConfig {
     }
 
 
+    internal static string bytes_string (byte[] bytes) {
+        return Encoding.UTF8.GetString(bytes);
+    }
+    internal static byte[] string_bytes (string text) {
+        return Encoding.UTF8.GetBytes(text);
+    }
 
     public static string nameMessage_line (string name, string message) {
         string line = string.Concat(name, messageSeparator, message);

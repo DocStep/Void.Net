@@ -8,7 +8,7 @@ using System.Net.Sockets;
 namespace VoidNet;
 
 
-internal class lib {
+public class lib {
 
     [DllImport("kernel32.dll")]
     static extern bool AllocConsole ();
@@ -16,6 +16,8 @@ internal class lib {
     public static void ConsoleStart () {
         usesConsole = true;
         AllocConsole();
+        Console.OutputEncoding = Encoding.UTF8;
+        Console.InputEncoding = Encoding.UTF8;
     }
     public static void ConsoleTitle (string name) {
         if (!lib.usesConsole) return;
@@ -55,18 +57,12 @@ internal class lib {
 
 
 
-    public static string bytes_string (byte[] bytes) {
-        return Encoding.UTF8.GetString(bytes);
-    }
-    public static byte[] string_bytes (string text) {
-        return Encoding.UTF8.GetBytes(text);
-    }
 
 
 
 
 
-    internal static void Log (string text, string name = null) {
+    /*internal static void Log (string text, string name = null) {
         if (name == NetClient.nameConsole && !NetConfig.debugClient) return;
 
         Console.ForegroundColor = ConsoleColor.Gray;
@@ -86,7 +82,7 @@ internal class lib {
         Console.ForegroundColor = ConsoleColor.Red;
         Console.WriteLine(NetConfig.ToLineFormatClient(name, text));
         //Console.ForegroundColor = ConsoleColor.Gray;
-    }
+    }*/
 
 
 }

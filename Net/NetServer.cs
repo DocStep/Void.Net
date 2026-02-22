@@ -73,11 +73,11 @@ internal class NetServer : NetMember {
 
         while (true) {
             UdpReceiveResult result = await udpClient.ReceiveAsync();
-            string message = lib.bytes_string(result.Buffer);
+            string message = NetConfig.bytes_string(result.Buffer);
 
             if (message == DISCOVER_MESSAGE) {
                 string response = $"{DISCOVER_MESSAGE_RESPONSE}|{Environment.MachineName}";
-                byte[] data = lib.string_bytes(response);
+                byte[] data = NetConfig.string_bytes(response);
 
                 await udpClient.SendAsync(data, data.Length, result.RemoteEndPoint);
             }
@@ -92,7 +92,7 @@ internal class NetServer : NetMember {
 
 
     protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
-        string payloadS = lib.bytes_string(payload);
+        string payloadS = NetConfig.bytes_string(payload);
         ClientInfo clientInfo;
         //LogInfo($"Received: {type}:{lib.bytes_string(payload)}");
         LogInfo($"Received: {type}");

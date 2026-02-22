@@ -4,6 +4,7 @@ using System.Text;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
+using System.Runtime.CompilerServices;
 
 namespace VoidNet;
 
@@ -178,7 +179,7 @@ internal class NetClient : NetMember {
     }
 
     protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
-        string payloadS = lib.bytes_string(payload);
+        string payloadS = NetConfig.bytes_string(payload);
         //Log($"HandleMessage: {type}:{payloadS}");
         switch (type) {
             case MessageTypes.Login_Refuse: {

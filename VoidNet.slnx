@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="Net/Net.csproj" Id="7656b25b-837c-43fe-befb-99152c0da233" />
+  <Project Path="NetLib/NetLib.csproj" Id="c97e26a5-54eb-4ab5-b8a1-0a5e86eab1d8" />
   <Project Path="VoidNet/VoidNet.csproj" />
 </Solution>
