@@ -12,13 +12,22 @@ namespace VoidNet.Server;
 internal class NetServer : NetMember {
     internal NetServer () : base(nameConsole) {
         lib.ConsoleTitle(name);
-        //ChatHistoryLoad();
-        id = new Random().Next(int.MaxValue);
+
+        colorLog = ConsoleColor.DarkGray;
+        colorLogInfo = ConsoleColor.White;
+        colorLogWarning = ConsoleColor.Yellow;
+        colorLogError = ConsoleColor.Red;
+
+        guid = NetConfig.guid;
+        uuid = NetConfig.uuid;
+        id = NetConfig.id;
     }
 
-    private int id;
-    internal const string nameConsole = "<Server>";
-    internal const string nameBroadcasterConsole = "<ServerBroadcaster>";
+    private Guid guid;
+    private string uuid;
+    private long id;
+    internal const string nameConsole = "Server";
+    internal const string nameBroadcasterConsole = "ServerBroadcaster";
 
     internal Action de_OnExit;
 
@@ -34,28 +43,26 @@ internal class NetServer : NetMember {
 
     internal static async Task Start () {
         NetServer server = new NetServer();
-        _ = server.StartBroadcaster(NetConfig.portBroadcaster);
         _ = server.StartServer();
+        _ = server.StartBroadcaster(NetConfig.portBroadcaster);
         return;
     }
 
     private async Task StartServer () {
-        LogInfo($"Start {nameConsole}({id}) at {IPAddress.Any}:{NetConfig.port}");
+        LogInfo($"Start {nameConsole}({guid}) at {IPAddress.Any}:{NetConfig.port}");
 
         List<ClientInfo> clientInfos = await LoginsAll_Load();
         ClientLogins.AddRange(clientInfos);
 
-        List<Message_ChatServer> chatAll = await ChatAll_Load();
-        //ChatHistorySaved.AddRange(chatAll);
+        List<Message_ChatServer> chatAll = await ChatAll_Load(true);
         ChatHistory.AddRange(chatAll);
 
         TcpListener tcpListener = new TcpListener(IPAddress.Any, NetConfig.port);
         tcpListener.Start();
 
-        //_ = debug();
         while (true) {
             TcpClient tcpClient = await tcpListener.AcceptTcpClientAsync();
-            _ = HandleClient(tcpClient, silenced: false);
+            _ = HandleClient(tcpClient, debug: false);
         }
     }
 
@@ -78,15 +85,8 @@ internal class NetServer : NetMember {
     }
 
 
-    protected async Task debug () {
-        while (true) {
-            await Task.Delay(1000);
-            Log($"id: {id}");
-        }
-    }
-
-    protected override async Task HandleClient (TcpClient tcpClient, bool silenced = false) {
-        await base.HandleClient(tcpClient, silenced);
+    protected override async Task HandleClient (TcpClient tcpClient, bool debug) {
+        await base.HandleClient(tcpClient, debug);
         await ClientDisconnect(tcpClient);
     }
 
@@ -97,8 +97,7 @@ internal class NetServer : NetMember {
         //LogInfo($"Received: {type}:{lib.bytes_string(payload)}");
         LogInfo($"Received: {type}");
         switch (type) {
-            case MessageTypes.Login_Request:
-                {
+            case MessageTypes.Login_Request: {
                     Message_LoginRequest message_LRq = Json.Json_Obj<Message_LoginRequest>(payloadS);
                     clientInfo = GetClientInfo(message_LRq.login);
 
@@ -129,8 +128,7 @@ internal class NetServer : NetMember {
                     await SendMessage(tcpClient, MessageTypes.Login_Refuse, message_SM.ToJson());
                 }
                 break;
-            case MessageTypes.Sync_Server_LoginsAll:
-                {
+            case MessageTypes.Sync_Server_LoginsAll: {
                     bool changed = false;
                     List<ClientInfo> clientInfos = Json.Json_Obj<List<ClientInfo>>(payloadS);
                     for (int m = 0; m < clientInfos.Count; m++) {
@@ -148,8 +146,6 @@ internal class NetServer : NetMember {
                         }
                     }
 
-                    LogError(ClientLogins.Count.ToString());
-
                     if (changed) {
                         await SendMessage_All(MessageTypes.Sync_Client_LoginsAll, Json.ToJson(ClientLogins));
                     } else {
@@ -157,8 +153,7 @@ internal class NetServer : NetMember {
                     }
                 }
                 break;
-            case MessageTypes.Sync_Server_ChatAll:
-                {
+            case MessageTypes.Sync_Server_ChatAll: {
                     bool changed = false;
                     List<Message_ChatServer> chatAll = Json.Json_Obj<List<Message_ChatServer>>(payloadS);
                     for (int m = 0; m < chatAll.Count; m++) {
@@ -176,39 +171,37 @@ internal class NetServer : NetMember {
                         }
                     }
 
-                    LogError(ChatHistory.Count.ToString());
+                    /// Finish
+                    int queue = ClientsLoggedIn.Count-1 <= NetConfig.queue ? ClientsLoggedIn.Count-1 : -1;
+                    Message_LoginFinished messageLF = new Message_LoginFinished(queue);
+                    await SendMessage(tcpClient, MessageTypes.Sync_Client_Finished, messageLF.ToJson());
 
-                    {
-                        int queue = ClientsLoggedIn.Count-1 <= NetConfig.queue ? ClientsLoggedIn.Count-1 : -1;
-                        Message_LoginFinished messageLF = new Message_LoginFinished(queue);
-                        await SendMessage(tcpClient, MessageTypes.Sync_Client_Finished, messageLF.ToJson());
+                    /// Notify All
+                    payloadS = NetConfig.message_clinetConnected(ClientsLoggedIn[tcpClient].login);
+                    Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
+                    await SendMessage_Except(tcpClient, MessageTypes.Server_Message, messageCS.ToJson());
 
-                        payloadS = NetConfig.message_clinetConnected(ClientsLoggedIn[tcpClient].login);
-                        Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
-                        await SendMessage_All(MessageTypes.ServerMessage, messageCS.ToJson());
-                    }
-
+                    /// Send Chat
                     if (changed) {
                         await SendMessage_All(MessageTypes.Sync_Client_ChatAll, Json.ToJson(ChatHistory));
                     } else {
                         await SendMessage(tcpClient, MessageTypes.Sync_Client_ChatAll, Json.ToJson(ChatHistory));
                     }
+
+                    /// Notify Client
+                    await SendMessage(tcpClient, MessageTypes.Server_Message, messageCS.ToJson());
                 }
 
                 break;
 
-            case MessageTypes.ChangePassword_Reqiest:
-                {
+            case MessageTypes.ChangePassword_Client_Reqiest: {
                     Message_PasswordChange_Request message_PCR = Json.Json_Obj<Message_PasswordChange_Request>(payloadS);
                     clientInfo = GetClientInfo(message_PCR.login);
 
                     if (clientInfo != null) {
                         Log($"Registered: {message_PCR.login}");
-                        if (message_PCR.password == message_PCR.newPassword) {
-                            await refuse();
-                            break;
-                        }
-                        if (!PasswordHasher.Verify(message_PCR.password, clientInfo)) {
+                        if (message_PCR.password == message_PCR.newPassword || 
+                            !PasswordHasher.Verify(message_PCR.password, clientInfo)) {
                             await refuse();
                             break;
                         }
@@ -217,12 +210,12 @@ internal class NetServer : NetMember {
 
                         PasswordHasher.Create(message_PCR.newPassword, out clientInfo.hash, out clientInfo.salt);
                         await Sync_ClientsAll_LoginsAll();
-                        await SendMessage(tcpClient, MessageTypes.ChangePassword_Accept, []);
+                        await SendMessage(tcpClient, MessageTypes.ChangePassword_Server_Accept, []);
 
                         async Task refuse () {
                             LogWarning($"Password change refused: {payloadS}");
                             Message_ServerMessage message_SM = new Message_ServerMessage("Password change refused");
-                            await SendMessage(tcpClient, MessageTypes.ServerMessage, message_SM.ToJson());
+                            await SendMessage(tcpClient, MessageTypes.Server_Message, message_SM.ToJson());
                         }
                     } else {
                         Log($"Not registered: {message_PCR.login}");
@@ -246,25 +239,23 @@ internal class NetServer : NetMember {
                 }
                 break;
 
-            case MessageTypes.ChatClient: 
-                {
+            case MessageTypes.Chat_Client: {
                     clientInfo = ClientsLoggedIn[tcpClient];
                     Message_ChatServer messageCS = new Message_ChatServer(clientInfo.login, payloadS);
                     ChatHistory.Add(messageCS);
-                    await SendMessage_All(MessageTypes.ChatServer, messageCS.ToJson());
+                    await SendMessage_All(MessageTypes.Chat_Server, messageCS.ToJson());
                 }
                 break;
-            case MessageTypes.FileClient: {
+            case MessageTypes.File_Client: {
                     clientInfo = ClientsLoggedIn[tcpClient];
                     Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
                     Message_ServerMessage message_SM = new Message_ServerMessage($"{clientInfo.login} sent file {message_F.name}");
-                    await SendMessage_All(MessageTypes.ServerMessage, message_SM.ToJson());
-                    await SendMessage(tcpClient, MessageTypes.FileServer, payload);
+                    await SendMessage_All(MessageTypes.Server_Message, message_SM.ToJson());
+                    await SendMessage(tcpClient, MessageTypes.File_Server, payload);
                 }
                 break;
 
-            case MessageTypes.LogOut:
-                {
+            case MessageTypes.LogOut: {
                     await ClientDisconnect(tcpClient);
                 }
                 break;
@@ -275,47 +266,34 @@ internal class NetServer : NetMember {
     }
 
 
+
     internal async Task SendMessage_All (MessageTypes type, string payloadS) {
-        Log($"Send to All: {type}:{payloadS}");
+        Log($"Send_All: {type}:{payloadS}");
         foreach (var clientConnectKV in ClientsLoggedIn) {
             TcpClient client = clientConnectKV.Key;
             if (client.Connected) 
-                await SendMessage(client, type, payloadS, silenced: true);
+                await SendMessage(client, type, payloadS, debug: false);
         }
     }
 
     internal async Task SendMessage_Except (TcpClient tcpClientException, MessageTypes type, byte[] payload) {
-        Log($"Send to All: {type}:{payload.Length}");
+        Log($"Send_Except: {type}:{payload.Length}");
         foreach (var clientConnectKV in ClientsLoggedIn) {
             TcpClient client = clientConnectKV.Key;
             if (client == tcpClientException) continue;
             if (client.Connected)
-                await SendMessage(client, type, payload, silenced: true);
+                await SendMessage(client, type, payload, debug: false);
         }
     }
     internal async Task SendMessage_Except (TcpClient tcpClientException, MessageTypes type, string payloadS) {
-        Log($"Send to All: {type}:{payloadS}");
+        Log($"Send_Except: {type}:{payloadS}");
         foreach (var clientConnectKV in ClientsLoggedIn) {
             TcpClient client = clientConnectKV.Key;
             if (client == tcpClientException) continue;
             if (client.Connected)
-                await SendMessage(client, type, payloadS, silenced: true);
+                await SendMessage(client, type, payloadS, debug: false);
         }
     }
-
-
-    /*internal async Task SendMessageToAllExceptFirst (MessageTypes type, string payloadS) {
-        Log($"Send to All except First: {type}:{payloadS}");
-        bool first = true;
-        foreach (var clientConnectKV in ClientsConnected) {
-            if (first) {
-                first = false;
-                continue;
-            }
-            TcpClient client = clientConnectKV.Key;
-            if (client.Connected) await SendMessage(client, type, payloadS, silenced: true);
-        }
-    }*/
 
 
 
@@ -369,7 +347,7 @@ internal class NetServer : NetMember {
 
     private async Task SyncClient_ChatServerAll (TcpClient tcpClient) {
         string json = Json.ToJson(ChatHistory);
-        await SendMessage(tcpClient, MessageTypes.Sync_Client_ChatAll, json, silenced: true);
+        await SendMessage(tcpClient, MessageTypes.Sync_Client_ChatAll, json, debug: false);
     }
 
 
@@ -382,7 +360,7 @@ internal class NetServer : NetMember {
         string payloadS = NetConfig.message_clientDisconnect(ClientsLoggedIn[tcpClient].login);
         Message_ChatServer messageCS = new Message_ChatServer(nameConsole, payloadS);
         string json = Json.ToJson(messageCS);
-        await SendMessage_All(MessageTypes.ChatServer, json);
+        await SendMessage_All(MessageTypes.Chat_Server, json);
     }
 
 
@@ -396,5 +374,6 @@ internal class NetServer : NetMember {
     private async Task Sync_ClientsAll_Login (ClientInfo clientInfo) {
         await SendMessage_All(MessageTypes.Sync_Client_Login, Json.ToJson(clientInfo));
     }
+
 
 }

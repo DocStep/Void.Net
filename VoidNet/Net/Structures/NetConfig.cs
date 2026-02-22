@@ -48,14 +48,22 @@ internal static class NetConfig {
     }
 
 
-    internal static string ToLineFormat (string name, string text, char left = '[', char right = ']') {
-        return string.Concat(left, name, right, " ", text);
+    internal static string ToLineFormat (string name, string text) {
+        if (name == Server.NetServer.nameConsole) return ToLineFormatSystem(name, text);
+        else return ToLineFormatClient(name, text);
     }
+    internal static string ToLineFormatSystem (string name, string text) {
+        return string.Concat('<', name, "> ", text);
+    }
+    internal static string ToLineFormatClient (string name, string text) {
+        return string.Concat('[', name, "] ", text);
+    }
+
 
     internal static string ToLineFormat (Message_ChatServer messageCR) {
         DateTime dateTime = long_time(messageCR.timestamp);
-        string formatted = timeFormat(dateTime);
-        return string.Concat(formatted, " [", messageCR.name, "] ", messageCR.message);
+        string dateTimeFormatted = timeFormat(dateTime);
+        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(messageCR.name, messageCR.message));
     }
 
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

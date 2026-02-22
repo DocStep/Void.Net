@@ -21,7 +21,7 @@ internal class lib {
         if (!lib.usesConsole) return;
         Console.Title = name;
     }
-    public static void ConsoleColorDefault () {
+    /*public static void ConsoleColorDefault () {
         Console.ForegroundColor = ConsoleColor.Gray;
     }
     public static void ConsoleColorInfo () {
@@ -32,7 +32,7 @@ internal class lib {
     }
     public static void ConsoleColorError () {
         Console.ForegroundColor = ConsoleColor.Red;
-    }
+    }*/
 
 
 
@@ -66,24 +66,26 @@ internal class lib {
 
 
 
+    internal static void Log (string text, string name = null) {
+        if (name == NetClient.nameConsole && !NetConfig.debugClient) return;
 
-    internal static void Log (string text) {
-        Console.WriteLine(text);
+        Console.ForegroundColor = ConsoleColor.Gray;
+        Console.WriteLine(NetConfig.ToLineFormatClient(name, text));
     }
     internal static void LogInfo (string text, string name = null) {
-        lib.ConsoleColorInfo();
-        Log(NetConfig.ToLineFormat(text, name));
-        lib.ConsoleColorDefault();
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.WriteLine(NetConfig.ToLineFormatClient(name, text));
+        //Console.ForegroundColor = ConsoleColor.Gray;
     }
     internal static void LogWarning (string text, string name = null) {
-        lib.ConsoleColorWarning();
-        Log(NetConfig.ToLineFormat(text, name));
-        lib.ConsoleColorDefault();
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        Console.WriteLine(NetConfig.ToLineFormatClient(name, text));
+        //Console.ForegroundColor = ConsoleColor.Gray;
     }
     internal static void LogError (string text, string name = null) {
-        lib.ConsoleColorError();
-        Log(NetConfig.ToLineFormat(text, name));
-        lib.ConsoleColorDefault();
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine(NetConfig.ToLineFormatClient(name, text));
+        //Console.ForegroundColor = ConsoleColor.Gray;
     }
 
 

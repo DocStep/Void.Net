@@ -17,8 +17,14 @@ internal class NetMember {
     protected const string DISCOVER_MESSAGE = "DISCOVER_VOID_SERVER";
     protected const string DISCOVER_MESSAGE_RESPONSE = "VOID_SERVER";
 
+    protected ConsoleColor colorLog;
+    protected ConsoleColor colorLogInfo;
+    protected ConsoleColor colorLogWarning;
+    protected ConsoleColor colorLogError;
 
-    protected virtual async Task HandleClient (TcpClient client, bool silenced) {
+
+
+    protected virtual async Task HandleClient (TcpClient client, bool debug) {
         LogInfo("Handle Receiving Start");
         try {
             //NetworkStream stream = client.GetStream();
@@ -29,7 +35,7 @@ internal class NetMember {
                     continue;
                 }
                 (int typeI, byte[] payload) = await StreamListenerParser(client.GetStream(), 
-                    debug: $"[{name}] Listener", silenced: silenced);
+                    debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
                     client.Close();
@@ -60,12 +66,12 @@ internal class NetMember {
     }
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
-        NetworkStream stream, string debug, bool silenced = false) {
+        NetworkStream stream, string debugPrefix, bool debug = true) {
         //if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} started");
         byte[] header = new byte[NetConfig.headerSize]; /// 1 byte type + 4 bytes length
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
         if (read == 0) {
-            if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} disconnected");
+            if (debug) Console.WriteLine($"{debugPrefix} {Config.config_nameV} disconnected");
             return (-1, null); /// Disconnected
         }
 
@@ -104,15 +110,16 @@ internal class NetMember {
     }
 
 
-    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, string payloadS, bool silenced = false) {
-        if (!silenced) Log($"Send: {type}:{payloadS}");
+    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, string payloadS, bool debug = true) {
+        if (debug) Log($"Send: {type}:{payloadS}");
         byte[] payload = lib.string_bytes(payloadS);
-        await SendMessage(tcpClient, type, payload);
+        await SendMessage(tcpClient, type, payload, debug);
     }
-    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, byte[] payload, bool silenced = false) {
+    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, byte[] payload, bool debug = true) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
 
+        if (debug) Log($"Send: {type}");
         byte[] packet = PacketBuilder.Build(type, payload);
         await stream.WriteAsync(packet, 0, packet.Length);
     }
@@ -136,7 +143,7 @@ internal class NetMember {
         }
         return ClientLogins;
     }
-    protected async Task<List<Message_ChatServer>> ChatAll_Load () {
+    protected async Task<List<Message_ChatServer>> ChatAll_Load (bool debug) {
         List<Message_ChatServer> ChatAll = new List<Message_ChatServer>();
         string path = Dirs.chatFilePath;
         if (File.Exists(path)) {
@@ -146,9 +153,9 @@ internal class NetMember {
                 Message_ChatServer messageCS = Json.Get_Message_ChatServer(json);
                 ChatAll.Add(messageCS);
             }
-            LogInfo($"Chat History Loaded: {lines.Length} entries");
+            if (debug) LogInfo($"Chat History Loaded: {lines.Length} entries");
         } else {
-            LogInfo("No Chat History");
+            if (debug) LogInfo("No Chat History");
         }
         return ChatAll;
     }
@@ -156,25 +163,45 @@ internal class NetMember {
 
 
 
+    /*internal virtual string ToLineFormat (string name, string text, char left = '[', char right = ']') {
+        return string.Concat(left, name, right, " ", text);
+    }*/
+    internal string ToLineFormat (string name, string text) {
+        if (name == Server.NetServer.nameConsole) return ToLineFormat_Server(name, text);
+        else return ToLineFormat_Client(name, text);
+    }
+    internal string ToLineFormat_Server (string name, string text) {
+        return string.Concat('<', name, "> ", text);
+    }
+    internal string ToLineFormat_Client (string name, string text) {
+        return string.Concat('[', name, "] ", text);
+    }
 
+    internal virtual void LogSimple (string text, string name = null) {
+        Console.WriteLine(ToLineFormat(nameResolve(name), text));
+    }
 
+    internal string nameResolve(string name) => name = name != null ? name : this.name;
     internal virtual void Log (string text, string name = null) {
-        Console.WriteLine(NetConfig.ToLineFormat(name != null ? name : this.name, text));
+        if (nameResolve(name) == NetClient.nameConsole && !NetConfig.debugClient) return;
+
+        Console.ForegroundColor = colorLog;
+        LogSimple(text, name);
     }
     internal virtual void LogInfo (string text, string name = null) {
-        lib.ConsoleColorInfo();
-        Log(text, name);
-        lib.ConsoleColorDefault();
+        Console.ForegroundColor = colorLogInfo;
+        LogSimple(text, name);
+        Console.ForegroundColor = colorLog;
     }
     internal virtual void LogWarning (string text, string name = null) {
-        lib.ConsoleColorWarning();
-        Log(text, name);
-        lib.ConsoleColorDefault();
+        Console.ForegroundColor = colorLogWarning;
+        LogSimple(text, name);
+        Console.ForegroundColor = colorLog;
     }
     internal virtual void LogError (string text, string name = null) {
-        lib.ConsoleColorError();
-        Log(text, name);
-        lib.ConsoleColorDefault();
+        Console.ForegroundColor = colorLogError;
+        LogSimple(text, name);
+        Console.ForegroundColor = colorLog;
     }
 
 }

@@ -12,7 +12,11 @@ internal class NetClient : NetMember {
     internal NetClient () : base(nameConsole) {
         lib.ConsoleTitle(name);
 
-        //tcpClient = new TcpClient();
+        colorLog = ConsoleColor.DarkGray;
+        colorLogInfo = ConsoleColor.Cyan;
+        colorLogWarning = ConsoleColor.DarkYellow;
+        colorLogError = ConsoleColor.Magenta;
+
         Start(true);
     }
 
@@ -50,7 +54,7 @@ internal class NetClient : NetMember {
 
         tcpClient = new TcpClient();
         if (startHandler)
-            _ = HandleClient(tcpClient, silenced: !NetConfig.debugClient);
+            _ = HandleClient(tcpClient, debug: NetConfig.debugClient);
 
         await TryConnect();
     }
@@ -131,7 +135,7 @@ internal class NetClient : NetMember {
         Message_PasswordChange_Request messagePCR = new Message_PasswordChange_Request(Config.config_nameV, 
             Config.config_passwordV, Config.config_newPasswordV);
         string json = Json.ToJson(messagePCR);
-        await SendMessage_Shared(tcpClient, MessageTypes.ChangePassword_Reqiest, json);
+        await SendMessage_Shared(tcpClient, MessageTypes.ChangePassword_Client_Reqiest, json);
     }
 
     internal void Disconnect () {
@@ -164,7 +168,7 @@ internal class NetClient : NetMember {
             if (0 <= queue) {
                 Log($"Try {Server.NetServer.nameConsole} Rehost {name}");
                 await Server.NetServer.Start();
-                _ = HandleClient(tcpClient, silenced: true);
+                _ = HandleClient(tcpClient, debug: true);
                 await Connect();
                 LoginRequest();
             } else {
@@ -177,57 +181,67 @@ internal class NetClient : NetMember {
         string payloadS = lib.bytes_string(payload);
         //Log($"HandleMessage: {type}:{payloadS}");
         switch (type) {
-            case MessageTypes.Login_Refuse:
-                Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                de_ServerMessage?.Invoke(message_SM);
+            case MessageTypes.Login_Refuse: {
+                    Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
+                    de_ServerMessage?.Invoke(message_SM);
+                }
                 break;
 
-            case MessageTypes.Login_Accept:
-                List<ClientInfo> clientInfos = await LoginsAll_Load();
-                await SendMessage_Shared(tcpClient, MessageTypes.Sync_Server_LoginsAll, Json.ToJson(clientInfos));
-                List<Message_ChatServer> chatAll = await ChatAll_Load();
-                await SendMessage_Shared(tcpClient, MessageTypes.Sync_Server_ChatAll, Json.ToJson(chatAll));
+            case MessageTypes.Login_Accept: {
+                    List<ClientInfo> clientInfos = await LoginsAll_Load();
+                    await SendMessage_Shared(tcpClient, MessageTypes.Sync_Server_LoginsAll, Json.ToJson(clientInfos));
+                    List<Message_ChatServer> chatAll = await ChatAll_Load(NetConfig.debugClient);
+                    await SendMessage_Shared(tcpClient, MessageTypes.Sync_Server_ChatAll, Json.ToJson(chatAll));
+                }
                 break;
-            case MessageTypes.Sync_Client_LoginsAll:
-                clientInfos = Json.Json_Obj<List<ClientInfo>>(payloadS);
-                LoginsAll_Save(clientInfos);
+            case MessageTypes.Sync_Client_LoginsAll: {
+                    List<ClientInfo> clientInfos = Json.Json_Obj<List<ClientInfo>>(payloadS);
+                    LoginsAll_Save(clientInfos);
+                }
                 break;
             case MessageTypes.Sync_Client_ChatAll:
-                chatAll = Json.Json_Obj<List<Message_ChatServer>>(payloadS);
-                ChatAll_Save(chatAll);
-                de_Sync_ChatServerAll?.Invoke(chatAll);
+                {
+                    List<Message_ChatServer> chatAll = Json.Json_Obj<List<Message_ChatServer>>(payloadS);
+                    ChatAll_Save(chatAll);
+                    de_Sync_ChatServerAll?.Invoke(chatAll);
+                }
                 break;
-            case MessageTypes.Sync_Client_Finished:
-                de_Login_Accepted?.Invoke();
-                Message_LoginFinished messageLF = Json.Json_Obj<Message_LoginFinished>(payloadS);
-                queue = messageLF.queue;
+            case MessageTypes.Sync_Client_Finished: {
+                    de_Login_Accepted?.Invoke();
+                    Message_LoginFinished message_LF = Json.Json_Obj<Message_LoginFinished>(payloadS);
+                    queue = message_LF.queue;
+                }
                 break;
 
-            case MessageTypes.ChangePassword_Accept:
+            case MessageTypes.ChangePassword_Server_Accept:
                 de_PasswordChange_Accepted?.Invoke();
                 break;
-            case MessageTypes.ServerMessage:
-                message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                de_ServerMessage?.Invoke(message_SM);
+            case MessageTypes.Server_Message: {
+                    Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
+                    de_ServerMessage?.Invoke(message_SM);
+                }
                 break;
 
-            case MessageTypes.Sync_Client_Login:
-                ClientInfo clientInfo = Json.Json_Obj<ClientInfo>(payloadS);
-                Login_Save(clientInfo);
-                de_Sync_Login?.Invoke(clientInfo);
+            case MessageTypes.Sync_Client_Login: {
+                    ClientInfo clientInfo = Json.Json_Obj<ClientInfo>(payloadS);
+                    Login_Save(clientInfo);
+                    de_Sync_Login?.Invoke(clientInfo);
+                }
                 break;
 
-            case MessageTypes.ChatServer:
-                Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
-                Message_Save(messageCS);
-                de_ChatServer?.Invoke(messageCS);
-                Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
+            case MessageTypes.Chat_Server: {
+                    Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
+                    Message_Save(messageCS);
+                    de_ChatServer?.Invoke(messageCS);
+                    Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
+                }
                 break;
-            case MessageTypes.FileServer:
-                Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
-                Dirs.DirectoryExists(Dirs.filesFolder);
-                string path = Path.Combine(Dirs.filesFolder, message_F.name);
-                File.WriteAllBytes(path, message_F.payload);
+            case MessageTypes.File_Server: {
+                    Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
+                    Dirs.DirectoryExists(Dirs.filesFolder);
+                    string path = Path.Combine(Dirs.filesFolder, message_F.name);
+                    File.WriteAllBytes(path, message_F.payload);
+                }
                 break;
             //case MessageTypes.ScrollToEnd:
             //    de_ScrollDown?.Invoke();
@@ -252,7 +266,7 @@ internal class NetClient : NetMember {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         byte[] data = await File.ReadAllBytesAsync(path);
         Message_File message_F = new Message_File(name, data);
-        await SendMessage(tcpClient, MessageTypes.FileClient, message_F.ToJson(), !NetConfig.debugClient);
+        await SendMessage(tcpClient, MessageTypes.File_Client, message_F.ToJson(), !NetConfig.debugClient);
     }
 
 

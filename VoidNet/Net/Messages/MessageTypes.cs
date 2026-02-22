@@ -8,20 +8,20 @@
 
     LogOut = 8,
 
-    ChangePassword_Reqiest = 10,
-    ChangePassword_Accept = 11,
-    ChangePassword_Refuse = 12,
+    ChangePassword_Client_Reqiest = 10,
+    ChangePassword_Server_Accept = 11,
+    ChangePassword_Server_Refuse = 12,
 
-    ServerMessage = 20,
+    Server_Message = 20,
 
     Sync_Client_LoginsAll = 30,
     Sync_Client_Login = 31,
     Sync_Client_ChatAll = 32,
     Sync_Client_Finished = 33,
 
-    ChatServer = 100,
-    ChatClient = 101,
+    Chat_Server = 100,
+    Chat_Client = 101,
 
-    FileClient = 110,
-    FileServer = 111,
+    File_Client = 110,
+    File_Server = 111,
 }
