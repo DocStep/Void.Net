@@ -38,10 +38,10 @@ partial class FormChat {
         TextField.BorderStyle = BorderStyle.None;
         TextField.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         TextField.ForeColor = Color.FromArgb(227, 208, 255);
-        TextField.Location = new Point(13, 525);
+        TextField.Location = new Point(13, 529);
         TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
-        TextField.Size = new Size(759, 19);
+        TextField.Size = new Size(775, 19);
         TextField.TabIndex = 0;
         TextField.KeyDown += TextField_KeyDown;
         // 
@@ -54,7 +54,7 @@ partial class FormChat {
         SendButton.FlatStyle = FlatStyle.Flat;
         SendButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         SendButton.ForeColor = Color.FromArgb(227, 208, 255);
-        SendButton.Location = new Point(780, 525);
+        SendButton.Location = new Point(796, 529);
         SendButton.Margin = new Padding(4);
         SendButton.Name = "SendButton";
         SendButton.Size = new Size(75, 19);
@@ -78,13 +78,14 @@ partial class FormChat {
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
         MessagesList.SelectionMode = SelectionMode.None;
-        MessagesList.Size = new Size(842, 498);
+        MessagesList.Size = new Size(858, 502);
         MessagesList.TabIndex = 12;
         // 
         // StatusText
         // 
+        StatusText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         StatusText.AutoSize = true;
-        StatusText.Location = new Point(12, 502);
+        StatusText.Location = new Point(12, 506);
         StatusText.Name = "StatusText";
         StatusText.Size = new Size(54, 19);
         StatusText.TabIndex = 13;
@@ -97,7 +98,7 @@ partial class FormChat {
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(868, 557);
+        ClientSize = new Size(884, 561);
         Controls.Add(StatusText);
         Controls.Add(MessagesList);
         Controls.Add(SendButton);

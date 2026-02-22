@@ -45,7 +45,7 @@ partial class FormLogin {
         LoginTextField.Location = new Point(13, 32);
         LoginTextField.Margin = new Padding(4);
         LoginTextField.Name = "LoginTextField";
-        LoginTextField.Size = new Size(369, 19);
+        LoginTextField.Size = new Size(318, 19);
         LoginTextField.TabIndex = 0;
         LoginTextField.TextChanged += LoginTextField_TextChanged;
         LoginTextField.KeyDown += LoginTextField_KeyDown;
@@ -59,7 +59,7 @@ partial class FormLogin {
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
-        LoginButton.Location = new Point(13, 170);
+        LoginButton.Location = new Point(13, 169);
         LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
         LoginButton.Size = new Size(75, 19);
@@ -75,7 +75,7 @@ partial class FormLogin {
         LogText.AutoSize = true;
         LogText.Font = new Font("Consolas", 12F);
         LogText.ForeColor = Color.FromArgb(227, 208, 255);
-        LogText.Location = new Point(96, 170);
+        LogText.Location = new Point(96, 169);
         LogText.Margin = new Padding(4, 0, 4, 0);
         LogText.Name = "LogText";
         LogText.Size = new Size(108, 19);
@@ -116,7 +116,7 @@ partial class FormLogin {
         PasswordTextField.Location = new Point(13, 78);
         PasswordTextField.Margin = new Padding(4);
         PasswordTextField.Name = "PasswordTextField";
-        PasswordTextField.Size = new Size(369, 19);
+        PasswordTextField.Size = new Size(318, 19);
         PasswordTextField.TabIndex = 10;
         PasswordTextField.TextChanged += PasswordTextField_TextChanged;
         // 
@@ -142,7 +142,7 @@ partial class FormLogin {
         NewPasswordTextField.Location = new Point(13, 124);
         NewPasswordTextField.Margin = new Padding(4);
         NewPasswordTextField.Name = "NewPasswordTextField";
-        NewPasswordTextField.Size = new Size(369, 19);
+        NewPasswordTextField.Size = new Size(318, 19);
         NewPasswordTextField.TabIndex = 12;
         NewPasswordTextField.TextChanged += NewPasswordTextField_TextChanged;
         // 
@@ -152,7 +152,7 @@ partial class FormLogin {
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(395, 202);
+        ClientSize = new Size(344, 201);
         Controls.Add(NewPasswordTextField);
         Controls.Add(NewPasswordText);
         Controls.Add(PasswordTextField);
