@@ -10,6 +10,7 @@ internal partial class FormChat : NetForm {
         //AcceptButton = SendButton;
 
         Text = Text + $" ({Config.config_nameV})";
+        StatusText.Text = string.Empty;
         MessagesList.Items.Clear();
         Program.Client.de_ChatServer += ChatServer_Received;
         Program.Client.de_Sync_ChatServerAll += Sync_ChatServerAll_Received;
@@ -69,10 +70,12 @@ internal partial class FormChat : NetForm {
                     if (!File.Exists(path)) return;
                     
                     TextField.Text = string.Empty;
-
+                    string name = Path.GetFileName(path);
+                    StatusText.Text = $"Sending {name}";
                     byte[] data = await File.ReadAllBytesAsync(path);
-                    Message_File message_F = new Message_File(Path.GetFileName(path), data);
+                    Message_File message_F = new Message_File(name, data);
                     await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.File_Client, message_F.ToJson());
+                    StatusText.Text = string.Empty;
                     return;
                 default:
                     return;

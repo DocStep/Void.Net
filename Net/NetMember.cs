@@ -110,10 +110,14 @@ internal class NetMember {
     }
 
 
+
     protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, string payloadS, bool debug = true) {
+        NetworkStream stream = tcpClient.GetStream();
+        if (stream == null || !stream.CanWrite) return;
+
         if (debug) Log($"Send: {type}:{payloadS}");
         byte[] payload = NetConfig.string_bytes(payloadS);
-        await SendMessage(tcpClient, type, payload, debug);
+        await SendMessage(tcpClient, type, payload, false);
     }
     protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, byte[] payload, bool debug = true) {
         NetworkStream stream = tcpClient.GetStream();

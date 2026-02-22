@@ -28,6 +28,7 @@ partial class FormChat {
         TextField = new TextBox();
         SendButton = new Button();
         MessagesList = new ListBox();
+        StatusText = new Label();
         SuspendLayout();
         // 
         // TextField
@@ -77,8 +78,17 @@ partial class FormChat {
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
         MessagesList.SelectionMode = SelectionMode.None;
-        MessagesList.Size = new Size(842, 513);
+        MessagesList.Size = new Size(842, 498);
         MessagesList.TabIndex = 12;
+        // 
+        // StateText
+        // 
+        StatusText.AutoSize = true;
+        StatusText.Location = new Point(12, 502);
+        StatusText.Name = "StateText";
+        StatusText.Size = new Size(54, 19);
+        StatusText.TabIndex = 13;
+        StatusText.Text = "State";
         // 
         // FormChat
         // 
@@ -88,6 +98,7 @@ partial class FormChat {
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
         ClientSize = new Size(868, 557);
+        Controls.Add(StatusText);
         Controls.Add(MessagesList);
         Controls.Add(SendButton);
         Controls.Add(TextField);
@@ -109,4 +120,5 @@ partial class FormChat {
     private TextBox TextField;
     private Button SendButton;
     private ListBox MessagesList;
+    private Label StatusText;
 }
