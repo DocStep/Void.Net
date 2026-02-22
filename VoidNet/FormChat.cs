@@ -12,20 +12,21 @@ internal partial class FormChat : NetForm {
         Text = Text + $" ({Config.config_nameV})";
         StatusText.Text = string.Empty;
         MessagesList.Items.Clear();
-        Program.Client.de_ChatServer += ChatServer_Received;
-        Program.Client.de_Sync_ChatServerAll += Sync_ChatServerAll_Received;
-        Program.Client.de_ServerMessage += ServerMessage_Received;
 
+        Program.Client.de_Chat_Server += Chat_Server_Received;
+        Program.Client.de_Sync_Chat_ServerAll += Sync_Chat_Server_All_Received;
+        Program.Client.de_File_Server += Server_Status_Received;
+        Program.Client.de_File_Server_Finished += File_Download_Finished;
 
-        //Program.Client.de_Disconnected += Disconnected;
-        //de_OnConnectionTry += client.de_TryConnect;
+        Program.Client.de_Server_Message += Server_Message_Received;
+        Program.Client.de_Server_Message_Status += Server_Status_Received;
+
     }
 
+    private void FormChat_FormClosing (object sender, FormClosingEventArgs e) {
+        Exit();
+    }
 
-    //internal NetClient client;
-    //private Server.NetServer server;
-    internal Action<string> de_OnConnectionTry;
-    internal Action de_Exit;
 
     private DateTime lastDate = new DateTime();
 
@@ -68,14 +69,16 @@ internal partial class FormChat : NetForm {
 
                     string path = command.Substring("file".Length+1);
                     if (!File.Exists(path)) return;
-                    
+
                     TextField.Text = string.Empty;
-                    string name = Path.GetFileName(path);
-                    StatusText.Text = $"Sending {name}";
-                    byte[] data = await File.ReadAllBytesAsync(path);
-                    Message_File message_F = new Message_File(name, data);
-                    await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.File_Client, message_F.ToJson());
-                    StatusText.Text = string.Empty;
+                    {
+                        string name = Path.GetFileName(path);
+                        StatusText.Text = "Sending " + name;
+                        byte[] data = await File.ReadAllBytesAsync(path);
+                        Message_File message_F = new Message_File(name, data);
+                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.File_Client, message_F.ToJson());
+                        StatusText.Text = string.Empty;
+                    }
                     return;
                 default:
                     return;
@@ -86,23 +89,22 @@ internal partial class FormChat : NetForm {
 
 
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.Chat_Client, textTrimed);
-        Console.WriteLine("string.Empty");
         TextField.Text = string.Empty;
     }
 
 
 
-    internal void ChatServer_Received (Message_ChatServer messageCR) {
+    internal void Chat_Server_Received (Message_ChatServer message_CS) {
         if (InvokeRequired) {
-            Invoke(() => ChatServer_Received(messageCR));
+            Invoke(() => Chat_Server_Received(message_CS));
             return;
         }
 
-        AddMessage(messageCR);
+        AddMessage(message_CS);
     }
-    internal void Sync_ChatServerAll_Received (List<Message_ChatServer> message_CSA) {
+    internal void Sync_Chat_Server_All_Received (List<Message_ChatServer> message_CSA) {
         if (InvokeRequired) {
-            Invoke(() => Sync_ChatServerAll_Received(message_CSA));
+            Invoke(() => Sync_Chat_Server_All_Received(message_CSA));
             return;
         }
 
@@ -111,15 +113,33 @@ internal partial class FormChat : NetForm {
         }
     }
 
-    internal void ServerMessage_Received (Message_ServerMessage message_SM) {
+    internal void Server_Message_Received (string message) {
         if (InvokeRequired) {
-            Invoke(() => ServerMessage_Received(message_SM));
+            Invoke(() => Server_Message_Received(message));
             return;
         }
 
-        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message_SM.message));
+        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message));
     }
 
+    internal void Server_Status_Received (string message) {
+        if (InvokeRequired) {
+            Invoke(() => Server_Status_Received(message));
+            return;
+        }
+
+        StatusText.Text = message;
+    }
+
+    internal void File_Download_Finished (string message) {
+        if (InvokeRequired) {
+            Invoke(() => File_Download_Finished(message));
+            return;
+        }
+
+        StatusText.Text = string.Empty;
+        AddMessage("Downloaded " + message);
+    }
 
     internal void AddMessage (Message_ChatServer messageCR) {
         DateTime date = NetConfig.long_time(messageCR.timestamp);
@@ -171,16 +191,5 @@ internal partial class FormChat : NetForm {
             e.Effect = DragDropEffects.None;
     }
 
-
-    /*private void Disconnected () {
-        if (InvokeRequired) {
-            Invoke(Disconnected);
-            return;
-        }
-
-        //Hide();
-        //MessagesList.Items.Clear();
-        Dispose();
-    }*/
 
 }

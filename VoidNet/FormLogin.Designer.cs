@@ -170,6 +170,7 @@ partial class FormLogin {
         Name = "FormLogin";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net Login";
+        FormClosing += FormLogin_FormClosing;
         ResumeLayout(false);
         PerformLayout();
     }

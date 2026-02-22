@@ -249,9 +249,9 @@ internal class NetServer : NetMember {
             case MessageTypes.File_Client: {
                     clientInfo = ClientsLoggedIn[tcpClient];
                     Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
-                    Message_ServerMessage message_SM = new Message_ServerMessage($"{clientInfo.login} sent file {message_F.name}");
+                    Message_ServerMessage message_SM = new Message_ServerMessage($"{clientInfo.login} sent: {message_F.name}");
                     await SendMessage_All(MessageTypes.Server_Message, message_SM.ToJson());
-                    await SendMessage(tcpClient, MessageTypes.File_Server, payload);
+                    await SendMessage_Except(tcpClient, MessageTypes.File_Server, payload);
                 }
                 break;
 

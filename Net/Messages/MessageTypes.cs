@@ -13,6 +13,7 @@
     ChangePassword_Server_Refuse = 12,
 
     Server_Message = 20,
+    Server_Message_Status = 21,
 
     Sync_Client_LoginsAll = 30,
     Sync_Client_Login = 31,

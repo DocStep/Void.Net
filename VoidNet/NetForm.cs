@@ -6,20 +6,12 @@ namespace VoidNet;
 
 
 internal class NetForm : Form {
-    internal NetForm () {
-        
-    }
 
     protected void ApplyTheme () {
-        lib.EnableDarkMode(this.Handle);
+        lib.EnableDarkMode(Handle);
 
     }
 
-
-    protected override void OnFormClosing (FormClosingEventArgs e) {
-        base.OnFormClosing(e);
-        Exit();
-    }
 
     internal static void Exit () {
         Program.Client.Disconnect();

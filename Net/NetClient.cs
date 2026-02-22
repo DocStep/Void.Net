@@ -27,15 +27,16 @@ internal class NetClient : NetMember {
 
     internal Action de_Login_Accepted;
     internal Action de_PasswordChange_Accepted;
-    //internal Action<string> de_ServerMessage_Login;
 
-    internal Action<Message_ChatServer> de_ChatServer;
-    internal Action<List<Message_ChatServer>> de_Sync_ChatServerAll;
+    internal Action<Message_ChatServer> de_Chat_Server;
+    internal Action<string> de_File_Server;
+    internal Action<string> de_File_Server_Finished;
+    internal Action<List<Message_ChatServer>> de_Sync_Chat_ServerAll;
 
-    //internal Action<List<ClientInfo>> de_Sync_LoginsAll;
     internal Action<ClientInfo> de_Sync_Login;
 
-    internal Action<Message_ServerMessage> de_ServerMessage;
+    internal Action<string> de_Server_Message;
+    internal Action<string> de_Server_Message_Status;
 
     //internal Action de_ScrollDown;
     internal Action de_Disconnected;
@@ -162,7 +163,7 @@ internal class NetClient : NetMember {
         tcpClient.Dispose();
         tcpClient = new TcpClient();
 
-        de_ServerMessage?.Invoke(new Message_ServerMessage($"{Server.NetServer.nameConsole} lost"));
+        de_Server_Message?.Invoke($"{Server.NetServer.nameConsole} lost");
 
         if (NetConfig.doRehost) {
             LogInfo($"{Server.NetServer.nameConsole} Rehost {queue}");
@@ -184,7 +185,7 @@ internal class NetClient : NetMember {
         switch (type) {
             case MessageTypes.Login_Refuse: {
                     Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_ServerMessage?.Invoke(message_SM);
+                    de_Server_Message?.Invoke(message_SM.message);
                 }
                 break;
 
@@ -204,7 +205,7 @@ internal class NetClient : NetMember {
                 {
                     List<Message_ChatServer> chatAll = Json.Json_Obj<List<Message_ChatServer>>(payloadS);
                     ChatAll_Save(chatAll);
-                    de_Sync_ChatServerAll?.Invoke(chatAll);
+                    de_Sync_Chat_ServerAll?.Invoke(chatAll);
                 }
                 break;
             case MessageTypes.Sync_Client_Finished: {
@@ -219,7 +220,12 @@ internal class NetClient : NetMember {
                 break;
             case MessageTypes.Server_Message: {
                     Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_ServerMessage?.Invoke(message_SM);
+                    de_Server_Message?.Invoke(message_SM.message);
+                }
+                break;
+            case MessageTypes.Server_Message_Status: {
+                    Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
+                    de_Server_Message_Status?.Invoke(message_SM.message);
                 }
                 break;
 
@@ -233,15 +239,18 @@ internal class NetClient : NetMember {
             case MessageTypes.Chat_Server: {
                     Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
                     Message_Save(messageCS);
-                    de_ChatServer?.Invoke(messageCS);
+                    de_Chat_Server?.Invoke(messageCS);
                     Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
                 }
                 break;
             case MessageTypes.File_Server: {
                     Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
+                    de_File_Server?.Invoke("Downloading " + message_F.name);
                     Dirs.DirectoryExists(Dirs.filesFolder);
                     string path = Path.Combine(Dirs.filesFolder, message_F.name);
-                    File.WriteAllBytes(path, message_F.payload);
+                    await File.WriteAllBytesAsync(path, message_F.payload);
+                    de_File_Server_Finished?.Invoke(message_F.name);
+
                 }
                 break;
             //case MessageTypes.ScrollToEnd:

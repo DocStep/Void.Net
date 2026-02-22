@@ -12,7 +12,7 @@ internal partial class FormLogin : NetForm {
 
 
         Program.Client.de_Login_Accepted += Connection_Accepted;
-        Program.Client.de_ServerMessage += Connection_Refused;
+        Program.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
         Program.Client.de_Disconnected += Disconnected;
         Program.Client.de_Close += DisconnectClose;
@@ -24,6 +24,9 @@ internal partial class FormLogin : NetForm {
         LogText.Text = string.Empty;
     }
 
+    private void FormLogin_FormClosing (object sender, FormClosingEventArgs e) {
+        Exit();
+    }
 
 
 
@@ -97,14 +100,14 @@ internal partial class FormLogin : NetForm {
         OpenMain();
         Config.Save();
     }
-    private void Connection_Refused (Message_ServerMessage message_SM) {
+    private void Server_Message_Status_Refuse (string message) {
         if (InvokeRequired) {
-            Invoke(() => Connection_Refused(message_SM));
+            Invoke(() => Server_Message_Status_Refuse(message));
             return;
         }
 
         FormLock(false);
-        SetServerMessage(message_SM.message);
+        SetServerMessage(message);
     }
 
     private void PasswordChange_Accepted () {

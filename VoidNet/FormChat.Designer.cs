@@ -81,11 +81,11 @@ partial class FormChat {
         MessagesList.Size = new Size(842, 498);
         MessagesList.TabIndex = 12;
         // 
-        // StateText
+        // StatusText
         // 
         StatusText.AutoSize = true;
         StatusText.Location = new Point(12, 502);
-        StatusText.Name = "StateText";
+        StatusText.Name = "StatusText";
         StatusText.Size = new Size(54, 19);
         StatusText.TabIndex = 13;
         StatusText.Text = "State";
@@ -109,6 +109,7 @@ partial class FormChat {
         Name = "FormChat";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";
+        FormClosing += FormChat_FormClosing;
         DragDrop += FormChat_DragDrop;
         DragEnter += FormChat_DragEnter;
         ResumeLayout(false);
