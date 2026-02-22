@@ -18,7 +18,7 @@ internal partial class FormChat : NetForm {
         Program.Client.de_File_Server += Server_Status_Received;
         Program.Client.de_File_Server_Finished += File_Download_Finished;
 
-        Program.Client.de_Server_Message += Server_Message_Received;
+        Program.Client.de_Chat_ServerNotification += Chat_ServerNotification_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
 
     }
@@ -72,6 +72,9 @@ internal partial class FormChat : NetForm {
 
                     TextField.Text = string.Empty;
                     {
+                        Dirs.DirectoryExists(Dirs.filesFolder);
+                        File.Copy(path, Path.Combine(Dirs.filesFolder, Path.GetFileName(path)), false);
+
                         string name = Path.GetFileName(path);
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
@@ -113,9 +116,9 @@ internal partial class FormChat : NetForm {
         }
     }
 
-    internal void Server_Message_Received (string message) {
+    internal void Chat_ServerNotification_Received (string message) {
         if (InvokeRequired) {
-            Invoke(() => Server_Message_Received(message));
+            Invoke(() => Chat_ServerNotification_Received(message));
             return;
         }
 

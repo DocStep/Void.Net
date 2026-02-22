@@ -35,7 +35,7 @@ internal class NetClient : NetMember {
 
     internal Action<ClientInfo> de_Sync_Login;
 
-    internal Action<string> de_Server_Message;
+    internal Action<string> de_Chat_ServerNotification;
     internal Action<string> de_Server_Message_Status;
 
     //internal Action de_ScrollDown;
@@ -163,7 +163,7 @@ internal class NetClient : NetMember {
         tcpClient.Dispose();
         tcpClient = new TcpClient();
 
-        de_Server_Message?.Invoke($"{Server.NetServer.nameConsole} lost");
+        de_Chat_ServerNotification?.Invoke($"{Server.NetServer.nameConsole} lost");
 
         if (NetConfig.doRehost) {
             LogInfo($"{Server.NetServer.nameConsole} Rehost {queue}");
@@ -185,7 +185,7 @@ internal class NetClient : NetMember {
         switch (type) {
             case MessageTypes.Login_Refuse: {
                     Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_Server_Message?.Invoke(message_SM.message);
+                    de_Chat_ServerNotification?.Invoke(message_SM.message);
                 }
                 break;
 
@@ -220,7 +220,7 @@ internal class NetClient : NetMember {
                 break;
             case MessageTypes.Server_Message: {
                     Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_Server_Message?.Invoke(message_SM.message);
+                    de_Chat_ServerNotification?.Invoke(message_SM.message);
                 }
                 break;
             case MessageTypes.Server_Message_Status: {
