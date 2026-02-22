@@ -26,7 +26,7 @@ partial class FormChat {
     private void InitializeComponent () {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormChat));
         TextField = new TextBox();
-        Send = new Button();
+        SendButton = new Button();
         MessagesList = new ListBox();
         SuspendLayout();
         // 
@@ -40,28 +40,28 @@ partial class FormChat {
         TextField.Location = new Point(13, 525);
         TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
-        TextField.Size = new Size(260, 19);
+        TextField.Size = new Size(759, 19);
         TextField.TabIndex = 0;
         TextField.KeyDown += TextField_KeyDown;
         // 
-        // Send
+        // SendButton
         // 
-        Send.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        Send.BackColor = Color.FromArgb(16, 16, 16);
-        Send.FlatAppearance.BorderColor = Color.FromArgb(64, 64, 64);
-        Send.FlatAppearance.BorderSize = 0;
-        Send.FlatStyle = FlatStyle.Flat;
-        Send.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        Send.ForeColor = Color.FromArgb(227, 208, 255);
-        Send.Location = new Point(281, 525);
-        Send.Margin = new Padding(4);
-        Send.Name = "Send";
-        Send.Size = new Size(75, 19);
-        Send.TabIndex = 5;
-        Send.Text = "Send";
-        Send.UseCompatibleTextRendering = true;
-        Send.UseVisualStyleBackColor = false;
-        Send.Click += Send_Click;
+        SendButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        SendButton.BackColor = Color.FromArgb(16, 16, 16);
+        SendButton.FlatAppearance.BorderColor = Color.FromArgb(64, 64, 64);
+        SendButton.FlatAppearance.BorderSize = 0;
+        SendButton.FlatStyle = FlatStyle.Flat;
+        SendButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        SendButton.ForeColor = Color.FromArgb(227, 208, 255);
+        SendButton.Location = new Point(780, 525);
+        SendButton.Margin = new Padding(4);
+        SendButton.Name = "SendButton";
+        SendButton.Size = new Size(75, 19);
+        SendButton.TabIndex = 5;
+        SendButton.Text = "Send";
+        SendButton.UseCompatibleTextRendering = true;
+        SendButton.UseVisualStyleBackColor = false;
+        SendButton.Click += Send_Click;
         // 
         // MessagesList
         // 
@@ -77,7 +77,7 @@ partial class FormChat {
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
         MessagesList.SelectionMode = SelectionMode.None;
-        MessagesList.Size = new Size(343, 513);
+        MessagesList.Size = new Size(842, 513);
         MessagesList.TabIndex = 12;
         // 
         // FormChat
@@ -86,9 +86,9 @@ partial class FormChat {
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(369, 557);
+        ClientSize = new Size(868, 557);
         Controls.Add(MessagesList);
-        Controls.Add(Send);
+        Controls.Add(SendButton);
         Controls.Add(TextField);
         Font = new Font("Consolas", 12F);
         ForeColor = Color.FromArgb(227, 208, 255);
@@ -104,6 +104,6 @@ partial class FormChat {
     #endregion
 
     private TextBox TextField;
-    private Button Send;
+    private Button SendButton;
     private ListBox MessagesList;
 }

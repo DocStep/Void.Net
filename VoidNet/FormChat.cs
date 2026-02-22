@@ -30,39 +30,59 @@ internal partial class FormChat : NetForm {
         if (e.KeyCode == Keys.Enter) {
             e.Handled = true;
             e.SuppressKeyPress = true;
-            SendMessage();
+            Send();
         }
     }
     private async void Send_Click (object sender, EventArgs e) {
-        SendMessage();
+        Send();
     }
 
 
-    private async void SendMessage () {
-        string text = TextField.Text.Trim();
-        if (string.IsNullOrEmpty(text)) return;
+    private async void Send () {
+        if (!Program.Client.tcpClient.Connected) {
+            Program.Client.LogWarning("! Not connected");
+            return;
+        }
 
-        if (text[0] == '/') {
+        string text = TextField.Text;
+        string textTrimed = text.Trim();
+        if (string.IsNullOrEmpty(textTrimed)) return;
+
+        if (textTrimed[0] == '/') {
             string command = text.Substring(1);
-            switch (command) {
+            if (command.Length == 0) return;
+
+            string[] parts = command.Split(" ");
+            switch (parts[0]) {
                 case "cls":
                     Console.Clear();
                     break;
                 case "clear":
                     MessagesList.Items.Clear();
                     break;
+                case "file":
+                    if (parts.Length < 2) return;
+
+                    string path = parts[1];
+                    //Console.WriteLine($"path {path}");
+                    if (!File.Exists(path)) return;
+                    /// /file D:/temp/a.webp
+                    byte[] data = await File.ReadAllBytesAsync(path);
+                    Message_File message_F = new Message_File(Path.GetFileName(path), data);
+
+                    await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.FileClient, message_F.ToJson());
+                    TextField.Text = string.Empty;
+                    return;
+                default:
+                    return;
             }
             TextField.Text = string.Empty;
             return;
         }
 
 
-        if (!Program.Client.tcpClient.Connected) {
-            Program.Client.LogWarning("! Not connected");
-            return;
-        }
-
-        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.ChatClient, text);
+        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.ChatClient, textTrimed);
+        Console.WriteLine("string.Empty");
         TextField.Text = string.Empty;
     }
 

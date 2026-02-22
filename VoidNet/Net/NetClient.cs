@@ -216,11 +216,18 @@ internal class NetClient : NetMember {
                 Login_Save(clientInfo);
                 de_Sync_Login?.Invoke(clientInfo);
                 break;
+
             case MessageTypes.ChatServer:
                 Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
                 Message_Save(messageCS);
                 de_ChatServer?.Invoke(messageCS);
                 Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
+                break;
+            case MessageTypes.FileServer:
+                Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
+                Dirs.DirectoryExists(Dirs.filesFolder);
+                string path = Path.Combine(Dirs.filesFolder, message_F.name);
+                File.WriteAllBytes(path, message_F.payload);
                 break;
             //case MessageTypes.ScrollToEnd:
             //    de_ScrollDown?.Invoke();
@@ -234,8 +241,18 @@ internal class NetClient : NetMember {
 
 
 
+    /*internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, byte[] payload) {
+        await SendMessage(tcpClient, type, payload, !NetConfig.debugClient);
+    }*/
     internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, string payloadS) {
         await SendMessage(tcpClient, type, payloadS, !NetConfig.debugClient);
+    }
+
+    internal async Task SendFile_Shared (TcpClient tcpClient, string path, string name = null) {
+        if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
+        byte[] data = await File.ReadAllBytesAsync(path);
+        Message_File message_F = new Message_File(name, data);
+        await SendMessage(tcpClient, MessageTypes.FileClient, message_F.ToJson(), !NetConfig.debugClient);
     }
 
 

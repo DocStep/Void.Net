@@ -21,4 +21,7 @@
 
     ChatServer = 100,
     ChatClient = 101,
+
+    FileClient = 110,
+    FileServer = 111,
 }
