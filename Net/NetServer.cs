@@ -267,17 +267,20 @@ internal class NetServer : NetMember {
 
 
 
-    internal async Task SendMessage_All (MessageTypes type, string payloadS) {
-        Log($"Send_All: {type}:{payloadS}");
+    internal async Task SendMessage_All (MessageTypes type, string payloadS, bool debugFull = false) {
+        if (debugFull) Log($"Send_All: {type}:{payloadS.Length}");
+        else Log($"Send_Except: {type}");
+        byte[] payload = NetConfig.string_bytes(payloadS);
         foreach (var clientConnectKV in ClientsLoggedIn) {
             TcpClient client = clientConnectKV.Key;
             if (client.Connected) 
-                await SendMessage(client, type, payloadS, debug: false);
+                await SendMessage(client, type, payload, debug: false);
         }
     }
 
-    internal async Task SendMessage_Except (TcpClient tcpClientException, MessageTypes type, byte[] payload) {
-        Log($"Send_Except: {type}:{payload.Length}");
+    internal async Task SendMessage_Except (TcpClient tcpClientException, MessageTypes type, byte[] payload, bool debugFull = false) {
+        if (debugFull) Log($"Send_Except: {type}:{payload.Length}");
+        else Log($"Send_Except: {type}");
         foreach (var clientConnectKV in ClientsLoggedIn) {
             TcpClient client = clientConnectKV.Key;
             if (client == tcpClientException) continue;
@@ -285,8 +288,9 @@ internal class NetServer : NetMember {
                 await SendMessage(client, type, payload, debug: false);
         }
     }
-    internal async Task SendMessage_Except (TcpClient tcpClientException, MessageTypes type, string payloadS) {
-        Log($"Send_Except: {type}:{payloadS}");
+    internal async Task SendMessage_Except (TcpClient tcpClientException, MessageTypes type, string payloadS, bool debugFull = false) {
+        if (debugFull) Log($"Send_Except: {type}:{payloadS.Length}");
+        else Log($"Send_Except: {type}");
         foreach (var clientConnectKV in ClientsLoggedIn) {
             TcpClient client = clientConnectKV.Key;
             if (client == tcpClientException) continue;

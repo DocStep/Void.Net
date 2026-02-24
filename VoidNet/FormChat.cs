@@ -28,6 +28,8 @@ internal partial class FormChat : NetForm {
     }
 
 
+    private List<ChatMessage_RT> ChatMessages_RT = new List<ChatMessage_RT>();
+
     private DateTime lastDate = new DateTime();
 
     private void TextField_KeyDown (object sender, KeyEventArgs e) {
@@ -73,7 +75,9 @@ internal partial class FormChat : NetForm {
                     TextField.Text = string.Empty;
                     {
                         Dirs.DirectoryExists(Dirs.filesFolder);
-                        File.Copy(path, Path.Combine(Dirs.filesFolder, Path.GetFileName(path)), false);
+                        string pathNew = Path.Combine(Dirs.fileFolderPath, Path.GetFileName(path));
+                        if (!Path.Equals(path, pathNew))
+                            File.Copy(path, pathNew, false);
 
                         string name = Path.GetFileName(path);
                         StatusText.Text = "Sending " + name;
@@ -110,8 +114,30 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        for (int i = 0; i < message_CSA.Count; i++) {
-            AddMessage(message_CSA[i]);
+        if (MessagesList.IsHandleCreated) {
+            MessagesList.Items.Clear();
+        }
+
+        int csI = 0;
+        int rtI = 0;
+        while (csI < message_CSA.Count || rtI < ChatMessages_RT.Count) {
+            if (csI < message_CSA.Count && rtI < ChatMessages_RT.Count) {
+                if (message_CSA[csI].timestamp < ChatMessages_RT[rtI].timestamp) {
+                    AddMessage(message_CSA[csI]);
+                    csI++;
+                } else {
+                    AddMessage(ChatMessages_RT[rtI]);
+                    rtI++;
+                }
+            } else {
+                if (csI < message_CSA.Count) {
+                    AddMessage(message_CSA[csI]);
+                    csI++;
+                } else {
+                    AddMessage(ChatMessages_RT[rtI]);
+                    rtI++;
+                }
+            }
         }
     }
 
@@ -121,7 +147,9 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, message));
+        ChatMessage_RT chatMessage_RT = new ChatMessage_RT(message);
+        ChatMessages_RT.Add(chatMessage_RT);
+        AddMessage(chatMessage_RT);
     }
 
     internal void Server_Status_Received (string message) {
@@ -150,6 +178,9 @@ internal partial class FormChat : NetForm {
             AddMessage(date.ToString("yy/M/d"));
         }
         AddMessage(NetConfig.ToLineFormat(messageCR));
+    }
+    internal void AddMessage (ChatMessage_RT chatMessage_RT) {
+        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_RT.message));
     }
     internal void AddMessage (string message) {
         MessagesList.Items.Add(message);

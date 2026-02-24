@@ -6,31 +6,35 @@ namespace VoidNet;
 
 
 internal static class Program {
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
+
     [STAThread]
     static void Main (string[] args) {
-        bool enableConsole = args.Contains("-console");
-        if (enableConsole) libn.ConsoleStart();
+        CrashHandlers.SetupCrashHandlers();
 
-        for (int i = 0; i < args.Length; i++) {
-            if (args[i] == "-port" && i+1 < args.Length) {
-                if (int.TryParse(args[i+1], out int port)) 
-                    NetConfig.port = port;
+        try {
+            bool enableConsole = args.Contains("-console");
+            if (enableConsole) libn.ConsoleStart();
+
+            for (int i = 0; i < args.Length; i++) {
+                if (args[i] == "-port" && i+1 < args.Length) {
+                    if (int.TryParse(args[i+1], out int port))
+                        NetConfig.port = port;
+                }
+                if (args[i] == "-portBroadcaster" && i+1 < args.Length) {
+                    if (int.TryParse(args[i+1], out int port))
+                        NetConfig.portBroadcaster = port;
+                }
+                if (enableConsole) NetConfig.debugClient = args.Contains("+client");
             }
-            if (args[i] == "-portBroadcaster" && i+1 < args.Length) {
-                if (int.TryParse(args[i+1], out int port))
-                    NetConfig.portBroadcaster = port;
-            }
-            if (enableConsole) NetConfig.debugClient = args.Contains("+client");
+
+            CreateNet();
+
+            ApplicationConfiguration.Initialize();
+            FormLogin = new FormLogin();
+            Application.Run(FormLogin);
+        } catch (Exception ex) {
+            CrashHandlers.WriteCrashLog(ex, "Main.Catch");
         }
-
-        CreateNet();
-
-        ApplicationConfiguration.Initialize();
-        FormLogin = new FormLogin();
-        Application.Run(FormLogin);
     }
 
 
