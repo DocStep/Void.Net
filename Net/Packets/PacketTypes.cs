@@ -1,4 +1,4 @@
-﻿internal enum MessageTypes : byte {
+﻿internal enum PacketTypes : byte {
     Login_Request = 1,
     Login_Refuse = 2,
     Login_Accept = 3,

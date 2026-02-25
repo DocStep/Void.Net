@@ -42,7 +42,7 @@ internal class NetMember {
                     break;
                 }
 
-                MessageTypes type = (MessageTypes)typeI;
+                PacketTypes type = (PacketTypes)typeI;
                 HandleMessage(client, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
@@ -105,27 +105,27 @@ internal class NetMember {
         }
     }
 
-    protected virtual async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
+    protected virtual async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         
     }
 
 
 
-    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, string payloadS, bool debug = false) {
+    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug = false) {
+        NetworkStream stream = tcpClient.GetStream();
+        if (stream == null || !stream.CanWrite) return;
+
+        Log($"Send: {type}");
+        byte[] packet = Packet.Build(type, payload);
+        await stream.WriteAsync(packet, 0, packet.Length);
+    }
+    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
 
         if (debug) Log($"Send: {type}:{payloadS}");
         byte[] payload = NetConfig.string_bytes(payloadS);
         await SendMessage(tcpClient, type, payload, false);
-    }
-    protected async Task SendMessage (TcpClient tcpClient, MessageTypes type, byte[] payload, bool debug = false) {
-        NetworkStream stream = tcpClient.GetStream();
-        if (stream == null || !stream.CanWrite) return;
-
-        Log($"Send: {type}:{payload.Length}");
-        byte[] packet = PacketBuilder.Build(type, payload);
-        await stream.WriteAsync(packet, 0, packet.Length);
     }
 
 
@@ -147,14 +147,14 @@ internal class NetMember {
         }
         return ClientLogins;
     }
-    protected async Task<List<Message_ChatServer>> ChatAll_Load (bool debug) {
-        List<Message_ChatServer> ChatAll = new List<Message_ChatServer>();
+    protected async Task<List<Packet_Message_Server>> ChatAll_Load (bool debug) {
+        List<Packet_Message_Server> ChatAll = new List<Packet_Message_Server>();
         string path = Dirs.chatFilePath;
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
                 string json = lines[i];
-                Message_ChatServer messageCS = Json.Get_Message_ChatServer(json);
+                Packet_Message_Server messageCS = Json.Get_Message_ChatServer(json);
                 ChatAll.Add(messageCS);
             }
             if (debug) LogInfo($"Chat History Loaded: {lines.Length} entries");

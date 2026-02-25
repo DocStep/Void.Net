@@ -1,7 +1,7 @@
 ﻿namespace VoidNet;
 
-internal class Message_PasswordChange_Request : Jsonable {
-    public Message_PasswordChange_Request (string login, string password, string newPassword) {
+internal class Packet_PasswordChange_Request : Jsonable {
+    public Packet_PasswordChange_Request (string login, string password, string newPassword) {
         this.login = login;
         this.password = password;
         this.newPassword = newPassword;

@@ -3,10 +3,10 @@
 namespace VoidNet;
 
 
-internal static class PacketBuilder {
+internal static class Packet {
     internal const int HeaderSize = 5; /// 1 byte type + 4 bytes length
 
-    internal static byte[] Build (MessageTypes type, byte[] payload) {
+    internal static byte[] Build (PacketTypes type, byte[] payload) {
         byte[] packet = new byte[HeaderSize + payload.Length];
 
         packet[0] = (byte)type;

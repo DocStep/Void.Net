@@ -28,10 +28,10 @@ internal class NetClient : NetMember {
     internal Action de_Login_Accepted;
     internal Action de_PasswordChange_Accepted;
 
-    internal Action<Message_ChatServer> de_Chat_Server;
+    internal Action<Packet_Message_Server> de_Chat_Server;
     internal Action<string> de_File_Server;
     internal Action<string> de_File_Server_Finished;
-    internal Action<List<Message_ChatServer>> de_Sync_Chat_ServerAll;
+    internal Action<List<Packet_Message_Server>> de_Sync_Chat_ServerAll;
 
     internal Action<ClientInfo> de_Sync_Login;
 
@@ -45,8 +45,12 @@ internal class NetClient : NetMember {
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
 
+
+    internal List<ChatMessage_RT> ChatMessages_RT = new List<ChatMessage_RT>();
+
     private int queue = -1;
 
+    
 
     internal async void Start (bool startHandler) {
         if (tcpClient != null) {
@@ -129,15 +133,15 @@ internal class NetClient : NetMember {
 
 
     internal async void LoginRequest () {
-        Message_LoginRequest message_LR = new Message_LoginRequest(Config.config_nameV, Config.config_passwordV);
-        string json = Json.ToJson(message_LR);
-        await SendMessage_Shared(tcpClient, MessageTypes.Login_Request, json);
+        Packet_Login_Request packet_Login_ClientRequest = new Packet_Login_Request(Config.config_nameV, Config.config_passwordV);
+        string json = Json.ToJson(packet_Login_ClientRequest);
+        await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, json);
     }
     internal async void ChangePassword () {
-        Message_PasswordChange_Request messagePCR = new Message_PasswordChange_Request(Config.config_nameV, 
+        Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.config_nameV, 
             Config.config_passwordV, Config.config_newPasswordV);
-        string json = Json.ToJson(messagePCR);
-        await SendMessage_Shared(tcpClient, MessageTypes.ChangePassword_Client_Reqiest, json);
+        string json = Json.ToJson(packet_PasswordChange_Request);
+        await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, json);
     }
 
     internal void Disconnect () {
@@ -179,87 +183,96 @@ internal class NetClient : NetMember {
         }
     }
 
-    protected override async void HandleMessage (TcpClient tcpClient, MessageTypes type, byte[] payload) {
-        string payloadS = NetConfig.bytes_string(payload);
+    protected override async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         //Log($"HandleMessage: {type}:{payloadS}");
         switch (type) {
-            case MessageTypes.Login_Refuse: {
-                    Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_Chat_ServerNotification?.Invoke(message_SM.message);
+            case PacketTypes.Login_Refuse: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    Packet_ServerMessage packet_ServerMessage = Json.Json_Obj<Packet_ServerMessage>(payloadS);
+                    de_Chat_ServerNotification?.Invoke(packet_ServerMessage.message);
                 }
-                break;
+                return;
 
-            case MessageTypes.Login_Accept: {
+            case PacketTypes.Login_Accept: {
                     List<ClientInfo> clientInfos = await LoginsAll_Load();
-                    await SendMessage_Shared(tcpClient, MessageTypes.Sync_Server_LoginsAll, Json.ToJson(clientInfos));
-                    List<Message_ChatServer> chatAll = await ChatAll_Load(NetConfig.debugClient);
-                    await SendMessage_Shared(tcpClient, MessageTypes.Sync_Server_ChatAll, Json.ToJson(chatAll));
+                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Server_LoginsAll, Json.ToJson(clientInfos));
+                    List<Packet_Message_Server> chatAll = await ChatAll_Load(NetConfig.debugClient);
+                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Server_ChatAll, Json.ToJson(chatAll));
                 }
-                break;
-            case MessageTypes.Sync_Client_LoginsAll: {
+                return;
+            case PacketTypes.Sync_Client_LoginsAll: {
+                    string payloadS = NetConfig.bytes_string(payload);
                     List<ClientInfo> clientInfos = Json.Json_Obj<List<ClientInfo>>(payloadS);
                     LoginsAll_Save(clientInfos);
                 }
-                break;
-            case MessageTypes.Sync_Client_ChatAll:
-                {
-                    List<Message_ChatServer> chatAll = Json.Json_Obj<List<Message_ChatServer>>(payloadS);
+                return;
+            case PacketTypes.Sync_Client_ChatAll: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    List<Packet_Message_Server> chatAll = Json.Json_Obj<List<Packet_Message_Server>>(payloadS);
                     ChatAll_Save(chatAll);
                     de_Sync_Chat_ServerAll?.Invoke(chatAll);
                 }
-                break;
-            case MessageTypes.Sync_Client_Finished: {
+                return;
+            case PacketTypes.Sync_Client_Finished: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    Packet_Login_Finished packet_Login_ServerFinished = Json.Json_Obj<Packet_Login_Finished>(payloadS);
+                    queue = packet_Login_ServerFinished.queue;
                     de_Login_Accepted?.Invoke();
-                    Message_LoginFinished message_LF = Json.Json_Obj<Message_LoginFinished>(payloadS);
-                    queue = message_LF.queue;
                 }
-                break;
+                return;
 
-            case MessageTypes.ChangePassword_Server_Accept:
+            case PacketTypes.ChangePassword_Server_Accept:
                 de_PasswordChange_Accepted?.Invoke();
-                break;
-            case MessageTypes.Server_Message: {
-                    Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_Chat_ServerNotification?.Invoke(message_SM.message);
+                return;
+            case PacketTypes.Server_Message: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    Packet_ServerMessage packet_ServerMessage = Json.Json_Obj<Packet_ServerMessage>(payloadS);
+                    de_Chat_ServerNotification?.Invoke(packet_ServerMessage.message);
                 }
-                break;
-            case MessageTypes.Server_Message_Status: {
-                    Message_ServerMessage message_SM = Json.Json_Obj<Message_ServerMessage>(payloadS);
-                    de_Server_Message_Status?.Invoke(message_SM.message);
+                return;
+            case PacketTypes.Server_Message_Status: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    Packet_ServerMessage packet_ServerMessage = Json.Json_Obj<Packet_ServerMessage>(payloadS);
+                    de_Server_Message_Status?.Invoke(packet_ServerMessage.message);
                 }
-                break;
+                return;
 
-            case MessageTypes.Sync_Client_Login: {
+            case PacketTypes.Sync_Client_Login: {
+                    string payloadS = NetConfig.bytes_string(payload);
                     ClientInfo clientInfo = Json.Json_Obj<ClientInfo>(payloadS);
                     Login_Save(clientInfo);
                     de_Sync_Login?.Invoke(clientInfo);
                 }
-                break;
+                return;
 
-            case MessageTypes.Chat_Server: {
-                    Message_ChatServer messageCS = Json.Json_Obj<Message_ChatServer>(payloadS);
-                    Message_Save(messageCS);
-                    de_Chat_Server?.Invoke(messageCS);
-                    Log(NetConfig.ToLineFormat(messageCS), NetConfig.namesConsole_Chat);
+            case PacketTypes.Chat_Server: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    Packet_Message_Server packet_Message_Server = Json.Json_Obj<Packet_Message_Server>(payloadS);
+                    Message_Save(packet_Message_Server);
+                    de_Chat_Server?.Invoke(packet_Message_Server);
+                    Log(NetConfig.ToLineFormat(packet_Message_Server), NetConfig.namesConsole_Chat);
                 }
-                break;
-            case MessageTypes.File_Server: {
-                    Message_File message_F = Json.Json_Obj<Message_File>(payloadS);
-                    de_File_Server?.Invoke("Downloading " + message_F.name);
+                return;
+            case PacketTypes.File_Server: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    Packet_File packet_File = Json.Json_Obj<Packet_File>(payloadS);
+                    de_File_Server?.Invoke("Downloading " + packet_File.name);
                     Dirs.DirectoryExists(Dirs.filesFolder);
-                    string path = Path.Combine(Dirs.filesFolder, message_F.name);
-                    await File.WriteAllBytesAsync(path, message_F.payload);
-                    de_File_Server_Finished?.Invoke(message_F.name);
-
+                    string path = Path.Combine(Dirs.filesFolder, packet_File.name);
+                    await File.WriteAllBytesAsync(path, packet_File.payload);
+                    de_File_Server_Finished?.Invoke(packet_File.name);
                 }
-                break;
+                return;
             //case MessageTypes.ScrollToEnd:
             //    de_ScrollDown?.Invoke();
             //    break;
 
-            default:
-                LogWarning($"! Unhandled header: {type}:{payloadS}");
-                break;
+            default: {
+                    string payloadS = NetConfig.bytes_string(payload);
+                    LogWarning($"! Unhandled header: {type}:{payloadS}");
+                }
+
+                return;
         }
     }
 
@@ -268,15 +281,15 @@ internal class NetClient : NetMember {
     /*internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, byte[] payload) {
         await SendMessage(tcpClient, type, payload, !NetConfig.debugClient);
     }*/
-    internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, string payloadS) {
+    internal async Task SendMessage_Shared (TcpClient tcpClient, PacketTypes type, string payloadS) {
         await SendMessage(tcpClient, type, payloadS, !NetConfig.debugClient);
     }
 
     internal async Task SendFile_Shared (TcpClient tcpClient, string path, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         byte[] data = await File.ReadAllBytesAsync(path);
-        Message_File message_F = new Message_File(name, data);
-        await SendMessage(tcpClient, MessageTypes.File_Client, message_F.ToJson(), !NetConfig.debugClient);
+        Packet_File message_F = new Packet_File(name, data);
+        await SendMessage(tcpClient, PacketTypes.File_Client, message_F.ToJson(), !NetConfig.debugClient);
     }
 
 
@@ -296,7 +309,7 @@ internal class NetClient : NetMember {
     }
 
 
-    private async void ChatAll_Save (List<Message_ChatServer> message_CSA) {
+    private async void ChatAll_Save (List<Packet_Message_Server> message_CSA) {
         string path = Dirs.chatFilePath;
         string s = string.Empty;
         for (int i = 0; i < message_CSA.Count; i++) {
@@ -304,7 +317,7 @@ internal class NetClient : NetMember {
         }
         File.WriteAllText(path, s);
     }
-    private async void Message_Save (Message_ChatServer message_CS) {
+    private async void Message_Save (Packet_Message_Server message_CS) {
         string path = Dirs.chatFilePath;
         File.AppendAllText(path, message_CS.ToJson() + Environment.NewLine);
     }

@@ -28,8 +28,6 @@ internal partial class FormChat : NetForm {
     }
 
 
-    private List<ChatMessage_RT> ChatMessages_RT = new List<ChatMessage_RT>();
-
     private DateTime lastDate = new DateTime();
 
     private void TextField_KeyDown (object sender, KeyEventArgs e) {
@@ -82,8 +80,8 @@ internal partial class FormChat : NetForm {
                         string name = Path.GetFileName(path);
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
-                        Message_File message_F = new Message_File(name, data);
-                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.File_Client, message_F.ToJson());
+                        Packet_File message_F = new Packet_File(name, data);
+                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, message_F.ToJson());
                         StatusText.Text = string.Empty;
                     }
                     return;
@@ -94,13 +92,13 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, MessageTypes.Chat_Client, textTrimed);
+        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_Client, textTrimed);
         TextField.Text = string.Empty;
     }
 
 
 
-    internal void Chat_Server_Received (Message_ChatServer message_CS) {
+    internal void Chat_Server_Received (Packet_Message_Server message_CS) {
         if (InvokeRequired) {
             Invoke(() => Chat_Server_Received(message_CS));
             return;
@@ -108,7 +106,7 @@ internal partial class FormChat : NetForm {
 
         AddMessage(message_CS);
     }
-    internal void Sync_Chat_Server_All_Received (List<Message_ChatServer> message_CSA) {
+    internal void Sync_Chat_Server_All_Received (List<Packet_Message_Server> message_CSA) {
         if (InvokeRequired) {
             Invoke(() => Sync_Chat_Server_All_Received(message_CSA));
             return;
@@ -120,13 +118,13 @@ internal partial class FormChat : NetForm {
 
         int csI = 0;
         int rtI = 0;
-        while (csI < message_CSA.Count || rtI < ChatMessages_RT.Count) {
-            if (csI < message_CSA.Count && rtI < ChatMessages_RT.Count) {
-                if (message_CSA[csI].timestamp < ChatMessages_RT[rtI].timestamp) {
+        while (csI < message_CSA.Count || rtI < Program.Client.ChatMessages_RT.Count) {
+            if (csI < message_CSA.Count && rtI < Program.Client.ChatMessages_RT.Count) {
+                if (message_CSA[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
                     AddMessage(message_CSA[csI]);
                     csI++;
                 } else {
-                    AddMessage(ChatMessages_RT[rtI]);
+                    AddMessage(Program.Client.ChatMessages_RT[rtI]);
                     rtI++;
                 }
             } else {
@@ -134,7 +132,7 @@ internal partial class FormChat : NetForm {
                     AddMessage(message_CSA[csI]);
                     csI++;
                 } else {
-                    AddMessage(ChatMessages_RT[rtI]);
+                    AddMessage(Program.Client.ChatMessages_RT[rtI]);
                     rtI++;
                 }
             }
@@ -148,7 +146,7 @@ internal partial class FormChat : NetForm {
         }
 
         ChatMessage_RT chatMessage_RT = new ChatMessage_RT(message);
-        ChatMessages_RT.Add(chatMessage_RT);
+        Program.Client.ChatMessages_RT.Add(chatMessage_RT);
         AddMessage(chatMessage_RT);
     }
 
@@ -171,7 +169,7 @@ internal partial class FormChat : NetForm {
         AddMessage("Downloaded " + message);
     }
 
-    internal void AddMessage (Message_ChatServer messageCR) {
+    internal void AddMessage (Packet_Message_Server messageCR) {
         DateTime date = NetConfig.long_time(messageCR.timestamp);
         if (lastDate.Day < date.Day) {
             lastDate = date;

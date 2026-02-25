@@ -67,7 +67,7 @@ public static class NetConfig {
     }
 
 
-    internal static string ToLineFormat (Message_ChatServer messageCR) {
+    internal static string ToLineFormat (Packet_Message_Server messageCR) {
         DateTime dateTime = long_time(messageCR.timestamp);
         string dateTimeFormatted = timeFormat(dateTime);
         return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(messageCR.name, messageCR.message));

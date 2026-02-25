@@ -17,8 +17,8 @@ internal static class Json {
 
 
 
-    internal static Message_ChatServer Get_Message_ChatServer (string json) {
-        return JsonConvert.DeserializeObject<Message_ChatServer>(json, JsonSettings);
+    internal static Packet_Message_Server Get_Message_ChatServer (string json) {
+        return JsonConvert.DeserializeObject<Packet_Message_Server>(json, JsonSettings);
     }
     internal static ClientInfo Get_ClientInfo (string json) {
         return JsonConvert.DeserializeObject<ClientInfo>(json, JsonSettings);
