@@ -195,10 +195,10 @@ internal class NetClient : NetMember {
                 return;
 
             case PacketTypes.Login_Accept: {
-                    List<ClientInfo> clientInfos = await LoginsAll_Load();
+                    List<ClientInfo> clientInfos = await LoginsAll_Load(debug: true);
                     await SendMessage_Shared(tcpClient, PacketTypes.Sync_Server_LoginsAll, Json.ToJson(clientInfos).ToPayload());
 
-                    List<Packet_Message_Server_All> roomChats = await ChatAll_Load(NetConfig.debugClient);
+                    List<Room> roomChats = await ChatAll_Load(NetConfig.debugClient);
                     for (int r = 0; r < roomChats.Count; r++) {
                         ChatGuids.Add(roomChats[r].chatGuid);
                     }
@@ -214,13 +214,13 @@ internal class NetClient : NetMember {
                 return;
             case PacketTypes.Sync_Client_ChatAll: {
                     string payloadS = payload.ToPayloadString();
-                    List<Packet_Message_Server_All> rooms = Json.ToObj<List<Packet_Message_Server_All>>(payloadS);
+                    List<Room> rooms = Json.ToObj<List<Room>>(payloadS);
                     for (int r = 0; r < rooms.Count; r++) {
                         Room room = new Room(rooms[r].chatGuid);
-                        room.Messages = rooms[r].messages;
+                        room.Messages = rooms[r].Messages;
                         ChatGuids.Add(room.chatGuid);
                         Rooms.Add(room);
-                        ChatAll_Save(room.Messages, room.chatGuid);
+                        Room_Save(room);
                     }
                     de_Sync_Chat_ServerAll?.Invoke(Rooms[0].Messages);
                 }
@@ -333,18 +333,24 @@ internal class NetClient : NetMember {
     }
 
 
-    private async void ChatAll_Save (List<Packet_Message_Server> packet_Message_Server, Guid chatGuid) {
-        Dirs.DirectoryExists(Dirs.chatsFolderPath);
-        string path = Path.Combine(Dirs.chatsFolderPath, chatGuid.ToString());
+    private async void Room_Save (Room room) {
+        Dirs.DirectoryExists(Dirs.roomFolderPath(room.chatGuid.ToString()));
+        string guidString = room.chatGuid.ToString();
+
+        RoomMeta meta = new RoomMeta(room.chatGuid);
+        meta.MemberGuids = room.MemberGuids;
+        File.WriteAllText(Dirs.metaFilePath(guidString), meta.ToJson());
+
         string s = string.Empty;
-        for (int i = 0; i < packet_Message_Server.Count; i++) {
-            s += Json.ToJson(packet_Message_Server[i]) + Environment.NewLine;
+        for (int i = 0; i < room.Messages.Count; i++) {
+            s += Json.ToJson(room.Messages[i]) + Environment.NewLine;
         }
-        File.WriteAllText(path, s);
+        File.WriteAllText(Dirs.chatFilePath(guidString), s);
     }
     private async void Message_Save (Packet_Message_Server packet_Message_Server) {
-        Dirs.DirectoryExists(Dirs.chatsFolderPath);
-        string path = Path.Combine(Dirs.chatsFolderPath, packet_Message_Server.chatGuid.ToString());
+        Dirs.DirectoryExists(Dirs.roomsFolderPath);
+        string guidString = packet_Message_Server.chatGuid.ToString();
+        string path = Dirs.chatFilePath(guidString);
         File.AppendAllText(path, packet_Message_Server.ToJson() + Environment.NewLine);
     }
 

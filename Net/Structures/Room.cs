@@ -6,7 +6,7 @@ using System.Net.Sockets;
 namespace VoidNet;
 
 
-internal class Room {
+internal class Room : Jsonable {
     [Newtonsoft.Json.JsonConstructor]
     internal Room (Guid guid) { this.chatGuid = guid; }
     internal Room () {
@@ -16,7 +16,7 @@ internal class Room {
 
     internal Guid chatGuid;
 
-    internal List<Guid> UserGuids = new List<Guid>();
+    internal List<Guid> MemberGuids = new List<Guid>();
 
     internal List<Packet_Message_Server> Messages = new List<Packet_Message_Server>();
 

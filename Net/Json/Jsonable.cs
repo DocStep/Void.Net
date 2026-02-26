@@ -6,7 +6,7 @@ namespace VoidNet;
 
 
 internal class Jsonable {
-    public virtual string ToJson () {
+    internal virtual string ToJson () {
         return Json.ToJson(this);
     }
 

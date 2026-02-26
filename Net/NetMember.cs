@@ -132,7 +132,7 @@ internal class NetMember {
 
 
 
-    protected async Task<List<ClientInfo>> LoginsAll_Load () {
+    protected async Task<List<ClientInfo>> LoginsAll_Load (bool debug) {
         List<ClientInfo> ClientLogins = new List<ClientInfo>();
         string path = Dirs.loginsFilePath;
         if (File.Exists(path)) {
@@ -141,37 +141,53 @@ internal class NetMember {
                 ClientInfo clientInfo = Json.Get_ClientInfo(lines[i]);
                 ClientLogins.Add(clientInfo);
             }
-            LogInfo($"Logins Loaded: {lines.Length} entries");
+            if (debug) LogInfo($"Logins loaded: {lines.Length} entries");
         } else {
-            LogInfo("No Logins");
+            if (debug) LogInfo("No Logins");
         }
         return ClientLogins;
     }
-    protected async Task<List<Packet_Message_Server_All>> ChatAll_Load (bool debug) {
-        List<Packet_Message_Server_All> roomsChats = new List<Packet_Message_Server_All>();
 
-        Dirs.DirectoryExists(Dirs.chatsFolderPath);
-        string[] paths = Directory.GetFiles(Dirs.chatsFolderPath);
+    protected async Task<List<Room>> ChatAll_Load (bool debug) {
+        List<Room> rooms = new List<Room>();
+
+        string folder = Dirs.roomsFolderPath;
+        Dirs.DirectoryExists(folder);
+        string json;
+        string[] paths = Directory.GetFiles(folder);
         for (int f = 0; f < paths.Length; f++) {
             string guidString = Path.GetFileName(paths[f]);
-            string path = Path.Combine(Dirs.chatsFolderPath, paths[f]);
+            if (!Dirs.isValidRoom(guidString)) continue;
+
+            string roomFolder = Path.Combine(folder, guidString);
+            if (!Directory.Exists(roomFolder)) continue;
+
+            Room room = new Room();
+
+            json = File.ReadAllText(Dirs.metaFilePath(guidString));
+            RoomMeta meta = Json.ToObj<RoomMeta>(json);
+            room.chatGuid = meta.chatGuid;
+            room.MemberGuids = meta.MemberGuids;
+
             List<Packet_Message_Server> messagesAll = new List<Packet_Message_Server>();
-            if (File.Exists(path)) {
-                string[] lines = File.ReadAllLines(path);
-                for (int i = 0; i < lines.Length; i++) {
-                    string json = lines[i];
-                    Packet_Message_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
-                    messagesAll.Add(packet_Message_Server);
-                }
-                Guid guid = Guid.Parse(guidString);
-                roomsChats.Add(new Packet_Message_Server_All(messagesAll, guid));
-                if (debug) LogInfo($"Chat History Loaded {guidString}: {lines.Length} entries");
-            } else {
-                if (debug) LogInfo("No Chat History");
+            if (!File.Exists(roomFolder)) {
+                continue;
             }
+
+            string[] lines = File.ReadAllLines(Dirs.chatFilePath(guidString));
+            for (int i = 0; i < lines.Length; i++) {
+                json = lines[i];
+                Packet_Message_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
+                messagesAll.Add(packet_Message_Server);
+            }
+            room.Messages = messagesAll;
+
+            rooms.Add(room);
+
+            if (debug) LogInfo($"Chat loaded {guidString}: {lines.Length} entries");
         }
 
-        return roomsChats;
+        return rooms;
     }
 
 

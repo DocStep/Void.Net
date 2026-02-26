@@ -6,7 +6,9 @@ internal class Packet_PasswordChange_Request : Jsonable {
         this.password = password;
         this.newPassword = newPassword;
     }
+
     public string login;
     public string password;
     public string newPassword;
+
 }
