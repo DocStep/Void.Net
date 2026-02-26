@@ -80,8 +80,11 @@ internal partial class FormChat : NetForm {
                         string name = Path.GetFileName(path);
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
-                        Packet_File message_F = new Packet_File(name, data);
-                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, message_F.ToJson());
+
+                        Guid? guidTarget = Program.Client.getChatGuid();
+                        Packet_File packet_File = new Packet_File(name, data, guidTarget);
+                        string json = packet_File.ToJson();
+                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, json.ToPayload());
                         StatusText.Text = string.Empty;
                     }
                     return;
@@ -92,23 +95,26 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_Client, textTrimed);
+        Guid guid = Program.Client.getChatGuid();
+        Console.WriteLine(guid);
+        Packet_Message_Client packet_Message_Client = new Packet_Message_Client(textTrimed, guid);
+        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
         TextField.Text = string.Empty;
     }
 
 
 
-    internal void Chat_Server_Received (Packet_Message_Server message_CS) {
+    internal void Chat_Server_Received (Packet_Message_Server packet_Message_Server) {
         if (InvokeRequired) {
-            Invoke(() => Chat_Server_Received(message_CS));
+            Invoke(() => Chat_Server_Received(packet_Message_Server));
             return;
         }
 
-        AddMessage(message_CS);
+        AddMessage(packet_Message_Server);
     }
-    internal void Sync_Chat_Server_All_Received (List<Packet_Message_Server> message_CSA) {
+    internal void Sync_Chat_Server_All_Received (List<Packet_Message_Server> packets_Message_Server) {
         if (InvokeRequired) {
-            Invoke(() => Sync_Chat_Server_All_Received(message_CSA));
+            Invoke(() => Sync_Chat_Server_All_Received(packets_Message_Server));
             return;
         }
 
@@ -118,18 +124,18 @@ internal partial class FormChat : NetForm {
 
         int csI = 0;
         int rtI = 0;
-        while (csI < message_CSA.Count || rtI < Program.Client.ChatMessages_RT.Count) {
-            if (csI < message_CSA.Count && rtI < Program.Client.ChatMessages_RT.Count) {
-                if (message_CSA[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
-                    AddMessage(message_CSA[csI]);
+        while (csI < packets_Message_Server.Count || rtI < Program.Client.ChatMessages_RT.Count) {
+            if (csI < packets_Message_Server.Count && rtI < Program.Client.ChatMessages_RT.Count) {
+                if (packets_Message_Server[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
+                    AddMessage(packets_Message_Server[csI]);
                     csI++;
                 } else {
                     AddMessage(Program.Client.ChatMessages_RT[rtI]);
                     rtI++;
                 }
             } else {
-                if (csI < message_CSA.Count) {
-                    AddMessage(message_CSA[csI]);
+                if (csI < packets_Message_Server.Count) {
+                    AddMessage(packets_Message_Server[csI]);
                     csI++;
                 } else {
                     AddMessage(Program.Client.ChatMessages_RT[rtI]);

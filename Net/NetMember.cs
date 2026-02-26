@@ -88,7 +88,7 @@ internal class NetMember {
             totalRead += bytesRead;
         }
 
-        string message = NetConfig.bytes_string(payload);
+        string message = NetConfig.ToPayloadString(payload);
         //if (!silenced) Console.WriteLine($"{debug} parsed: {typeI}:{lib.bytes_string(payload)}");
         return (typeI, payload);
     }
@@ -124,7 +124,7 @@ internal class NetMember {
         if (stream == null || !stream.CanWrite) return;
 
         if (debug) Log($"Send: {type}:{payloadS}");
-        byte[] payload = NetConfig.string_bytes(payloadS);
+        byte[] payload = NetConfig.ToPayload(payloadS);
         await SendMessage(tcpClient, type, payload, false);
     }
 
@@ -147,21 +147,31 @@ internal class NetMember {
         }
         return ClientLogins;
     }
-    protected async Task<List<Packet_Message_Server>> ChatAll_Load (bool debug) {
-        List<Packet_Message_Server> ChatAll = new List<Packet_Message_Server>();
-        string path = Dirs.chatFilePath;
-        if (File.Exists(path)) {
-            string[] lines = File.ReadAllLines(path);
-            for (int i = 0; i < lines.Length; i++) {
-                string json = lines[i];
-                Packet_Message_Server messageCS = Json.Get_Message_ChatServer(json);
-                ChatAll.Add(messageCS);
+    protected async Task<List<Packet_Message_Server_All>> ChatAll_Load (bool debug) {
+        List<Packet_Message_Server_All> roomsChats = new List<Packet_Message_Server_All>();
+
+        Dirs.DirectoryExists(Dirs.chatsFolderPath);
+        string[] paths = Directory.GetFiles(Dirs.chatsFolderPath);
+        for (int f = 0; f < paths.Length; f++) {
+            string guidString = Path.GetFileName(paths[f]);
+            string path = Path.Combine(Dirs.chatsFolderPath, paths[f]);
+            List<Packet_Message_Server> messagesAll = new List<Packet_Message_Server>();
+            if (File.Exists(path)) {
+                string[] lines = File.ReadAllLines(path);
+                for (int i = 0; i < lines.Length; i++) {
+                    string json = lines[i];
+                    Packet_Message_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
+                    messagesAll.Add(packet_Message_Server);
+                }
+                Guid guid = Guid.Parse(guidString);
+                roomsChats.Add(new Packet_Message_Server_All(messagesAll, guid));
+                if (debug) LogInfo($"Chat History Loaded {guidString}: {lines.Length} entries");
+            } else {
+                if (debug) LogInfo("No Chat History");
             }
-            if (debug) LogInfo($"Chat History Loaded: {lines.Length} entries");
-        } else {
-            if (debug) LogInfo("No Chat History");
         }
-        return ChatAll;
+
+        return roomsChats;
     }
 
 

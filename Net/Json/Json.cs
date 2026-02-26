@@ -24,7 +24,7 @@ internal static class Json {
         return JsonConvert.DeserializeObject<ClientInfo>(json, JsonSettings);
     }
 
-    internal static T Json_Obj<T> (string json) {
+    internal static T ToObj<T> (string json) {
         return JsonConvert.DeserializeObject<T>(json, JsonSettings);
     }
     internal static string ToJson (object obj) {

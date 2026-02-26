@@ -1,10 +1,9 @@
 ﻿internal enum PacketTypes : byte {
     Login_Request = 1,
-    Login_Refuse = 2,
-    Login_Accept = 3,
-    Sync_Server_LoginsAll = 4,
-    Sync_Server_ChatAll = 5,
-    //Sync_Server_Finished = 6,
+    Sync_Server_LoginsAll = 2,
+    Sync_Server_ChatAll = 3,
+    Login_Accept = 4,
+    Login_Refuse = 6,
 
     LogOut = 8,
 

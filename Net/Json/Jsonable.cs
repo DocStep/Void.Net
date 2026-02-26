@@ -9,4 +9,5 @@ internal class Jsonable {
     public virtual string ToJson () {
         return Json.ToJson(this);
     }
+
 }

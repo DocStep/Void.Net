@@ -42,12 +42,14 @@ public static class NetConfig {
     }
 
 
-    internal static string bytes_string (byte[] bytes) {
+    internal static string ToPayloadString (this byte[] bytes) {
         return Encoding.UTF8.GetString(bytes);
     }
-    internal static byte[] string_bytes (string text) {
+    internal static byte[] ToPayload (this string text) {
         return Encoding.UTF8.GetBytes(text);
     }
+
+
 
     public static string nameMessage_line (string name, string message) {
         string line = string.Concat(name, messageSeparator, message);
