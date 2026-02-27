@@ -14,9 +14,9 @@ internal class Packet_Message_Server : Jsonable {
 
 
     public Guid guid;
+    public Guid chatGuid;
     public string name;
     public string message;
-    public Guid chatGuid;
     public long timestamp;
 
 

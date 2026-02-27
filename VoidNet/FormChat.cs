@@ -20,8 +20,6 @@ internal partial class FormChat : NetForm {
 
         Program.Client.de_Chat_ServerNotification += Chat_ServerNotification_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
-
-        Console.WriteLine($"INIT FormChat");
     }
     /*internal void Reset () {
         MessagesList.Items.Clear();

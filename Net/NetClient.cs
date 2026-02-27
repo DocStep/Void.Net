@@ -49,7 +49,7 @@ internal class NetClient : NetMember {
     internal List<ChatMessage_RT> ChatMessages_RT = new List<ChatMessage_RT>();
 
     private int queue = -1;
-    internal List<Guid> ChatGuids = new List<Guid>();
+    internal List<Guid> RoomGuids = new List<Guid>();
     List<Room> Rooms = new List<Room>();
 
 
@@ -222,7 +222,7 @@ internal class NetClient : NetMember {
 
                     for (int r = 0; r < rooms.Count; r++) {
                         Rooms.Add(rooms[r]);
-                        ChatGuids.Add(rooms[r].chatGuid);
+                        RoomGuids.Add(rooms[r].chatGuid);
                         Room_Save(rooms[r]);
                         de_Sync_Rooms?.Invoke(rooms[r]);
                     }
@@ -259,7 +259,6 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     Packet_Message_Server packet_Message_Server = Json.ToObj<Packet_Message_Server>(payloadString);
                     Message_Save(packet_Message_Server);
-                    Console.WriteLine(packet_Message_Server.chatGuid);
                     de_Chat_Server?.Invoke(packet_Message_Server);
                     Log(NetConfig.ToLineFormat(packet_Message_Server), NetConfig.namesConsole_Chat);
 
@@ -293,7 +292,7 @@ internal class NetClient : NetMember {
         return 0 < ChatGuids.Count ? ChatGuids[0] : null;
     }*/
     internal Guid getChatGuid () {
-        return ChatGuids[0];
+        return RoomGuids[0];
     }
 
 
@@ -310,8 +309,8 @@ internal class NetClient : NetMember {
     internal async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         byte[] data = await File.ReadAllBytesAsync(path);
-        Packet_File message_F = new Packet_File(name, data, guidTarget);
-        await SendMessage(tcpClient, PacketTypes.File_Client, message_F.ToJson(), !NetConfig.debugClient);
+        Packet_File packet_File = new Packet_File(name, data, guidTarget);
+        await SendMessage(tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload(), !NetConfig.debugClient);
     }
 
 

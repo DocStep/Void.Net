@@ -5,6 +5,8 @@ internal class Packet_Login_Request : Jsonable {
         this.login = login;
         this.password = password;
     }
+
     public string login;
     public string password;
+
 }

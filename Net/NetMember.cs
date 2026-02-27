@@ -27,9 +27,7 @@ internal class NetMember {
     protected virtual async Task HandleClient (TcpClient client, bool debug) {
         LogInfo("Handle Receiving Start");
         try {
-            //NetworkStream stream = client.GetStream();
             while (true) {
-                //Console.WriteLine($"\n{client.Connected} {stream != null}");
                 if (!client.Connected) {
                     await Task.Delay(100);
                     continue;
@@ -67,7 +65,6 @@ internal class NetMember {
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
-        //if (!silenced) Console.WriteLine($"{debug} {Config.config_nameV} started");
         byte[] header = new byte[NetConfig.headerSize]; /// 1 byte type + 4 bytes length
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
         if (read == 0) {
@@ -89,7 +86,6 @@ internal class NetMember {
         }
 
         string message = NetConfig.ToPayloadString(payload);
-        //if (!silenced) Console.WriteLine($"{debug} parsed: {typeI}:{lib.bytes_string(payload)}");
         return (typeI, payload);
     }
     internal static async Task ReadExactAsync (NetworkStream stream, byte[] buffer, int length) {
