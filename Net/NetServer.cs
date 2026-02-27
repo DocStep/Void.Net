@@ -310,19 +310,26 @@ internal class NetServer : NetMember {
                     }
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
-                    await SendMessage_List(clientsToSend(room.MemberGuids), PacketTypes.Chat_Server, packet_Message_Server.ToJson().ToPayload());
+                    await SendMessage_List(clientsToSend(room.MemberGuids), PacketTypes.Chat_Server, 
+                        packet_Message_Server.ToJson().ToPayload());
                 }
                 return;
             case PacketTypes.File_Client: {
                     string payloadString = payload.ToPayloadString();
                     ClientInfo clientInfo = ClientsLoggedIn[tcpClient];
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
-                    Room room = Rooms.FirstOrDefault(x => x.MemberGuids.Contains(packet_File.chatGuid));
+                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_File.chatGuid);
                     if (room == null) return;
 
+                    List<TcpClient> clientsFile = clientsToSend_Except(room.MemberGuids, clientInfo.guid);
+                    List<TcpClient> clientsNotify = new List<TcpClient>(clientsFile);
+                    clientsNotify.Add(tcpClient);
                     Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage($"{clientInfo.login} sent: {packet_File.name}");
-                    await SendMessage_List(clientsToSend_Except(room.MemberGuids, clientInfo.guid), PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
-                    await SendMessage_Except(tcpClient, PacketTypes.File_Server, payload);
+
+                    await SendMessage_List(clientsNotify, PacketTypes.Server_Message, 
+                        packet_ServerMessage.ToJson().ToPayload());
+
+                    await SendMessage_List(clientsFile, PacketTypes.File_Server, payload);
                 }
                 return;
 

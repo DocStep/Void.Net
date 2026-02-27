@@ -98,6 +98,7 @@ internal partial class FormLogin : NetForm {
         }
 
         Config.Save();
+        Hide();
         Program.FormChat.Show();
     }
     private void Server_Message_Status_Refuse (string message) {

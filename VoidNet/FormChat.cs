@@ -82,7 +82,8 @@ internal partial class FormChat : NetForm {
                     {
                         Dirs.DirectoryExists(Dirs.filesFolder);
                         string pathNew = Path.Combine(Dirs.fileFolderPath, Path.GetFileName(path));
-                        if (!Path.Equals(path, pathNew))
+
+                        if (!File.Exists(pathNew))
                             File.Copy(path, pathNew, false);
 
                         string name = Path.GetFileName(path);
