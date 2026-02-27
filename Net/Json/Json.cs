@@ -14,6 +14,11 @@ internal static class Json {
         TypeNameHandling = TypeNameHandling.Auto,
         ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
     };
+    public static readonly JsonSerializerSettings JsonSettingsPretty = new JsonSerializerSettings {
+        TypeNameHandling = TypeNameHandling.Auto,
+        ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+        Formatting = Formatting.Indented,
+    };
 
 
 
@@ -27,8 +32,8 @@ internal static class Json {
     internal static T ToObj<T> (string json) {
         return JsonConvert.DeserializeObject<T>(json, JsonSettings);
     }
-    internal static string ToJson (object obj) {
-        return JsonConvert.SerializeObject(obj, JsonSettings);
+    internal static string ToJson (object obj, bool pretty = false) {
+        return JsonConvert.SerializeObject(obj, pretty ? JsonSettingsPretty : JsonSettings);
     }
 
 }

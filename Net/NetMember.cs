@@ -148,20 +148,20 @@ internal class NetMember {
         return ClientLogins;
     }
 
-    protected async Task<List<Room>> ChatAll_Load (bool debug) {
+    protected async Task<List<Room>> RoomAll_Load (bool debug) {
         List<Room> rooms = new List<Room>();
 
-        string folder = Dirs.roomsFolderPath;
-        Dirs.DirectoryExists(folder);
+        string roomsFolderPath = Dirs.roomsFolderPath;
+        Dirs.DirectoryExists(roomsFolderPath);
         string json;
-        string[] paths = Directory.GetFiles(folder);
-        for (int f = 0; f < paths.Length; f++) {
-            string guidString = Path.GetFileName(paths[f]);
-            if (!Dirs.isValidRoom(guidString)) continue;
+        string[] roomPaths = Directory.GetDirectories(roomsFolderPath);
+        //Log($"{roomPaths.Length} {roomsFolderPath}");
+        for (int r = 0; r < roomPaths.Length; r++) {
+            string guidString = Dirs.FolderName(roomPaths[r]);
+            //Log($"{r} {guidString} {roomPaths[r]}");
+            if (!Path.Exists(Dirs.metaFilePath(guidString))) continue;
 
-            string roomFolder = Path.Combine(folder, guidString);
-            if (!Directory.Exists(roomFolder)) continue;
-
+            //Log($"{r} has meta");
             Room room = new Room();
 
             json = File.ReadAllText(Dirs.metaFilePath(guidString));
@@ -169,22 +169,22 @@ internal class NetMember {
             room.chatGuid = meta.chatGuid;
             room.MemberGuids = meta.MemberGuids;
 
-            List<Packet_Message_Server> messagesAll = new List<Packet_Message_Server>();
-            if (!File.Exists(roomFolder)) {
-                continue;
-            }
+            string chatFilePath = Dirs.chatFilePath(guidString);
+            if (!File.Exists(chatFilePath)) continue;
 
-            string[] lines = File.ReadAllLines(Dirs.chatFilePath(guidString));
+            //List<Packet_Message_Server> messagesAll = new List<Packet_Message_Server>();
+            string[] lines = File.ReadAllLines(chatFilePath);
+            Log($"{r} has chat {lines.Length}");
             for (int i = 0; i < lines.Length; i++) {
                 json = lines[i];
+                //Log($"{r} message: {json}");
                 Packet_Message_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
-                messagesAll.Add(packet_Message_Server);
+                room.Messages.Add(packet_Message_Server);
             }
-            room.Messages = messagesAll;
 
             rooms.Add(room);
 
-            if (debug) LogInfo($"Chat loaded {guidString}: {lines.Length} entries");
+            if (debug) LogInfo($"{r} Room loaded {guidString}: {lines.Length} entries");
         }
 
         return rooms;

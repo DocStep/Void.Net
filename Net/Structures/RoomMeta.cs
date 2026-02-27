@@ -9,7 +9,7 @@ internal class RoomMeta : Jsonable {
     [Newtonsoft.Json.JsonConstructor]
     internal RoomMeta (Guid guid) { }
 
-    internal Guid chatGuid;
-    internal List<Guid> MemberGuids = new List<Guid>();
+    public Guid chatGuid;
+    public List<Guid> MemberGuids = new List<Guid>();
 
 }

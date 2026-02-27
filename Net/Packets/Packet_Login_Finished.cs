@@ -5,4 +5,6 @@ internal class Packet_Login_Finished : Jsonable {
         this.queue = queue;
     }
     public int queue;
+    public string message;
+
 }

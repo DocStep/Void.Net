@@ -1,7 +1,7 @@
 ﻿internal enum PacketTypes : byte {
     Login_Request = 1,
-    Sync_Server_LoginsAll = 2,
-    Sync_Server_ChatAll = 3,
+    //Sync_Client_Logins = 2,
+    Sync_Data = 2,
     Login_Accept = 4,
     Login_Refuse = 6,
 
@@ -14,10 +14,11 @@
     Server_Message = 20,
     Server_Message_Status = 21,
 
-    Sync_Client_LoginsAll = 30,
-    Sync_Client_Login = 31,
-    Sync_Client_ChatAll = 32,
-    Sync_Client_Finished = 33,
+    Sync_Server_Logins = 30,
+    Sync_Server_Login = 31,
+    Sync_Server_Rooms = 33,
+    Sync_Server_Finished = 34,
+
 
     Chat_Server = 100,
     Chat_Client = 101,

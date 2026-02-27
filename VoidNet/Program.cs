@@ -31,6 +31,7 @@ internal static class Program {
 
             ApplicationConfiguration.Initialize();
             FormLogin = new FormLogin();
+            FormChat = new FormChat();
             Application.Run(FormLogin);
         } catch (Exception ex) {
             CrashHandlers.WriteCrashLog(ex, "Main.Catch");

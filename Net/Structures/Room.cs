@@ -8,17 +8,17 @@ namespace VoidNet;
 
 internal class Room : Jsonable {
     [Newtonsoft.Json.JsonConstructor]
-    internal Room (Guid guid) { this.chatGuid = guid; }
+    protected Room (Guid chatGuid) { this.chatGuid = chatGuid; }
     internal Room () {
         chatGuid = NetConfig.guid;
     }
 
 
-    internal Guid chatGuid;
+    public Guid chatGuid;
 
-    internal List<Guid> MemberGuids = new List<Guid>();
+    public List<Guid> MemberGuids = new List<Guid>();
 
-    internal List<Packet_Message_Server> Messages = new List<Packet_Message_Server>();
+    public List<Packet_Message_Server> Messages = new List<Packet_Message_Server>();
 
 
 }

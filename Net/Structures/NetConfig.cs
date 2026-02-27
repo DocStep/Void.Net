@@ -85,7 +85,7 @@ public static class NetConfig {
     }
 
 
-    internal static string message_clinetConnected (string name) => $"{name} connected";
+    internal static string message_clientConnected (string name) => $"{name} connected";
     internal static string message_clientDisconnect (string name) => $"{name} disconnected";
 
 

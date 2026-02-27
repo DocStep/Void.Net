@@ -4,7 +4,7 @@ namespace VoidNet;
 
 
 internal partial class FormLogin : NetForm {
-    public FormLogin () {
+    internal FormLogin () {
         InitializeComponent();
         ApplyTheme();
 
@@ -97,8 +97,8 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        OpenMain();
         Config.Save();
+        Program.FormChat.Show();
     }
     private void Server_Message_Status_Refuse (string message) {
         if (InvokeRequired) {
@@ -163,15 +163,6 @@ internal partial class FormLogin : NetForm {
 
 
 
-    private void OpenMain () {
-        if (Program.FormChat != null) {
-            Program.FormChat.Dispose();
-        }
-
-        Program.FormChat = new FormChat();
-        Hide();
-        Program.FormChat.Show();
-    }
 
 
 

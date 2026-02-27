@@ -16,10 +16,10 @@ internal static class Dirs {
     internal static readonly string roomsFolderPath = Path.Combine(Directory.GetCurrentDirectory(), roomsFolder);
     internal static string roomFolderPath (string guidString) => Path.Combine(roomsFolderPath, guidString.ToString());
 
-    internal const string chatFileName = "chat.dt";
+    internal const string chatFileName = @"chat.dt";
     internal static string chatFilePath (string guidString) => Path.Combine(roomFolderPath(guidString), chatFileName);
 
-    internal const string metaFileName = "meta.dt";
+    internal const string metaFileName = @"meta.dt";
     internal static string metaFilePath (string guidString) => Path.Combine(roomFolderPath(guidString), metaFileName);
 
     internal static bool isValidRoom (string guidString) {
@@ -35,5 +35,12 @@ internal static class Dirs {
 
     internal static void DirectoryExists (string path) {
         if (!Directory.Exists(path)) Directory.CreateDirectory(path);
-    } 
+    }
+
+    internal static string FolderName (string path) {
+        if (path == null) return null;
+        return new DirectoryInfo(path).Name;
+    }
+    
+
 }

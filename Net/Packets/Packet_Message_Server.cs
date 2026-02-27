@@ -4,11 +4,11 @@
 internal class Packet_Message_Server : Jsonable {
     [Newtonsoft.Json.JsonConstructor]
     protected Packet_Message_Server () { }
-    public Packet_Message_Server (string name, string message, Guid chatGuid) {
+    public Packet_Message_Server (Guid chatGuid, string name, string message) {
         guid = NetConfig.guid;
+        this.chatGuid = chatGuid;
         this.name = name;
         this.message = message;
-        this.chatGuid = chatGuid;
         timestamp = NetConfig.currectTimeLong;
     }
 

@@ -1,7 +1,7 @@
 ﻿namespace VoidNet;
 
 internal class Packet_File : Jsonable {
-    public Packet_File (string name, byte[] payload, Guid? guidTarget) {
+    public Packet_File (string name, byte[] payload, Guid guidTarget) {
         this.name = name;
         this.payload = payload;
         this.guidTarget = guidTarget;
@@ -9,6 +9,6 @@ internal class Packet_File : Jsonable {
 
     public string name;
     public byte[] payload;
-    public Guid? guidTarget;
+    public Guid guidTarget;
 
 }

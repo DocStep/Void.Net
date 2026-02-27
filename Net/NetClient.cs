@@ -31,7 +31,7 @@ internal class NetClient : NetMember {
     internal Action<Packet_Message_Server> de_Chat_Server;
     internal Action<string> de_File_Server;
     internal Action<string> de_File_Server_Finished;
-    internal Action<List<Packet_Message_Server>> de_Sync_Chat_ServerAll;
+    internal Action<Room> de_Sync_Rooms;
 
     internal Action<ClientInfo> de_Sync_Login;
 
@@ -188,48 +188,56 @@ internal class NetClient : NetMember {
         //Log($"HandleMessage: {type}:{payloadS}");
         switch (type) {
             case PacketTypes.Login_Refuse: {
-                    string payloadS = payload.ToPayloadString();
-                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadS);
+                    string payloadString = payload.ToPayloadString();
+                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
                     de_Chat_ServerNotification?.Invoke(packet_ServerMessage.message);
                 }
                 return;
 
             case PacketTypes.Login_Accept: {
-                    List<ClientInfo> clientInfos = await LoginsAll_Load(debug: true);
-                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Server_LoginsAll, Json.ToJson(clientInfos).ToPayload());
+                    List<ClientInfo> logins = await LoginsAll_Load(debug: true);
+                    List<Room> roomChats = await RoomAll_Load(NetConfig.debugClient);
+                    Packet_Sync_Data packet_Sync_Data = new Packet_Sync_Data(logins, roomChats);
 
-                    List<Room> roomChats = await ChatAll_Load(NetConfig.debugClient);
-                    for (int r = 0; r < roomChats.Count; r++) {
-                        ChatGuids.Add(roomChats[r].chatGuid);
-                    }
+                    Console.WriteLine($"MESSAGE SEND {roomChats[0].Messages.Count}");
 
-                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Server_ChatAll, Json.ToJson(roomChats).ToPayload());
+                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Data, packet_Sync_Data.ToJson().ToPayload());
                 }
                 return;
-            case PacketTypes.Sync_Client_LoginsAll: {
-                    string payloadS = payload.ToPayloadString();
-                    List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payloadS);
+
+            case PacketTypes.Sync_Server_Logins: {
+                    string payloadString = payload.ToPayloadString();
+                    List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payloadString);
                     LoginsAll_Save(clientInfos);
                 }
                 return;
-            case PacketTypes.Sync_Client_ChatAll: {
-                    string payloadS = payload.ToPayloadString();
-                    List<Room> rooms = Json.ToObj<List<Room>>(payloadS);
+            /*case PacketTypes.Sync_Server_Login: {
+                    string payloadString = payload.ToPayloadString();
+                    ClientInfo clientInfo = Json.ToObj<ClientInfo>(payloadString);
+                    Login_Save(clientInfo);
+                    de_Sync_Login?.Invoke(clientInfo);
+                }
+                return;*/
+            case PacketTypes.Sync_Server_Rooms: {
+                    string payloadString = payload.ToPayloadString();
+                    List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
+
+                    Console.WriteLine($"messages from server {rooms[0].Messages.Count}");
                     for (int r = 0; r < rooms.Count; r++) {
-                        Room room = new Room(rooms[r].chatGuid);
-                        room.Messages = rooms[r].Messages;
-                        ChatGuids.Add(room.chatGuid);
-                        Rooms.Add(room);
-                        Room_Save(room);
+                        Rooms.Add(rooms[r]);
+                        ChatGuids.Add(rooms[r].chatGuid);
+                        Room_Save(rooms[r]);
+                        de_Sync_Rooms?.Invoke(rooms[r]);
                     }
-                    de_Sync_Chat_ServerAll?.Invoke(Rooms[0].Messages);
                 }
                 return;
-            case PacketTypes.Sync_Client_Finished: {
-                    string payloadS = payload.ToPayloadString();
-                    Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadS);
+
+            case PacketTypes.Sync_Server_Finished: {
+                    string payloadString = payload.ToPayloadString();
+                    Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
                     queue = packet_Login_ServerFinished.queue;
                     de_Login_Accepted?.Invoke();
+                    de_Chat_ServerNotification?.Invoke(packet_Login_ServerFinished.message);
                 }
                 return;
 
@@ -237,29 +245,22 @@ internal class NetClient : NetMember {
                 de_PasswordChange_Accepted?.Invoke();
                 return;
             case PacketTypes.Server_Message: {
-                    string payloadS = payload.ToPayloadString();
-                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadS);
+                    string payloadString = payload.ToPayloadString();
+                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
                     de_Chat_ServerNotification?.Invoke(packet_ServerMessage.message);
                 }
                 return;
             case PacketTypes.Server_Message_Status: {
-                    string payloadS = payload.ToPayloadString();
-                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadS);
+                    string payloadString = payload.ToPayloadString();
+                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
                     de_Server_Message_Status?.Invoke(packet_ServerMessage.message);
                 }
                 return;
 
-            case PacketTypes.Sync_Client_Login: {
-                    string payloadS = payload.ToPayloadString();
-                    ClientInfo clientInfo = Json.ToObj<ClientInfo>(payloadS);
-                    Login_Save(clientInfo);
-                    de_Sync_Login?.Invoke(clientInfo);
-                }
-                return;
 
             case PacketTypes.Chat_Server: {
-                    string payloadS = payload.ToPayloadString();
-                    Packet_Message_Server packet_Message_Server = Json.ToObj<Packet_Message_Server>(payloadS);
+                    string payloadString = payload.ToPayloadString();
+                    Packet_Message_Server packet_Message_Server = Json.ToObj<Packet_Message_Server>(payloadString);
                     Message_Save(packet_Message_Server);
                     Console.WriteLine(packet_Message_Server.chatGuid);
                     de_Chat_Server?.Invoke(packet_Message_Server);
@@ -268,8 +269,8 @@ internal class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.File_Server: {
-                    string payloadS = payload.ToPayloadString();
-                    Packet_File packet_File = Json.ToObj<Packet_File>(payloadS);
+                    string payloadString = payload.ToPayloadString();
+                    Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
                     de_File_Server?.Invoke("Downloading " + packet_File.name);
                     Dirs.DirectoryExists(Dirs.filesFolder);
                     string path = Path.Combine(Dirs.filesFolder, packet_File.name);
@@ -282,8 +283,8 @@ internal class NetClient : NetMember {
             //    break;
 
             default: {
-                    string payloadS = NetConfig.ToPayloadString(payload);
-                    LogWarning($"! Unhandled header: {type}:{payloadS}");
+                    string payloadString = NetConfig.ToPayloadString(payload);
+                    LogWarning($"! Unhandled header: {type}:{payloadString}");
                 }
 
                 return;
@@ -339,13 +340,14 @@ internal class NetClient : NetMember {
 
         RoomMeta meta = new RoomMeta(room.chatGuid);
         meta.MemberGuids = room.MemberGuids;
-        File.WriteAllText(Dirs.metaFilePath(guidString), meta.ToJson());
+        File.WriteAllText(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
 
         string s = string.Empty;
         for (int i = 0; i < room.Messages.Count; i++) {
             s += Json.ToJson(room.Messages[i]) + Environment.NewLine;
         }
-        File.WriteAllText(Dirs.chatFilePath(guidString), s);
+        Console.WriteLine($"messages save {room.Messages.Count}");
+        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), s);
     }
     private async void Message_Save (Packet_Message_Server packet_Message_Server) {
         Dirs.DirectoryExists(Dirs.roomsFolderPath);

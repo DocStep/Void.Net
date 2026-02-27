@@ -4,24 +4,34 @@ namespace VoidNet;
 
 
 internal partial class FormChat : NetForm {
-    public FormChat () {
+    internal FormChat () {
         InitializeComponent();
         ApplyTheme();
         //AcceptButton = SendButton;
 
         Text = Text + $" ({Config.config_nameV})";
         StatusText.Text = string.Empty;
-        MessagesList.Items.Clear();
+        //MessagesList.Items.Clear();
 
         Program.Client.de_Chat_Server += Chat_Server_Received;
-        Program.Client.de_Sync_Chat_ServerAll += Sync_Chat_Server_All_Received;
+        Program.Client.de_Sync_Rooms += Sync_Chat_Server_All_Received;
         Program.Client.de_File_Server += Server_Status_Received;
         Program.Client.de_File_Server_Finished += File_Download_Finished;
 
         Program.Client.de_Chat_ServerNotification += Chat_ServerNotification_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
 
+        Console.WriteLine($"INIT FormChat");
     }
+    /*internal void Reset () {
+        MessagesList.Items.Clear();
+        StatusText.Text = string.Empty;
+    }*/
+    /*internal void HideForm () {
+        Hide();
+        Reset();
+    }*/
+
 
     private void FormChat_FormClosing (object sender, FormClosingEventArgs e) {
         Exit();
@@ -81,7 +91,7 @@ internal partial class FormChat : NetForm {
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
 
-                        Guid? guidTarget = Program.Client.getChatGuid();
+                        Guid guidTarget = Program.Client.getChatGuid();
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
                         string json = packet_File.ToJson();
                         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, json.ToPayload());
@@ -112,30 +122,34 @@ internal partial class FormChat : NetForm {
 
         AddMessage(packet_Message_Server);
     }
-    internal void Sync_Chat_Server_All_Received (List<Packet_Message_Server> packets_Message_Server) {
+    internal void Sync_Chat_Server_All_Received (Room room) {
         if (InvokeRequired) {
-            Invoke(() => Sync_Chat_Server_All_Received(packets_Message_Server));
+            Invoke(() => Sync_Chat_Server_All_Received(room));
             return;
         }
 
         if (MessagesList.IsHandleCreated) {
             MessagesList.Items.Clear();
+            Console.WriteLine($"CLEAR");
         }
+
+        Console.WriteLine($"PASS {room.Messages.Count}");
 
         int csI = 0;
         int rtI = 0;
-        while (csI < packets_Message_Server.Count || rtI < Program.Client.ChatMessages_RT.Count) {
-            if (csI < packets_Message_Server.Count && rtI < Program.Client.ChatMessages_RT.Count) {
-                if (packets_Message_Server[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
-                    AddMessage(packets_Message_Server[csI]);
+        while (csI < room.Messages.Count || rtI < Program.Client.ChatMessages_RT.Count) {
+            Console.WriteLine($"RESOLVING");
+            if (csI < room.Messages.Count && rtI < Program.Client.ChatMessages_RT.Count) {
+                if (room.Messages[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
+                    AddMessage(room.Messages[csI]);
                     csI++;
                 } else {
                     AddMessage(Program.Client.ChatMessages_RT[rtI]);
                     rtI++;
                 }
             } else {
-                if (csI < packets_Message_Server.Count) {
-                    AddMessage(packets_Message_Server[csI]);
+                if (csI < room.Messages.Count) {
+                    AddMessage(room.Messages[csI]);
                     csI++;
                 } else {
                     AddMessage(Program.Client.ChatMessages_RT[rtI]);
@@ -187,6 +201,7 @@ internal partial class FormChat : NetForm {
         AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_RT.message));
     }
     internal void AddMessage (string message) {
+        Console.WriteLine($"ADD {message}");
         MessagesList.Items.Add(message);
         ScrollDown();
     }
