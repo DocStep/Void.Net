@@ -174,7 +174,6 @@ internal class NetMember {
 
             //List<Packet_Message_Server> messagesAll = new List<Packet_Message_Server>();
             string[] lines = File.ReadAllLines(chatFilePath);
-            Log($"{r} has chat {lines.Length}");
             for (int i = 0; i < lines.Length; i++) {
                 json = lines[i];
                 //Log($"{r} message: {json}");
@@ -183,9 +182,9 @@ internal class NetMember {
             }
 
             rooms.Add(room);
-
-            if (debug) LogInfo($"{r} Room loaded {guidString}: {lines.Length} entries");
         }
+
+        if (debug) LogInfo($"Rooms loaded: {rooms.Count} entries");
 
         return rooms;
     }

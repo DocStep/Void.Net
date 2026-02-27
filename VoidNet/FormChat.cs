@@ -128,17 +128,13 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        if (MessagesList.IsHandleCreated) {
+        /*if (MessagesList.IsHandleCreated) {
             MessagesList.Items.Clear();
-            Console.WriteLine($"CLEAR");
-        }
-
-        Console.WriteLine($"PASS {room.Messages.Count}");
+        }*/
 
         int csI = 0;
         int rtI = 0;
         while (csI < room.Messages.Count || rtI < Program.Client.ChatMessages_RT.Count) {
-            Console.WriteLine($"RESOLVING");
             if (csI < room.Messages.Count && rtI < Program.Client.ChatMessages_RT.Count) {
                 if (room.Messages[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
                     AddMessage(room.Messages[csI]);
@@ -201,7 +197,6 @@ internal partial class FormChat : NetForm {
         AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_RT.message));
     }
     internal void AddMessage (string message) {
-        Console.WriteLine($"ADD {message}");
         MessagesList.Items.Add(message);
         ScrollDown();
     }

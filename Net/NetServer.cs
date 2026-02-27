@@ -160,9 +160,7 @@ internal class NetServer : NetMember {
                         await SendMessage(tcpClient, PacketTypes.Sync_Server_Logins, Json.ToJson(ClientLogins));
                     }
 
-                    Console.WriteLine($"SERVER MESSAGE RECEIVED {packet_Sync_Data.Rooms[0].Messages.Count}");
                     /// Rooms
-                    //List<Room> rooms = packet_Sync_Data.Rooms;
                     for (int r = 0; r < packet_Sync_Data.Rooms.Count; r++) {
                         Room roomData = packet_Sync_Data.Rooms[r];
                         Room roomFind = Rooms.FirstOrDefault(x => x.chatGuid == roomData.chatGuid);
@@ -180,7 +178,6 @@ internal class NetServer : NetMember {
                                 }
                             }
 
-                            Console.WriteLine($"SERVER MESSAGES TO RESOLVE {roomData.Messages.Count}");
                             for (int m = 0; m < roomData.Messages.Count; m++) {
                                 int messageI = Rooms[r].Messages.FindIndex(x => x.guid == roomData.Messages[m].guid);
                                 if (0 <= messageI) {
@@ -195,12 +192,8 @@ internal class NetServer : NetMember {
                             }
                         } else {
                             Rooms.Add(roomData);
-                            Console.WriteLine($"SERVER MESSAGE ROOM ADD");
                         }
                     }
-                    Console.WriteLine($"ROOMS {Rooms.Count}");
-                    Console.WriteLine($"SERVER MESSAGE FINAL {Rooms[0].Messages.Count}");
-
                     await SendMessage_All(PacketTypes.Sync_Server_Rooms, Json.ToJson(packet_Sync_Data.Rooms));
 
 

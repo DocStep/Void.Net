@@ -199,8 +199,6 @@ internal class NetClient : NetMember {
                     List<Room> roomChats = await RoomAll_Load(NetConfig.debugClient);
                     Packet_Sync_Data packet_Sync_Data = new Packet_Sync_Data(logins, roomChats);
 
-                    Console.WriteLine($"MESSAGE SEND {roomChats[0].Messages.Count}");
-
                     await SendMessage_Shared(tcpClient, PacketTypes.Sync_Data, packet_Sync_Data.ToJson().ToPayload());
                 }
                 return;
@@ -222,7 +220,6 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
 
-                    Console.WriteLine($"messages from server {rooms[0].Messages.Count}");
                     for (int r = 0; r < rooms.Count; r++) {
                         Rooms.Add(rooms[r]);
                         ChatGuids.Add(rooms[r].chatGuid);
@@ -346,7 +343,6 @@ internal class NetClient : NetMember {
         for (int i = 0; i < room.Messages.Count; i++) {
             s += Json.ToJson(room.Messages[i]) + Environment.NewLine;
         }
-        Console.WriteLine($"messages save {room.Messages.Count}");
         await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), s);
     }
     private async void Message_Save (Packet_Message_Server packet_Message_Server) {
