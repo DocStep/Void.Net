@@ -18,13 +18,14 @@ internal partial class FormChat : NetForm {
         Program.Client.de_File_Server += Server_Status_Received;
         Program.Client.de_File_Server_Finished += File_Download_Finished;
 
-        Program.Client.de_Chat_ServerNotification += Chat_ServerNotification_Received;
+        Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
     }
-    /*internal void Reset () {
-        MessagesList.Items.Clear();
+    new internal void Show () {
+        base.Show();
+        //MessagesList.Items.Clear();
         StatusText.Text = string.Empty;
-    }*/
+    }
     /*internal void HideForm () {
         Hide();
         Reset();
@@ -131,38 +132,38 @@ internal partial class FormChat : NetForm {
             MessagesList.Items.Clear();
         }*/
 
-        int csI = 0;
-        int rtI = 0;
-        while (csI < room.Messages.Count || rtI < Program.Client.ChatMessages_RT.Count) {
-            if (csI < room.Messages.Count && rtI < Program.Client.ChatMessages_RT.Count) {
-                if (room.Messages[csI].timestamp < Program.Client.ChatMessages_RT[rtI].timestamp) {
-                    AddMessage(room.Messages[csI]);
-                    csI++;
+        int messagesI = 0;
+        int messagesRuntimeI = 0;
+        while (messagesI < room.Messages.Count || messagesRuntimeI < Program.Client.ChatMessages_Runtime.Count) {
+            if (messagesI < room.Messages.Count && messagesRuntimeI < Program.Client.ChatMessages_Runtime.Count) {
+                if (room.Messages[messagesI].timestamp < Program.Client.ChatMessages_Runtime[messagesRuntimeI].timestamp) {
+                    AddMessage(room.Messages[messagesI]);
+                    messagesI++;
                 } else {
-                    AddMessage(Program.Client.ChatMessages_RT[rtI]);
-                    rtI++;
+                    AddMessage(Program.Client.ChatMessages_Runtime[messagesRuntimeI]);
+                    messagesRuntimeI++;
                 }
             } else {
-                if (csI < room.Messages.Count) {
-                    AddMessage(room.Messages[csI]);
-                    csI++;
+                if (messagesI < room.Messages.Count) {
+                    AddMessage(room.Messages[messagesI]);
+                    messagesI++;
                 } else {
-                    AddMessage(Program.Client.ChatMessages_RT[rtI]);
-                    rtI++;
+                    AddMessage(Program.Client.ChatMessages_Runtime[messagesRuntimeI]);
+                    messagesRuntimeI++;
                 }
             }
         }
     }
 
-    internal void Chat_ServerNotification_Received (string message) {
+    internal void Chat_ServerMessage_Received (string message) {
         if (InvokeRequired) {
-            Invoke(() => Chat_ServerNotification_Received(message));
+            Invoke(() => Chat_ServerMessage_Received(message));
             return;
         }
 
-        ChatMessage_RT chatMessage_RT = new ChatMessage_RT(message);
-        Program.Client.ChatMessages_RT.Add(chatMessage_RT);
-        AddMessage(chatMessage_RT);
+        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(message);
+        Program.Client.ChatMessages_Runtime.Add(chatMessage_Runtime);
+        AddMessage(chatMessage_Runtime);
     }
 
     internal void Server_Status_Received (string message) {
@@ -192,7 +193,7 @@ internal partial class FormChat : NetForm {
         }
         AddMessage(NetConfig.ToLineFormat(messageCR));
     }
-    internal void AddMessage (ChatMessage_RT chatMessage_RT) {
+    internal void AddMessage (ChatMessage_Runtime chatMessage_RT) {
         AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_RT.message));
     }
     internal void AddMessage (string message) {

@@ -5,8 +5,8 @@ using System.Text;
 namespace VoidNet;
 
 
-internal class ChatMessage_RT {
-    internal ChatMessage_RT (/*ChatMessage_SourceType sourceType, */string message) {
+internal class ChatMessage_Runtime {
+    internal ChatMessage_Runtime (/*ChatMessage_SourceType sourceType, */string message) {
         //this.sourceType = sourceType;
         this.message = message;
         timestamp = NetConfig.currectTimeLong;

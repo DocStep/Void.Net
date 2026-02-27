@@ -35,7 +35,7 @@ internal class NetClient : NetMember {
 
     internal Action<ClientInfo> de_Sync_Login;
 
-    internal Action<string> de_Chat_ServerNotification;
+    internal Action<string> de_Chat_ServerMessage;
     internal Action<string> de_Server_Message_Status;
 
     //internal Action de_ScrollDown;
@@ -46,7 +46,7 @@ internal class NetClient : NetMember {
     internal const int connectDelay = 100;
 
 
-    internal List<ChatMessage_RT> ChatMessages_RT = new List<ChatMessage_RT>();
+    internal List<ChatMessage_Runtime> ChatMessages_Runtime = new List<ChatMessage_Runtime>();
 
     private int queue = -1;
     internal List<Guid> RoomGuids = new List<Guid>();
@@ -168,7 +168,7 @@ internal class NetClient : NetMember {
         tcpClient.Dispose();
         tcpClient = new TcpClient();
 
-        de_Chat_ServerNotification?.Invoke($"{Server.NetServer.nameConsole} lost");
+        de_Chat_ServerMessage?.Invoke($"{Server.NetServer.nameConsole} lost");
 
         if (NetConfig.doRehost) {
             LogInfo($"{Server.NetServer.nameConsole} Rehost {queue}");
@@ -190,7 +190,7 @@ internal class NetClient : NetMember {
             case PacketTypes.Login_Refuse: {
                     string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
-                    de_Chat_ServerNotification?.Invoke(packet_ServerMessage.message);
+                    de_Server_Message_Status?.Invoke(packet_ServerMessage.message);
                 }
                 return;
 
@@ -234,7 +234,7 @@ internal class NetClient : NetMember {
                     Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
                     queue = packet_Login_ServerFinished.queue;
                     de_Login_Accepted?.Invoke();
-                    de_Chat_ServerNotification?.Invoke(packet_Login_ServerFinished.message);
+                    de_Chat_ServerMessage?.Invoke(packet_Login_ServerFinished.message);
                 }
                 return;
 
@@ -244,7 +244,7 @@ internal class NetClient : NetMember {
             case PacketTypes.Server_Message: {
                     string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
-                    de_Chat_ServerNotification?.Invoke(packet_ServerMessage.message);
+                    de_Chat_ServerMessage?.Invoke(packet_ServerMessage.message);
                 }
                 return;
             case PacketTypes.Server_Message_Status: {

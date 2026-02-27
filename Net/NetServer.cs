@@ -164,39 +164,39 @@ internal class NetServer : NetMember {
                     /// Rooms
                     HashSet<Room> roomsChanged = new HashSet<Room>();
                     for (int r = 0; r < packet_Sync_Data.Rooms.Count; r++) {
-                        Room roomData = packet_Sync_Data.Rooms[r];
-                        Room roomFind = Rooms.FirstOrDefault(x => x.chatGuid == roomData.chatGuid);
-                        if (roomFind != null) {
+                        Room room_packet = packet_Sync_Data.Rooms[r];
+                        Room room_Found = Rooms.FirstOrDefault(x => x.chatGuid == room_packet.chatGuid);
+                        if (room_Found != null) {
                             /// Has Room
-                            
-                            for (int g = 0; g < roomFind.MemberGuids.Count; g++) {
-                                int messageI = Rooms[r].MemberGuids.IndexOf(roomFind.MemberGuids[g]);
-                                if (Rooms[r].MemberGuids.Contains(roomFind.MemberGuids[g])) {
+
+                            for (int g = 0; g < room_packet.MemberGuids.Count; g++) {
+                                int guidI = Rooms[r].MemberGuids.IndexOf(room_packet.MemberGuids[g]);
+                                if (Rooms[r].MemberGuids.Contains(room_packet.MemberGuids[g])) {
                                     /// Has Member
 
                                 } else {
-                                    Rooms[r].MemberGuids.Add(roomData.MemberGuids[g]);
+                                    Rooms[r].MemberGuids.Add(room_packet.MemberGuids[g]);
                                     roomsChanged.Add(Rooms[r]);
                                 }
                             }
 
-                            for (int m = 0; m < roomData.Messages.Count; m++) {
-                                int messageI = Rooms[r].Messages.FindIndex(x => x.guid == roomData.Messages[m].guid);
+                            for (int m = 0; m < room_packet.Messages.Count; m++) {
+                                int messageI = Rooms[r].Messages.FindIndex(x => x.guid == room_packet.Messages[m].guid);
                                 if (0 <= messageI) {
                                     /// Has Message
                                     Packet_Message_Server message = Rooms[r].Messages[messageI];
-                                    if (message.timestamp < roomData.Messages[m].timestamp) {
-                                        Rooms[r].Messages[messageI] = roomData.Messages[m];
+                                    if (message.timestamp < room_packet.Messages[m].timestamp) {
+                                        Rooms[r].Messages[messageI] = room_packet.Messages[m];
                                         roomsChanged.Add(Rooms[r]);
                                     }
                                 } else {
-                                    Rooms[r].Messages.Add(roomData.Messages[m]);
+                                    Rooms[r].Messages.Add(room_packet.Messages[m]);
                                     roomsChanged.Add(Rooms[r]);
                                 }
                             }
                         } else {
-                            Rooms.Add(roomData);
-                            roomsChanged.Add(roomData);
+                            Rooms.Add(room_packet);
+                            roomsChanged.Add(room_packet);
                         }
                     }
 
