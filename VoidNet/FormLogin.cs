@@ -21,10 +21,16 @@ internal partial class FormLogin : NetForm {
         LoginTextField.Text = Config.config_nameV;
         PasswordTextField.Text = Config.config_passwordV;
 
-        LogText.Text = string.Empty;
+        StatusText.Text = string.Empty;
     }
 
     private void FormLogin_FormClosing (object sender, FormClosingEventArgs e) {
+        /*Program.Client.de_Login_Accepted -= Connection_Accepted;
+        Program.Client.de_Server_Message_Status -= Server_Message_Status_Refuse;
+        Program.Client.de_PasswordChange_Accepted -= PasswordChange_Accepted;
+        Program.Client.de_Disconnected -= Disconnected;
+        Program.Client.de_Close -= DisconnectClose;*/
+
         Exit();
     }
 
@@ -88,7 +94,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        SetServerMessage(message);
+        StatusText.Text = message;
     }
 
     private void Connection_Accepted () {
@@ -108,7 +114,8 @@ internal partial class FormLogin : NetForm {
         }
 
         FormLock(false);
-        SetServerMessage(message);
+        
+        StatusText.Text = message;
     }
 
     private void PasswordChange_Accepted () {
@@ -123,7 +130,7 @@ internal partial class FormLogin : NetForm {
         Config.config_newPasswordV = string.Empty;
         Config.Save();
 
-        SetServerMessage("Password changed");
+        StatusText.Text = "Password changed";
     }
 
     private void Disconnected () {
@@ -152,13 +159,13 @@ internal partial class FormLogin : NetForm {
             PasswordTextField.Enabled = false;
             LoginButton.Enabled = false;
             NewPasswordTextField.Enabled = false;
-            SetServerMessage($"Waiting {Server.NetServer.nameConsole} response...");
+            StatusText.Text = $"Waiting {Server.NetServer.nameConsole} response...";
         } else {
             LoginTextField.Enabled = true;
             PasswordTextField.Enabled = true;
             LoginButton.Enabled = true;
             NewPasswordTextField.Enabled = true;
-            SetServerMessage(string.Empty);
+            StatusText.Text = string.Empty;
         }
     }
 
@@ -167,24 +174,21 @@ internal partial class FormLogin : NetForm {
 
 
 
-    private void SetServerMessage (string text) {
-        LogText.Text = text;
-    }
 
     private void LoginTextField_TextChanged (object sender, EventArgs e) {
-        SetServerMessage(string.Empty);
+        StatusText.Text = string.Empty;
     }
     private void PasswordTextField_TextChanged (object sender, EventArgs e) {
-        SetServerMessage(string.Empty);
+        StatusText.Text = string.Empty;
     }
     private void NewPasswordTextField_TextChanged (object sender, EventArgs e) {
-        SetServerMessage(string.Empty);
+        StatusText.Text = string.Empty;
     }
 
 
 
     internal void Log (string text) {
-        LogText.Text = text;
+        StatusText.Text = text;
         Program.Client.Log(text);
     }
 

@@ -27,7 +27,7 @@ partial class FormLogin {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormLogin));
         LoginTextField = new TextBox();
         LoginButton = new Button();
-        LogText = new Label();
+        StatusText = new Label();
         LoginText = new Label();
         PasswordText = new Label();
         PasswordTextField = new TextBox();
@@ -71,16 +71,16 @@ partial class FormLogin {
         // 
         // LogText
         // 
-        LogText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        LogText.AutoSize = true;
-        LogText.Font = new Font("Consolas", 12F);
-        LogText.ForeColor = Color.FromArgb(227, 208, 255);
-        LogText.Location = new Point(96, 169);
-        LogText.Margin = new Padding(4, 0, 4, 0);
-        LogText.Name = "LogText";
-        LogText.Size = new Size(108, 19);
-        LogText.TabIndex = 6;
-        LogText.Text = "Waiting...1";
+        StatusText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        StatusText.AutoSize = true;
+        StatusText.Font = new Font("Consolas", 12F);
+        StatusText.ForeColor = Color.FromArgb(227, 208, 255);
+        StatusText.Location = new Point(96, 169);
+        StatusText.Margin = new Padding(4, 0, 4, 0);
+        StatusText.Name = "LogText";
+        StatusText.Size = new Size(108, 19);
+        StatusText.TabIndex = 6;
+        StatusText.Text = "Waiting...1";
         // 
         // LoginText
         // 
@@ -158,7 +158,7 @@ partial class FormLogin {
         Controls.Add(PasswordTextField);
         Controls.Add(PasswordText);
         Controls.Add(LoginText);
-        Controls.Add(LogText);
+        Controls.Add(StatusText);
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
         Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -179,7 +179,7 @@ partial class FormLogin {
 
     private TextBox LoginTextField;
     private Button LoginButton;
-    private Label LogText;
+    private Label StatusText;
     private Label LoginText;
     private Label PasswordText;
     private TextBox PasswordTextField;

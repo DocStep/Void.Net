@@ -113,7 +113,19 @@ internal class NetMember {
 
         Log($"Send: {type}");
         byte[] packet = Packet.Build(type, payload);
-        await stream.WriteAsync(packet, 0, packet.Length);
+        //await stream.WriteAsync(packet, 0, packet.Length);
+        try {
+            await stream.WriteAsync(packet, 0, packet.Length);
+        } catch (IOException) {
+            /// Transport-level failure (socket reset)
+            LogError("Transport-level failure (socket reset)");
+        } catch (ObjectDisposedException) {
+            /// Stream closes
+            LogError("Stream closes");
+        } catch (SocketException) {
+            /// Socket exception
+            LogError("Socket exception");
+        }
     }
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {
         NetworkStream stream = tcpClient.GetStream();
@@ -124,6 +136,15 @@ internal class NetMember {
         await SendMessage(tcpClient, type, payload, false);
     }
 
+    private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
+    public async Task SendAsync (NetworkStream stream, byte[] packet) {
+        await _sendLock.WaitAsync();
+        try {
+            await stream.WriteAsync(packet, 0, packet.Length);
+        } finally {
+            _sendLock.Release();
+        }
+    }
 
 
 

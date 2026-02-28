@@ -33,8 +33,13 @@ internal static class Program {
             FormLogin = new FormLogin();
             FormChat = new FormChat();
             Application.Run(FormLogin);
+
+            if (Program.Client.tcpClient.Connected)
+                Program.Client.tcpClient.Close();
         } catch (Exception ex) {
             CrashHandlers.WriteCrashLog(ex, "Main.Catch");
+        } finally {
+            
         }
     }
 

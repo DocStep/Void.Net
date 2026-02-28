@@ -33,6 +33,14 @@ internal partial class FormChat : NetForm {
 
 
     private void FormChat_FormClosing (object sender, FormClosingEventArgs e) {
+        /*Program.Client.de_Chat_Server -= Chat_Server_Received;
+        Program.Client.de_Sync_Rooms -= Sync_Chat_Server_All_Received;
+        Program.Client.de_File_Server -= Server_Status_Received;
+        Program.Client.de_File_Server_Finished -= File_Download_Finished;
+
+        Program.Client.de_Chat_ServerMessage -= Chat_ServerMessage_Received;
+        Program.Client.de_Server_Message_Status -= Server_Status_Received;*/
+
         Exit();
     }
 
