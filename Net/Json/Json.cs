@@ -30,7 +30,12 @@ internal static class Json {
     }
 
     internal static T ToObj<T> (string json) {
-        return JsonConvert.DeserializeObject<T>(json, JsonSettings);
+        try {
+            return JsonConvert.DeserializeObject<T>(json, JsonSettings);
+        } catch (Exception) {
+            Console.WriteLine($"JSON ERROR ON: {json}:\n");
+            return JsonConvert.DeserializeObject<T>(json, JsonSettings);
+        }
     }
     internal static string ToJson (object obj, bool pretty = false) {
         return JsonConvert.SerializeObject(obj, pretty ? JsonSettingsPretty : JsonSettings);

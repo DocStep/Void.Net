@@ -14,7 +14,7 @@ internal partial class FormLogin : NetForm {
         Program.Client.de_Login_Accepted += Login_Accepted;
         Program.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
-        Program.Client.de_Disconnected += Disconnected;
+        Program.Client.de_Connection_Lost += Disconnected;
         Program.Client.de_Close += DisconnectClose;
     }
     private void ApplyConfig () {
@@ -99,9 +99,10 @@ internal partial class FormLogin : NetForm {
 
         Console.WriteLine($"FORM Login_Accepted");
         Config.Save();
-        //Hide();
-        Program.FormSwitcher.Switch(Program.FormChat);
-        //Program.FormChat.Show();
+
+        Hide();
+        Program.FormChat.Show();
+        //Program.FormSwitcher.Switch(Program.FormChat);
     }
     private void Server_Message_Status_Refuse (string message) {
         if (InvokeRequired) {

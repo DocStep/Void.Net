@@ -40,14 +40,20 @@ internal class NetClient : NetMember {
     internal Action<ClientInfo> de_Sync_Login;
 
 
+    internal Action<string> de_Server_Client_Connect;
+    internal Action<List<string>> de_Server_Client_Connect_All;
+    internal Action<int> de_Server_Client_Disconnect;
+
+
     //internal Action de_ScrollDown;
-    internal Action de_Disconnected;
+    internal Action de_Connection_Lost;
     internal Action de_Close;
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
 
 
+    internal Dictionary<Guid, string> UsersLoggedIn = new Dictionary<Guid, string>();
     internal List<ChatMessage_Runtime> ChatMessages_Runtime = new List<ChatMessage_Runtime>();
 
     private int queue = -1;
@@ -167,7 +173,7 @@ internal class NetClient : NetMember {
         await base.HandleConnectionLost();
 
         LogError($"FORM HandleConnectionLost");
-        de_Disconnected?.Invoke();
+        de_Connection_Lost?.Invoke();
 
         tcpClient.Close();
         tcpClient.Dispose();
@@ -204,9 +210,9 @@ internal class NetClient : NetMember {
             case PacketTypes.Login_Accept: {
                     List<ClientInfo> logins = await LoginsAll_Load(debug: true);
                     List<Room> roomChats = await RoomAll_Load(NetConfig.debugClient);
-                    Packet_Sync_Data packet_Sync_Data = new Packet_Sync_Data(logins, roomChats);
+                    Packet_Sync_Data_Client packet_Sync_Data_Client = new Packet_Sync_Data_Client(logins, roomChats);
 
-                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Data, packet_Sync_Data.ToJson().ToPayload());
+                    await SendMessage_Shared(tcpClient, PacketTypes.Sync_Data, packet_Sync_Data_Client.ToJson().ToPayload());
                 }
                 return;
 
@@ -243,6 +249,33 @@ internal class NetClient : NetMember {
                     Console.WriteLine($"CLIENT de_Login_Accepted");
                     de_Login_Accepted?.Invoke();
                     de_Chat_ServerMessage?.Invoke(packet_Login_ServerFinished.message);
+                }
+                return;
+
+            case PacketTypes.Sync_Server_User_Connect: {
+                    KeyValuePair<Guid, string> guid = Json.ToObj<KeyValuePair<Guid, string>>(payload.ToPayloadString());
+                    de_Server_Client_Connect?.Invoke(guid.Value);
+                    UsersLoggedIn.Add(guid.Key, guid.Value);
+                }
+                return;
+            case PacketTypes.Sync_Server_User_Connect_All: {
+                    Dictionary<Guid, string> clientsLoggedIn =  Json.ToObj<Dictionary<Guid, string>>(payload.ToPayloadString());
+                    List<string> list = clientsLoggedIn.Values.ToList();
+                    for (int i = 0; i < list.Count; i++) {
+                        Console.WriteLine($"{list[i]}");
+                    }
+                    de_Server_Client_Connect_All?.Invoke(list);
+                    UsersLoggedIn.Concat(clientsLoggedIn);
+                }
+                return;
+            case PacketTypes.Sync_Server_User_Disconnect: {
+                    Guid guid = Guid.Parse(payload.ToString());
+                    int idx = libn.DictIdx(UsersLoggedIn, guid);
+                    //string name = UsersLoggedIn[guid];
+                    //if (idx < 0) return;
+
+                    de_Server_Client_Disconnect?.Invoke(idx);
+                    UsersLoggedIn.Remove(guid);
                 }
                 return;
 

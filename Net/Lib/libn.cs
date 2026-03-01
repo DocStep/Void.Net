@@ -4,11 +4,11 @@ using System.Runtime.InteropServices;
 namespace VoidNet;
 
 
-public class libn {
+public static class libn {
 
     [DllImport("kernel32.dll")]
-    static extern bool AllocConsole ();
-    public static bool usesConsole = false;
+    private static extern bool AllocConsole ();
+    internal static bool usesConsole = false;
     public static void ConsoleStart () {
         usesConsole = true;
         AllocConsole();
@@ -18,6 +18,15 @@ public class libn {
     public static void ConsoleTitle (string name) {
         if (!libn.usesConsole) return;
         Console.Title = name;
+    }
+
+    internal static int DictIdx<TKey, TValue> (IDictionary<TKey, TValue> dict, TKey key) {
+        int i = 0;
+        foreach (var k in dict.Keys) {
+            if (EqualityComparer<TKey>.Default.Equals(k, key)) return i;
+            i++;
+        }
+        return -1;
     }
 
 }

@@ -19,8 +19,9 @@
     Sync_Server_Rooms = 33,
     Sync_Server_Finished = 34,
 
-    Sync_Server_UserConnect = 40,
-    Sync_Server_UserDisconnect = 41,
+    Sync_Server_User_Connect = 40,
+    Sync_Server_User_Connect_All = 41,
+    Sync_Server_User_Disconnect = 42,
 
     Chat_Server = 100,
     Chat_Client = 101,

@@ -134,7 +134,7 @@ internal class NetServer : NetMember {
                 return;
             case PacketTypes.Sync_Data: {
                     string payloadString = payload.ToPayloadString();
-                    Packet_Sync_Data packet_Sync_Data = Json.ToObj<Packet_Sync_Data>(payloadString);
+                    Packet_Sync_Data_Client packet_Sync_Data = Json.ToObj<Packet_Sync_Data_Client>(payloadString);
 
                     /// Logins
                     bool changed = false;
@@ -159,6 +159,17 @@ internal class NetServer : NetMember {
                     } else {
                         await SendMessage(tcpClient, PacketTypes.Sync_Server_Logins, ClientLogins.ToJson());
                     }
+
+
+                    /// Users
+                    Dictionary<Guid, string> clientsLoggedIn = new Dictionary<Guid, string>();
+                    foreach (var itemKV in ClientsLoggedIn) 
+                        clientsLoggedIn.Add(itemKV.Value.guid, itemKV.Value.login);
+                    await SendMessage(tcpClient, PacketTypes.Sync_Server_User_Connect_All, clientsLoggedIn.ToJson());
+
+                    KeyValuePair<Guid, string> clientLoggedIn = new KeyValuePair<Guid, string>();
+                    await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Connect, clientLoggedIn.ToJson().ToPayload());
+
 
                     /// Rooms
                     HashSet<Room> roomsChanged = new HashSet<Room>();
@@ -487,9 +498,9 @@ internal class NetServer : NetMember {
 
 
     private async Task ClientDisconnect (TcpClient tcpClient) {
-        ClientsLoggedIn.Remove(tcpClient);
-
         await SendMessage(tcpClient, PacketTypes.LogOut, []);
+
+        await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Disconnect, ClientsLoggedIn[tcpClient].guid.ToByteArray());
 
         List<Guid> rooms = new List<Guid>();
         for (int r = 0; r < Rooms.Count; r++) {
@@ -500,6 +511,8 @@ internal class NetServer : NetMember {
                 await SendMessage_All(PacketTypes.Chat_Server, json);
             }
         }
+
+        ClientsLoggedIn.Remove(tcpClient);
     }
 
 

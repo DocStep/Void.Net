@@ -11,8 +11,8 @@ internal partial class FormChat : NetForm {
         Text = Text + $" ({Config.config_nameV})";
         StatusText.Text = string.Empty;
 
-        Program.Client.de_Chat_Server += Chat_Server_Received;
-        Program.Client.de_Sync_Rooms += Sync_Chat_Server_All_Received;
+        Program.Client.de_Chat_Server += Chat_Message_Server_Received;
+        Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
 
         Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
@@ -23,13 +23,13 @@ internal partial class FormChat : NetForm {
     new internal void Show () {
         base.Show();
 
-        //MessagesList.Items.Clear();
+        MessagesList.Items.Clear();
         StatusText.Text = string.Empty;
     }
-    new internal void Hide () {
+    /*new internal void Hide () {
         base.Hide();
         //Reset();
-    }
+    }*/
     /*internal void Reset () {
 
     }*/
@@ -77,9 +77,6 @@ internal partial class FormChat : NetForm {
                 case "cls":
                     Console.Clear();
                     break;
-                //case "clear":
-                //    MessagesList.Items.Clear();
-                //    break;
                 case "file":
                     if (parts.Length < 2) return;
 
@@ -120,23 +117,23 @@ internal partial class FormChat : NetForm {
 
 
 
-    internal void Chat_Server_Received (Packet_Message_Server packet_Message_Server) {
+    internal void Chat_Message_Server_Received (Packet_Message_Server packet_Message_Server) {
         if (InvokeRequired) {
-            Invoke(() => Chat_Server_Received(packet_Message_Server));
+            Invoke(() => Chat_Message_Server_Received(packet_Message_Server));
             return;
         }
 
         AddMessage(packet_Message_Server);
     }
-    internal void Sync_Chat_Server_All_Received (Room room) {
+    internal void Sync_Server_Room_Received (Room room) {
         if (InvokeRequired) {
-            Invoke(() => Sync_Chat_Server_All_Received(room));
+            Invoke(() => Sync_Server_Room_Received(room));
             return;
         }
 
-        /*if (MessagesList.IsHandleCreated) {
+        if (MessagesList.IsHandleCreated) {
             MessagesList.Items.Clear();
-        }*/
+        }
 
         int messagesI = 0;
         int messagesRuntimeI = 0;
@@ -189,6 +186,12 @@ internal partial class FormChat : NetForm {
 
         StatusText.Text = string.Empty;
         AddMessage("Downloaded " + message);
+    }
+
+
+    private void UsersButton_Click (object sender, EventArgs e) {
+        if (!Program.FormUsers.Visible) Program.FormUsers.Show();
+        else Program.FormUsers.Hide();
     }
 
     internal void AddMessage (Packet_Message_Server messageCR) {
@@ -244,7 +247,4 @@ internal partial class FormChat : NetForm {
             e.Effect = DragDropEffects.None;
     }
 
-    private void UsersButton_Click (object sender, EventArgs e) {
-        Program.FormUsers.Show();
-    }
 }
