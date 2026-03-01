@@ -1,7 +1,7 @@
 ﻿namespace VoidNet;
 
 
-internal class Packet_Room_Messages : Jsonable {
+internal class Packet_Room_Messages {
     [Newtonsoft.Json.JsonConstructor]
     protected Packet_Room_Messages () { }
     public Packet_Room_Messages (Guid chatGuid, List<Packet_Message_Server> Messages) {

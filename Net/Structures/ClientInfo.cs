@@ -6,7 +6,7 @@ using System.Text;
 namespace VoidNet;
 
 
-internal class ClientInfo : Jsonable {
+internal class ClientInfo {
     [Newtonsoft.Json.JsonConstructor]
     protected ClientInfo () { }
     /*public ClientInfo (string login, string hash, string salt) {

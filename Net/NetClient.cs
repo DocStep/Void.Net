@@ -29,14 +29,16 @@ internal class NetClient : NetMember {
     internal Action de_PasswordChange_Accepted;
 
     internal Action<Packet_Message_Server> de_Chat_Server;
-    internal Action<string> de_File_Server;
-    internal Action<string> de_File_Server_Finished;
     internal Action<Room> de_Sync_Rooms;
-
-    internal Action<ClientInfo> de_Sync_Login;
 
     internal Action<string> de_Chat_ServerMessage;
     internal Action<string> de_Server_Message_Status;
+
+    internal Action<string> de_File_Server;
+    internal Action<string> de_File_Server_Finished;
+
+    internal Action<ClientInfo> de_Sync_Login;
+
 
     //internal Action de_ScrollDown;
     internal Action de_Disconnected;
@@ -162,6 +164,9 @@ internal class NetClient : NetMember {
     }*/
 
     protected override async Task HandleConnectionLost () {
+        await base.HandleConnectionLost();
+
+        LogError($"FORM HandleConnectionLost");
         de_Disconnected?.Invoke();
 
         tcpClient.Close();
@@ -170,10 +175,12 @@ internal class NetClient : NetMember {
 
         de_Chat_ServerMessage?.Invoke($"{Server.NetServer.nameConsole} lost");
 
+
+        Logger.Log(queue.ToString());
         if (NetConfig.doRehost) {
-            LogInfo($"{Server.NetServer.nameConsole} Rehost {queue}");
+            LogWarning($"{Server.NetServer.nameConsole} Rehost queue: {queue}");
             if (0 <= queue) {
-                Log($"Try {Server.NetServer.nameConsole} Rehost {name}");
+                LogWarning($"Try {Server.NetServer.nameConsole} Rehost {name}");
                 await Server.NetServer.Start();
                 _ = HandleClient(tcpClient, debug: true);
                 await Connect();
@@ -233,6 +240,7 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
                     queue = packet_Login_ServerFinished.queue;
+                    Console.WriteLine($"CLIENT de_Login_Accepted");
                     de_Login_Accepted?.Invoke();
                     de_Chat_ServerMessage?.Invoke(packet_Login_ServerFinished.message);
                 }

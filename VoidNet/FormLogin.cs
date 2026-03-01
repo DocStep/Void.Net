@@ -11,7 +11,7 @@ internal partial class FormLogin : NetForm {
         ApplyConfig();
 
 
-        Program.Client.de_Login_Accepted += Connection_Accepted;
+        Program.Client.de_Login_Accepted += Login_Accepted;
         Program.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
         Program.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
         Program.Client.de_Disconnected += Disconnected;
@@ -25,12 +25,6 @@ internal partial class FormLogin : NetForm {
     }
 
     private void FormLogin_FormClosing (object sender, FormClosingEventArgs e) {
-        /*Program.Client.de_Login_Accepted -= Connection_Accepted;
-        Program.Client.de_Server_Message_Status -= Server_Message_Status_Refuse;
-        Program.Client.de_PasswordChange_Accepted -= PasswordChange_Accepted;
-        Program.Client.de_Disconnected -= Disconnected;
-        Program.Client.de_Close -= DisconnectClose;*/
-
         Exit();
     }
 
@@ -97,15 +91,17 @@ internal partial class FormLogin : NetForm {
         StatusText.Text = message;
     }
 
-    private void Connection_Accepted () {
+    private void Login_Accepted () {
         if (InvokeRequired) {
-            Invoke(Connection_Accepted);
+            Invoke(Login_Accepted);
             return;
         }
 
+        Console.WriteLine($"FORM Login_Accepted");
         Config.Save();
-        Hide();
-        Program.FormChat.Show();
+        //Hide();
+        Program.FormSwitcher.Switch(Program.FormChat);
+        //Program.FormChat.Show();
     }
     private void Server_Message_Status_Refuse (string message) {
         if (InvokeRequired) {
@@ -139,6 +135,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
+        Program.FormChat.Hide();
         Show();
     }
 

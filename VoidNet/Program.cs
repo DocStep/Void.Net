@@ -30,10 +30,19 @@ internal static class Program {
             CreateNet();
 
             ApplicationConfiguration.Initialize();
-            FormLogin = new FormLogin();
-            FormChat = new FormChat();
-            Application.Run(FormLogin);
 
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            FormSwitcher = new FormSwitcher();
+            FormLogin = new FormLogin();
+            FormUsers = new FormUsers();
+            FormChat = new FormChat();
+            FormSwitcher.Switch(FormLogin);
+            Application.Run(FormSwitcher);
+            /*if (FormLogin.ShowDialog() == DialogResult.OK) {
+                Application.Run(new FormChat());
+            }*/
             if (Program.Client.tcpClient.Connected)
                 Program.Client.tcpClient.Close();
         } catch (Exception ex) {
@@ -46,7 +55,9 @@ internal static class Program {
 
     internal static NetClient Client;
 
+    internal static FormSwitcher FormSwitcher;
     internal static FormLogin FormLogin;
+    internal static FormUsers FormUsers;
     internal static FormChat FormChat;
 
 
@@ -58,10 +69,6 @@ internal static class Program {
             Config.config.TryGetValue(Config.config_nameK, out Config.config_nameV);
             Config.config.TryGetValue(Config.config_passwordK, out Config.config_passwordV);
         }
-
-        //client.de_MessageReceived += AddMessage;
-        //client.de_ScrollDown += ScrollDown;
-        //client.de_Close += Exit;
     }
 
 }

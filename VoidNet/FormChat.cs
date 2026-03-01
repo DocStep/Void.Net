@@ -7,43 +7,42 @@ internal partial class FormChat : NetForm {
     internal FormChat () {
         InitializeComponent();
         ApplyTheme();
-        //AcceptButton = SendButton;
 
         Text = Text + $" ({Config.config_nameV})";
         StatusText.Text = string.Empty;
-        //MessagesList.Items.Clear();
 
         Program.Client.de_Chat_Server += Chat_Server_Received;
         Program.Client.de_Sync_Rooms += Sync_Chat_Server_All_Received;
-        Program.Client.de_File_Server += Server_Status_Received;
-        Program.Client.de_File_Server_Finished += File_Download_Finished;
 
         Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
+
+        Program.Client.de_File_Server += Server_Status_Received;
+        Program.Client.de_File_Server_Finished += File_Download_Finished;
     }
     new internal void Show () {
         base.Show();
+
         //MessagesList.Items.Clear();
         StatusText.Text = string.Empty;
     }
-    /*internal void HideForm () {
-        Hide();
-        Reset();
+    new internal void Hide () {
+        base.Hide();
+        //Reset();
+    }
+    /*internal void Reset () {
+
     }*/
-
-
+    private bool _isShuttingDown;
     private void FormChat_FormClosing (object sender, FormClosingEventArgs e) {
-        /*Program.Client.de_Chat_Server -= Chat_Server_Received;
-        Program.Client.de_Sync_Rooms -= Sync_Chat_Server_All_Received;
-        Program.Client.de_File_Server -= Server_Status_Received;
-        Program.Client.de_File_Server_Finished -= File_Download_Finished;
-
-        Program.Client.de_Chat_ServerMessage -= Chat_ServerMessage_Received;
-        Program.Client.de_Server_Message_Status -= Server_Status_Received;*/
-
+        if (_isShuttingDown) return;
+        e.Cancel = true;
+        _isShuttingDown = true;
         Exit();
     }
-
+    private async Task ShutdownAsync () {
+        Program.Client.Disconnect();
+    }
 
     private DateTime lastDate = new DateTime();
 
@@ -87,8 +86,7 @@ internal partial class FormChat : NetForm {
                     string path = command.Substring("file".Length+1);
                     if (!File.Exists(path)) return;
 
-                    TextField.Text = string.Empty;
-                    {
+                    TextField.Text = string.Empty; {
                         Dirs.DirectoryExists(Dirs.filesFolder);
                         string pathNew = Path.Combine(Dirs.fileFolderPath, Path.GetFileName(path));
 
@@ -246,5 +244,7 @@ internal partial class FormChat : NetForm {
             e.Effect = DragDropEffects.None;
     }
 
-
+    private void UsersButton_Click (object sender, EventArgs e) {
+        Program.FormUsers.Show();
+    }
 }

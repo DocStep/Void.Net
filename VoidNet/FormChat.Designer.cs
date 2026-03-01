@@ -29,6 +29,8 @@ partial class FormChat {
         SendButton = new Button();
         MessagesList = new ListBox();
         StatusText = new Label();
+        RoomsList = new ListBox();
+        UsersButton = new Button();
         SuspendLayout();
         // 
         // TextField
@@ -38,10 +40,10 @@ partial class FormChat {
         TextField.BorderStyle = BorderStyle.None;
         TextField.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         TextField.ForeColor = Color.FromArgb(227, 208, 255);
-        TextField.Location = new Point(13, 529);
+        TextField.Location = new Point(181, 529);
         TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
-        TextField.Size = new Size(775, 19);
+        TextField.Size = new Size(607, 19);
         TextField.TabIndex = 0;
         TextField.KeyDown += TextField_KeyDown;
         // 
@@ -74,22 +76,57 @@ partial class FormChat {
         MessagesList.FormattingEnabled = true;
         MessagesList.HorizontalScrollbar = true;
         MessagesList.IntegralHeight = false;
-        MessagesList.Location = new Point(13, 0);
+        MessagesList.Location = new Point(181, 0);
         MessagesList.Margin = new Padding(4);
         MessagesList.Name = "MessagesList";
         MessagesList.SelectionMode = SelectionMode.None;
-        MessagesList.Size = new Size(858, 502);
+        MessagesList.Size = new Size(690, 502);
         MessagesList.TabIndex = 12;
         // 
         // StatusText
         // 
         StatusText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         StatusText.AutoSize = true;
-        StatusText.Location = new Point(12, 506);
+        StatusText.Location = new Point(181, 506);
         StatusText.Name = "StatusText";
-        StatusText.Size = new Size(54, 19);
+        StatusText.Size = new Size(63, 19);
         StatusText.TabIndex = 13;
-        StatusText.Text = "State";
+        StatusText.Text = "Status";
+        // 
+        // RoomsList
+        // 
+        RoomsList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        RoomsList.BackColor = Color.FromArgb(16, 16, 16);
+        RoomsList.BorderStyle = BorderStyle.None;
+        RoomsList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        RoomsList.ForeColor = Color.FromArgb(227, 208, 255);
+        RoomsList.FormattingEnabled = true;
+        RoomsList.HorizontalScrollbar = true;
+        RoomsList.IntegralHeight = false;
+        RoomsList.Location = new Point(0, 38);
+        RoomsList.Margin = new Padding(4);
+        RoomsList.Name = "RoomsList";
+        RoomsList.Size = new Size(173, 522);
+        RoomsList.TabIndex = 14;
+        // 
+        // UsersButton
+        // 
+        UsersButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        UsersButton.BackColor = Color.FromArgb(16, 16, 16);
+        UsersButton.FlatAppearance.BorderColor = Color.FromArgb(64, 64, 64);
+        UsersButton.FlatAppearance.BorderSize = 0;
+        UsersButton.FlatStyle = FlatStyle.Flat;
+        UsersButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        UsersButton.ForeColor = Color.FromArgb(227, 208, 255);
+        UsersButton.Location = new Point(0, 0);
+        UsersButton.Margin = new Padding(4);
+        UsersButton.Name = "UsersButton";
+        UsersButton.Size = new Size(173, 30);
+        UsersButton.TabIndex = 15;
+        UsersButton.Text = "Users";
+        UsersButton.UseCompatibleTextRendering = true;
+        UsersButton.UseVisualStyleBackColor = false;
+        UsersButton.Click += UsersButton_Click;
         // 
         // FormChat
         // 
@@ -99,6 +136,8 @@ partial class FormChat {
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
         ClientSize = new Size(884, 561);
+        Controls.Add(UsersButton);
+        Controls.Add(RoomsList);
         Controls.Add(StatusText);
         Controls.Add(MessagesList);
         Controls.Add(SendButton);
@@ -123,4 +162,6 @@ partial class FormChat {
     private Button SendButton;
     private ListBox MessagesList;
     private Label StatusText;
+    private ListBox RoomsList;
+    private Button UsersButton;
 }

@@ -14,8 +14,8 @@ public static class NetConfig {
     internal static int portBroadcaster = 7778;
     internal static bool debugClient = false;
 
-    internal static readonly bool doRehost = true;
-    internal static readonly int queue = 1;
+    internal static bool doRehost = true;
+    internal static readonly int queueMax = 1;
 
     //internal static readonly int headerTagSize = 1;
     internal static readonly int headerSize = 5;
@@ -47,6 +47,9 @@ public static class NetConfig {
     }
     internal static byte[] ToPayload (this string text) {
         return Encoding.UTF8.GetBytes(text);
+    }
+    internal static string ToJson (this object obj, bool pretty = false) {
+        return Json.ToJson(obj, pretty);
     }
 
 

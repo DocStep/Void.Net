@@ -4,6 +4,7 @@ using System.Text;
 
 namespace VoidNet;
 
+
 internal class CrashHandlers {
     internal static void SetupCrashHandlers () {
 
@@ -28,9 +29,7 @@ internal class CrashHandlers {
 
     private static readonly object _lock = new object();
     internal static void WriteCrashLog (Exception ex, string source) {
-
         try {
-
             string log =
                 "========== CRASH ==========\n" +
                 $"Time: {DateTime.UtcNow:O}\n" +
@@ -39,15 +38,12 @@ internal class CrashHandlers {
                 $"StackTrace:\n{ex.StackTrace}\n" +
                 $"Inner:\n{ex.InnerException}\n\n";
 
-            string folder = Directory.GetCurrentDirectory();
-
-            Directory.CreateDirectory(folder);
-
+            string path = Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
             lock (_lock) {
-                File.AppendAllText(Path.Combine(folder, "crash.log"), log, Encoding.UTF8);
+                File.AppendAllText(path, log, Encoding.UTF8);
             }
         } catch {
-            /// Never throw from crash handler
+            /// Don't throw
         }
     }
 

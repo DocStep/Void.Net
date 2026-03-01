@@ -1,7 +1,7 @@
 ﻿namespace VoidNet;
 
 
-internal class Packet_Message_Client : Jsonable {
+internal class Packet_Message_Client {
     [Newtonsoft.Json.JsonConstructor]
     protected Packet_Message_Client () { }
     public Packet_Message_Client (string message, Guid guidTarget) {

@@ -1,6 +1,6 @@
 ﻿namespace VoidNet;
 
-internal class Packet_File : Jsonable {
+internal class Packet_File {
     public Packet_File (string name, byte[] payload, Guid chatGuid) {
         this.name = name;
         this.payload = payload;

@@ -6,7 +6,7 @@ using System.Net.Sockets;
 namespace VoidNet;
 
 
-internal class Room : Jsonable {
+internal class Room {
     [Newtonsoft.Json.JsonConstructor]
     protected Room (Guid chatGuid) { this.chatGuid = chatGuid; }
     internal Room () {

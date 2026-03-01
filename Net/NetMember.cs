@@ -51,16 +51,18 @@ internal class NetMember {
             LogError($"Unexpected error:\n{ex}");
         } finally {
             //client.Close();
-            LogWarning("Receiving Ended");
+            //LogWarning("Receiving Ended");
             await HandleConnectionLost();
         }
 
-        LogWarning("Handle Receiving Ended");
+        //LogWarning("Handle Receiving ended");
         //await Task.Delay(10000);
     }
 
     protected virtual async Task HandleConnectionLost () {
-
+        //LogError($"FORM HandleConnectionLost");
+        LogError("Handle Receiving ended");
+        //await Task.Delay(1000);
     }
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (

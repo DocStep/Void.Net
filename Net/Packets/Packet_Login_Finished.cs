@@ -1,6 +1,6 @@
 ﻿namespace VoidNet;
 
-internal class Packet_Login_Finished : Jsonable {
+internal class Packet_Login_Finished {
     public Packet_Login_Finished (int queue) {
         this.queue = queue;
     }

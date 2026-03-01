@@ -5,7 +5,7 @@ using System.Text;
 namespace VoidNet;
 
 
-internal class RoomMeta : Jsonable {
+internal class RoomMeta {
     [Newtonsoft.Json.JsonConstructor]
     internal RoomMeta (Guid guid) { }
 
