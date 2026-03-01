@@ -17,6 +17,11 @@ internal partial class FormChat : NetForm {
         Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
         Program.Client.de_Server_Message_Status += Server_Status_Received;
 
+        Program.Client.de_Server_Room_Add += Room_Add;
+        Program.Client.de_Server_Room_Add_All += Room_Add_All;
+        Program.Client.de_Server_Room_Remove += Room_Remove;
+
+
         Program.Client.de_File_Server += Server_Status_Received;
         Program.Client.de_File_Server_Finished += File_Download_Finished;
     }
@@ -177,6 +182,33 @@ internal partial class FormChat : NetForm {
 
         StatusText.Text = message;
     }
+
+
+    internal void Room_Add (string name) {
+        if (InvokeRequired) {
+            Invoke(() => Room_Add(name));
+            return;
+        }
+
+        RoomsList.Items.Add(name);
+    }
+    internal void Room_Add_All () {
+        if (InvokeRequired) {
+            Invoke(() => Room_Add_All());
+            return;
+        }
+
+        RoomsList.Items.AddRange(Program.Client.RoomNames.Values.ToArray());
+    }
+    internal void Room_Remove (int idx) {
+        if (InvokeRequired) {
+            Invoke(() => Room_Remove(idx));
+            return;
+        }
+
+        RoomsList.Items.RemoveAt(idx);
+    }
+
 
     internal void File_Download_Finished (string message) {
         if (InvokeRequired) {

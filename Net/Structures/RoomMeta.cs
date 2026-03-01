@@ -7,9 +7,16 @@ namespace VoidNet;
 
 internal class RoomMeta {
     [Newtonsoft.Json.JsonConstructor]
-    internal RoomMeta (Guid guid) { }
+    protected RoomMeta () { }
+    internal RoomMeta (Room room) {
+        roomGuid = room.chatGuid;
+        name = room.name;
+        MemberGuids = room.MemberGuids;
+    }
 
-    public Guid chatGuid;
+    public Guid roomGuid;
+    public string name;
+
     public List<Guid> MemberGuids = new List<Guid>();
 
 }

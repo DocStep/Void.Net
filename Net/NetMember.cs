@@ -180,12 +180,11 @@ internal class NetMember {
             //Log($"{r} {guidString} {roomPaths[r]}");
             if (!Path.Exists(Dirs.metaFilePath(guidString))) continue;
 
-            //Log($"{r} has meta");
-            Room room = new Room();
-
             json = File.ReadAllText(Dirs.metaFilePath(guidString));
             RoomMeta meta = Json.ToObj<RoomMeta>(json);
-            room.chatGuid = meta.chatGuid;
+
+            Room room = new Room(meta.name);
+            room.chatGuid = meta.roomGuid;
             room.MemberGuids = meta.MemberGuids;
 
             string chatFilePath = Dirs.chatFilePath(guidString);

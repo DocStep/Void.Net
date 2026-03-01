@@ -44,6 +44,9 @@ internal class NetClient : NetMember {
     internal Action<List<string>> de_Server_Client_Connect_All;
     internal Action<int> de_Server_Client_Disconnect;
 
+    internal Action<string> de_Server_Room_Add;
+    internal Action de_Server_Room_Add_All;
+    internal Action<int> de_Server_Room_Remove;
 
     //internal Action de_ScrollDown;
     internal Action de_Connection_Lost;
@@ -52,13 +55,17 @@ internal class NetClient : NetMember {
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
 
+    private int queue = -1;
 
-    internal Dictionary<Guid, string> UsersLoggedIn = new Dictionary<Guid, string>();
+
+    internal Dictionary<Guid, string> UserNames = new Dictionary<Guid, string>();
+
+    internal List<Room> Rooms = new List<Room>();
+    internal List<Guid> RoomGuids = new List<Guid>();
+    internal Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
+
     internal List<ChatMessage_Runtime> ChatMessages_Runtime = new List<ChatMessage_Runtime>();
 
-    private int queue = -1;
-    internal List<Guid> RoomGuids = new List<Guid>();
-    List<Room> Rooms = new List<Room>();
 
 
     internal async void Start (bool startHandler) {
@@ -232,13 +239,15 @@ internal class NetClient : NetMember {
             case PacketTypes.Sync_Server_Rooms: {
                     string payloadString = payload.ToPayloadString();
                     List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
-
                     for (int r = 0; r < rooms.Count; r++) {
                         Rooms.Add(rooms[r]);
                         RoomGuids.Add(rooms[r].chatGuid);
+                        RoomNames.Add(rooms[r].chatGuid, rooms[r].name);
                         Room_Save(rooms[r]);
-                        de_Sync_Rooms?.Invoke(rooms[r]);
+                        //de_Sync_Rooms?.Invoke(rooms[r]);
                     }
+
+                    de_Server_Room_Add_All?.Invoke();
                 }
                 return;
 
@@ -255,7 +264,7 @@ internal class NetClient : NetMember {
             case PacketTypes.Sync_Server_User_Connect: {
                     KeyValuePair<Guid, string> guid = Json.ToObj<KeyValuePair<Guid, string>>(payload.ToPayloadString());
                     de_Server_Client_Connect?.Invoke(guid.Value);
-                    UsersLoggedIn.Add(guid.Key, guid.Value);
+                    UserNames.Add(guid.Key, guid.Value);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Connect_All: {
@@ -264,18 +273,20 @@ internal class NetClient : NetMember {
                     for (int i = 0; i < list.Count; i++) {
                         Console.WriteLine($"{list[i]}");
                     }
+                    UserNames.Concat(clientsLoggedIn);
                     de_Server_Client_Connect_All?.Invoke(list);
-                    UsersLoggedIn.Concat(clientsLoggedIn);
+                    //UserNames.Concat(clientsLoggedIn);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Disconnect: {
                     Guid guid = Guid.Parse(payload.ToString());
-                    int idx = libn.DictIdx(UsersLoggedIn, guid);
+                    int idx = libn.DictIdx(UserNames, guid);
                     //string name = UsersLoggedIn[guid];
                     //if (idx < 0) return;
 
+                    UserNames.Remove(guid);
                     de_Server_Client_Disconnect?.Invoke(idx);
-                    UsersLoggedIn.Remove(guid);
+                    //UserNames.Remove(guid);
                 }
                 return;
 
@@ -375,8 +386,7 @@ internal class NetClient : NetMember {
         Dirs.DirectoryExists(Dirs.roomFolderPath(room.chatGuid.ToString()));
         string guidString = room.chatGuid.ToString();
 
-        RoomMeta meta = new RoomMeta(room.chatGuid);
-        meta.MemberGuids = room.MemberGuids;
+        RoomMeta meta = new RoomMeta(room);
         File.WriteAllText(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
 
         string s = string.Empty;

@@ -59,7 +59,7 @@ internal class NetServer : NetMember {
         List<ClientInfo> clientInfos = await LoginsAll_Load(debug: true);
         ClientLogins.AddRange(clientInfos);
 
-        RoomGeneral = new Room();
+        RoomGeneral = new Room(Room.nameDefault);
         RoomGeneral.chatGuid = Guid.Empty;
         Rooms.Add(RoomGeneral);
 
@@ -315,7 +315,7 @@ internal class NetServer : NetMember {
                         clientInfo.login, packet_Message_Client.message);
                     Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Server.chatGuid);
                     if (room == null) {
-                        room = new Room();
+                        room = new Room(Room.nameDefault);
                     }
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
