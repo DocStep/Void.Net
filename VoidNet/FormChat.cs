@@ -25,16 +25,20 @@ internal partial class FormChat : NetForm {
         Program.Client.de_File_Server += Server_Status_Received;
         Program.Client.de_File_Server_Finished += File_Download_Finished;
     }
-    new internal void Show () {
+    /*new internal void Show () {
         base.Show();
 
+        Console.WriteLine($"MessagesList.Items.Clear Show");
+        
+    }*/
+    new internal void Hide () {
+        base.Hide();
+
+        Console.WriteLine($"MessagesList.Items.Clear Hide");
         MessagesList.Items.Clear();
         StatusText.Text = string.Empty;
-    }
-    /*new internal void Hide () {
-        base.Hide();
         //Reset();
-    }*/
+    }
     /*internal void Reset () {
 
     }*/
@@ -142,9 +146,10 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        if (MessagesList.IsHandleCreated) {
+        /*if (MessagesList.IsHandleCreated) {
+            Console.WriteLine($"MessagesList.Items.Clear Sync_Server_Room_Received");
             MessagesList.Items.Clear();
-        }
+        }*/
 
         int messagesI = 0;
         int messagesRuntimeI = 0;
@@ -205,8 +210,7 @@ internal partial class FormChat : NetForm {
         }
 
         RoomsList.Items.AddRange(Program.Client.RoomNames.Values.ToArray());
-        roomSelectedI = RoomsList.SelectedIndex = 0;
-        RoomSelect(RoomsList.SelectedIndex);
+        RoomsList.SelectedIndex = 0;
     }
     internal void Room_Remove (int idx) {
         if (InvokeRequired) {
@@ -220,14 +224,15 @@ internal partial class FormChat : NetForm {
 
     private int roomSelectedI;
     private void RoomsList_SelectedIndexChanged (object sender, EventArgs e) {
-        roomSelectedI = RoomsList.SelectedIndex;
-        RoomSelect(roomSelectedI);
+        RoomSelect(RoomsList.SelectedIndex);
     }
 
     internal void RoomSelect (int idx) {
+        Console.WriteLine($"MessagesList.Items.Clear RoomSelect");
+        roomSelectedI = idx;
         MessagesList.Items.Clear();
         List<Packet_Message_Server> Messages = Program.Client.Rooms[idx].Messages;
-        Console.WriteLine($"Messages: {Messages.Count}");
+        //Console.WriteLine($"Messages: {Messages.Count}");
         for (int m = 0; m < Messages.Count; m++) {
             AddMessage(Messages[m]);
         }

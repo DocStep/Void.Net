@@ -245,8 +245,6 @@ internal class NetClient : NetMember {
                     List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
                     for (int r = 0; r < rooms.Count; r++) {
                         RoomAdd(rooms[r]);
-
-                        Console.WriteLine($"{rooms[r].name} {rooms[r].Messages.Count}");
                     }
 
                     de_Server_Room_All?.Invoke();
@@ -414,7 +412,7 @@ internal class NetClient : NetMember {
 
 
 
-    internal void Console_WriteRooms () {
+    internal override void Console_WriteRooms () {
         Console.WriteLine($"Rooms {Rooms.Count}:");
         for (int r = 0; r < Rooms.Count; r++) {
             Console.WriteLine($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");

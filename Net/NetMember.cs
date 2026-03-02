@@ -105,7 +105,6 @@ internal class NetMember {
     }
 
 
-
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug = false) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
@@ -204,6 +203,11 @@ internal class NetMember {
 
 
 
+    internal virtual void Console_WriteRooms () {
+
+    }
+
+
 
     /*internal virtual string ToLineFormat (string name, string text, char left = '[', char right = ']') {
         return string.Concat(left, name, right, " ", text);
@@ -245,5 +249,6 @@ internal class NetMember {
         LogSimple(text, name);
         Console.ForegroundColor = colorLog;
     }
+
 
 }

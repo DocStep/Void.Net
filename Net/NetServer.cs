@@ -254,6 +254,8 @@ internal class NetServer : NetMember {
                     Packet_Login_Finished packet_Login_ServerFinished = new Packet_Login_Finished(queue);
                     packet_Login_ServerFinished.message = newPayloadString;
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Finished, packet_Login_ServerFinished.ToJson().ToPayload());
+
+                    //Console_WriteRooms();
                 }
                 return;
 
@@ -309,7 +311,9 @@ internal class NetServer : NetMember {
 
                     ClientInfo clientInfo = GetClientInfo(userGuid);
                     ClientInfo clientInfoTarget = GetClientInfo(userGuidTarget);
-                    Room room = RoomAdd($"{clientInfo.login}+{clientInfoTarget.login}", new List<Guid>() { clientInfo.guid, clientInfoTarget.guid });
+
+                    List<Guid> roomMembers = new List<Guid>() { clientInfo.guid, clientInfoTarget.guid };
+                    Room room = RoomAdd($"{clientInfo.login}, {clientInfoTarget.login}", roomMembers);
 
                     RoomMeta roomMeta = new RoomMeta(room);
                     await SendMessage(tcpClient, PacketTypes.Room_Create, roomMeta.ToJson().ToPayload());
@@ -325,15 +329,20 @@ internal class NetServer : NetMember {
                     ClientInfo clientInfo = ClientsLoggedIn[tcpClient];
                     Packet_Message_Client packet_Message_Client = Json.ToObj<Packet_Message_Client>(payloadString);
                     Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Client.chatGuid);
-                    if (room == default) {
+                    if (room == null) {
                         LogWarning("No target Chat");
                         return;
-                        //room = new Room(Room.nameDefault);
                     }
 
                     Packet_Message_Server packet_Message_Server = new Packet_Message_Server(packet_Message_Client, clientInfo.login);
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
+                    Console.WriteLine($"ROOM MEMBERS {room.MemberGuids.Count}");
+                    var list = clientsToSend(room.MemberGuids);
+                    Console.WriteLine($"SEND LIST {list.Count}");
+                    for (int i = 0; i < list.Count; i++) {
+                        Console.WriteLine($"SEND TO {ClientsLoggedIn[list[i]].login}");
+                    }
                     await SendMessage_List(clientsToSend(room.MemberGuids), PacketTypes.Chat_Server, 
                         packet_Message_Server.ToJson().ToPayload());
                 }
@@ -377,7 +386,7 @@ internal class NetServer : NetMember {
     private Room RoomAdd (string name, List<Guid> userGuids) {
         Room room = new Room(name);
         room.MemberGuids = userGuids;
-        Rooms.Add(RoomGeneral);
+        Rooms.Add(room);
         return room;
     }
 
@@ -402,8 +411,8 @@ internal class NetServer : NetMember {
     }
 
     internal async Task SendMessage_List (List<TcpClient> tcpClients, PacketTypes type, byte[] payload, bool debugFull = false) {
-        if (debugFull) Log($"Send_All: {type}:{payload.Length}");
-        else Log($"Send_All: {type}");
+        if (debugFull) Log($"Send_List: {type}:{payload.Length}");
+        else Log($"Send_List: {type}");
 
         for (int c = 0; c < tcpClients.Count; c++) {
             if (tcpClients[c].Connected)
@@ -468,9 +477,18 @@ internal class NetServer : NetMember {
 
     internal List<TcpClient> clientsToSend (List<Guid> guids) {
         List<TcpClient> tcpClients = new List<TcpClient>();
+        Console.WriteLine($"INFOS:");
+        foreach (var item in ClientsLoggedIn) {
+            Console.WriteLine($"INFO {item.Value.guid}");
+        }
+
+        Console.WriteLine($"ROOM MEMBERS:");
         for (int g = 0; g < guids.Count; g++) {
+            Console.WriteLine($"{guids[g]}");
             TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
-            if (tcpClient != null) tcpClients.Add(tcpClient);
+            if (tcpClient == default) continue;
+            Console.WriteLine($"ADD {ClientsLoggedIn[tcpClient].login}");
+            tcpClients.Add(tcpClient);
         }
         return tcpClients;
     }
@@ -554,5 +572,11 @@ internal class NetServer : NetMember {
         await SendMessage_All(PacketTypes.Sync_Client_Login, Json.ToJson(clientInfo));
     }*/
 
+    internal override void Console_WriteRooms () {
+        Console.WriteLine($"Rooms {Rooms.Count}:");
+        for (int r = 0; r < Rooms.Count; r++) {
+            Console.WriteLine($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
+        }
+    }
 
 }
