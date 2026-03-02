@@ -18,6 +18,11 @@ internal class Room {
         chatGuid = NetConfig.guid;
         this.name = name;
     }
+    internal Room (RoomMeta meta) {
+        chatGuid = meta.roomGuid;
+        name = meta.name;
+        MemberGuids = meta.MemberGuids;
+    }
 
     [Newtonsoft.Json.JsonIgnore] internal const string nameDefault = "General";
 

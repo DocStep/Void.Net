@@ -23,6 +23,8 @@
     Sync_Server_User_Connect_All = 41,
     Sync_Server_User_Disconnect = 42,
 
+    Room_Create = 50,
+
     Chat_Server = 100,
     Chat_Client = 101,
 

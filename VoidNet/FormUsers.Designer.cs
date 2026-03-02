@@ -41,9 +41,9 @@ partial class FormUsers {
         UsersList.Location = new Point(0, 0);
         UsersList.Margin = new Padding(4);
         UsersList.Name = "UsersList";
-        UsersList.SelectionMode = SelectionMode.None;
         UsersList.Size = new Size(284, 460);
         UsersList.TabIndex = 12;
+        UsersList.MouseDown += UsersList_MouseDown;
         // 
         // FormUsers
         // 

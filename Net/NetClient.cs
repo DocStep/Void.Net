@@ -63,6 +63,12 @@ internal class NetClient : NetMember {
     internal List<Room> Rooms = new List<Room>();
     internal List<Guid> RoomGuids = new List<Guid>();
     internal Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
+    internal void RoomAdd (Room room) {
+        Rooms.Add(room);
+        RoomGuids.Add(room.chatGuid);
+        RoomNames.Add(room.chatGuid, room.name);
+        Room_Save(room);
+    }
 
     internal List<ChatMessage_Runtime> ChatMessages_Runtime = new List<ChatMessage_Runtime>();
 
@@ -179,7 +185,7 @@ internal class NetClient : NetMember {
     protected override async Task HandleConnectionLost () {
         await base.HandleConnectionLost();
 
-        LogError($"FORM HandleConnectionLost");
+        //LogError($"FORM HandleConnectionLost");
         de_Connection_Lost?.Invoke();
 
         tcpClient.Close();
@@ -240,10 +246,7 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
                     for (int r = 0; r < rooms.Count; r++) {
-                        Rooms.Add(rooms[r]);
-                        RoomGuids.Add(rooms[r].chatGuid);
-                        RoomNames.Add(rooms[r].chatGuid, rooms[r].name);
-                        Room_Save(rooms[r]);
+                        RoomAdd(rooms[r]);
                         //de_Sync_Rooms?.Invoke(rooms[r]);
                     }
 
@@ -255,7 +258,7 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
                     queue = packet_Login_ServerFinished.queue;
-                    Console.WriteLine($"CLIENT de_Login_Accepted");
+                    //Console.WriteLine($"CLIENT de_Login_Accepted");
                     de_Login_Accepted?.Invoke();
                     de_Chat_ServerMessage?.Invoke(packet_Login_ServerFinished.message);
                 }
@@ -269,11 +272,13 @@ internal class NetClient : NetMember {
                 return;
             case PacketTypes.Sync_Server_User_Connect_All: {
                     Dictionary<Guid, string> clientsLoggedIn =  Json.ToObj<Dictionary<Guid, string>>(payload.ToPayloadString());
-                    List<string> list = clientsLoggedIn.Values.ToList();
-                    for (int i = 0; i < list.Count; i++) {
-                        Console.WriteLine($"{list[i]}");
+                    foreach (var kv in clientsLoggedIn) {
+                        UserNames.Add(kv.Key, kv.Value);
                     }
-                    UserNames.Concat(clientsLoggedIn);
+
+                    LogWarning($"clientsLoggedIn {clientsLoggedIn.Count}");
+                    LogWarning($"UserNames {UserNames.Count}");
+                    List<string> list = clientsLoggedIn.Values.ToList();
                     de_Server_Client_Connect_All?.Invoke(list);
                     //UserNames.Concat(clientsLoggedIn);
                 }
@@ -306,6 +311,13 @@ internal class NetClient : NetMember {
                 }
                 return;
 
+            case PacketTypes.Room_Create: {
+                    RoomMeta roomMeta = Json.ToObj<RoomMeta>(payload.ToPayloadString());
+                    Room room = new Room(roomMeta);
+                    RoomAdd(room);
+                    de_Server_Room_Add?.Invoke(room.name);
+                }
+                return;
 
             case PacketTypes.Chat_Server: {
                     string payloadString = payload.ToPayloadString();

@@ -279,4 +279,8 @@ internal partial class FormChat : NetForm {
             e.Effect = DragDropEffects.None;
     }
 
+    private void RoomsList_SelectedIndexChanged (object sender, EventArgs e) {
+
+    }
+
 }

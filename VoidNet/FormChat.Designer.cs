@@ -95,7 +95,7 @@ partial class FormChat {
         // 
         // RoomsList
         // 
-        RoomsList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        RoomsList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         RoomsList.BackColor = Color.FromArgb(16, 16, 16);
         RoomsList.BorderStyle = BorderStyle.None;
         RoomsList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -106,12 +106,11 @@ partial class FormChat {
         RoomsList.Location = new Point(0, 38);
         RoomsList.Margin = new Padding(4);
         RoomsList.Name = "RoomsList";
-        RoomsList.Size = new Size(173, 522);
+        RoomsList.Size = new Size(173, 510);
         RoomsList.TabIndex = 14;
         // 
         // UsersButton
         // 
-        UsersButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         UsersButton.BackColor = Color.FromArgb(16, 16, 16);
         UsersButton.FlatAppearance.BorderColor = Color.FromArgb(64, 64, 64);
         UsersButton.FlatAppearance.BorderSize = 0;

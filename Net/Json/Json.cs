@@ -37,6 +37,10 @@ internal static class Json {
             return JsonConvert.DeserializeObject<T>(json, JsonSettings);
         }
     }
+    internal static T ToObj<T> (byte[] payload) {
+        return ToObj<T>(payload.ToPayloadString());
+    }
+
     internal static string ToJson (object obj, bool pretty = false) {
         return JsonConvert.SerializeObject(obj, pretty ? JsonSettingsPretty : JsonSettings);
     }

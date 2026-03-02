@@ -22,11 +22,19 @@ public static class libn {
 
     internal static int DictIdx<TKey, TValue> (IDictionary<TKey, TValue> dict, TKey key) {
         int i = 0;
-        foreach (var k in dict.Keys) {
-            if (EqualityComparer<TKey>.Default.Equals(k, key)) return i;
+        foreach (var itemK in dict.Keys) {
+            if (EqualityComparer<TKey>.Default.Equals(itemK, key)) return i;
             i++;
         }
         return -1;
+    }
+    internal static KeyValuePair<TKey, TValue> DictPair<TKey, TValue> (IDictionary<TKey, TValue> dict, int idx) {
+        int i = 0;
+        foreach (var itemKV in dict) {
+            if (i == idx) return itemKV;
+            i++;
+        }
+        return default;
     }
 
 }

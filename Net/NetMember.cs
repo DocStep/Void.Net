@@ -138,15 +138,15 @@ internal class NetMember {
         await SendMessage(tcpClient, type, payload, false);
     }
 
-    private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
-    public async Task SendAsync (NetworkStream stream, byte[] packet) {
+    /*private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
+    internal async Task SendAsync (NetworkStream stream, byte[] packet) {
         await _sendLock.WaitAsync();
         try {
             await stream.WriteAsync(packet, 0, packet.Length);
         } finally {
             _sendLock.Release();
         }
-    }
+    }*/
 
 
 
@@ -183,9 +183,7 @@ internal class NetMember {
             json = File.ReadAllText(Dirs.metaFilePath(guidString));
             RoomMeta meta = Json.ToObj<RoomMeta>(json);
 
-            Room room = new Room(meta.name);
-            room.chatGuid = meta.roomGuid;
-            room.MemberGuids = meta.MemberGuids;
+            Room room = new Room(meta);
 
             string chatFilePath = Dirs.chatFilePath(guidString);
             if (!File.Exists(chatFilePath)) continue;

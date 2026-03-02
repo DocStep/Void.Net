@@ -249,7 +249,7 @@ internal class NetServer : NetMember {
                     /// Finish & Notify
                     int queue = 0 <= ClientsLoggedIn.Count-2 && ClientsLoggedIn.Count-2 <= NetConfig.queueMax ? 
                         ClientsLoggedIn.Count-2 : -1;
-                    LogWarning($"{queue}");
+                    //LogWarning($"{queue}");
                     Packet_Login_Finished packet_Login_ServerFinished = new Packet_Login_Finished(queue);
                     packet_Login_ServerFinished.message = newPayloadString;
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Finished, packet_Login_ServerFinished.ToJson().ToPayload());
@@ -298,6 +298,24 @@ internal class NetServer : NetMember {
                             return true;
                         }
                     }
+                }
+                return;
+
+            case PacketTypes.Room_Create: {
+                    Guid userGuid = ClientsLoggedIn[tcpClient].guid;
+                    Guid userGuidTarget = Guid.Parse(payload.ToPayloadString());
+                    if (userGuidTarget == userGuid) return;
+
+                    ClientInfo clientInfo = GetClientInfo(userGuid);
+                    ClientInfo clientInfoTarget = GetClientInfo(userGuidTarget);
+                    Room room = RoomAdd($"{clientInfo.login}+{clientInfoTarget.login}", new List<Guid>() { clientInfo.guid, clientInfoTarget.guid });
+
+                    RoomMeta roomMeta = new RoomMeta(room);
+                    await SendMessage(tcpClient, PacketTypes.Room_Create, roomMeta.ToJson().ToPayload());
+
+                    TcpClient tcpClientTarget = guid_clientKV(userGuidTarget).Key;
+                    if (tcpClientTarget == default) return;
+                    await SendMessage(tcpClientTarget, PacketTypes.Room_Create, roomMeta.ToJson().ToPayload());
                 }
                 return;
 
@@ -355,6 +373,12 @@ internal class NetServer : NetMember {
     }
 
 
+    private Room RoomAdd (string name, List<Guid> userGuids) {
+        Room room = new Room(name);
+        room.MemberGuids = userGuids;
+        Rooms.Add(RoomGeneral);
+        return room;
+    }
 
     /*internal async Task SendMessage_All (PacketTypes type, byte[] payload, bool debugFull = false) {
         if (debugFull) Log($"Send_All: {type}:{payload.Length}");
