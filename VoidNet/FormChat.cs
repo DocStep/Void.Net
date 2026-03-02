@@ -18,7 +18,7 @@ internal partial class FormChat : NetForm {
         Program.Client.de_Server_Message_Status += Server_Status_Received;
 
         Program.Client.de_Server_Room_Add += Room_Add;
-        Program.Client.de_Server_Room_Add_All += Room_Add_All;
+        Program.Client.de_Server_Room_All += Room_All;
         Program.Client.de_Server_Room_Remove += Room_Remove;
 
 
@@ -114,7 +114,6 @@ internal partial class FormChat : NetForm {
         }
 
         Guid guid = Program.Client.getChatGuid();
-        Console.WriteLine(guid);
         Packet_Message_Client packet_Message_Client = new Packet_Message_Client(textTrimed, guid);
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
         TextField.Text = string.Empty;
@@ -192,13 +191,14 @@ internal partial class FormChat : NetForm {
 
         RoomsList.Items.Add(name);
     }
-    internal void Room_Add_All () {
+    internal void Room_All () {
         if (InvokeRequired) {
-            Invoke(() => Room_Add_All());
+            Invoke(() => Room_All());
             return;
         }
 
         RoomsList.Items.AddRange(Program.Client.RoomNames.Values.ToArray());
+        RoomSelect(0);
     }
     internal void Room_Remove (int idx) {
         if (InvokeRequired) {
@@ -207,6 +207,21 @@ internal partial class FormChat : NetForm {
         }
 
         RoomsList.Items.RemoveAt(idx);
+    }
+
+
+    private int roomSelectedI;
+    private void RoomsList_SelectedIndexChanged (object sender, EventArgs e) {
+        roomSelectedI = RoomsList.SelectedIndex;
+        RoomSelect(roomSelectedI);
+    }
+
+    internal void RoomSelect (int idx) {
+        MessagesList.Items.Clear();
+        List<Packet_Message_Server> Messages = Program.Client.Rooms[idx].Messages;
+        for (int m = 0; m < Messages.Count; m++) {
+            AddMessage(Messages[m]);
+        }
     }
 
 
@@ -277,10 +292,6 @@ internal partial class FormChat : NetForm {
             e.Effect = DragDropEffects.Copy;
         else
             e.Effect = DragDropEffects.None;
-    }
-
-    private void RoomsList_SelectedIndexChanged (object sender, EventArgs e) {
-
     }
 
 }

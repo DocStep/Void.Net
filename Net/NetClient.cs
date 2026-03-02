@@ -45,7 +45,7 @@ internal class NetClient : NetMember {
     internal Action<int> de_Server_Client_Disconnect;
 
     internal Action<string> de_Server_Room_Add;
-    internal Action de_Server_Room_Add_All;
+    internal Action de_Server_Room_All;
     internal Action<int> de_Server_Room_Remove;
 
     //internal Action de_ScrollDown;
@@ -182,15 +182,15 @@ internal class NetClient : NetMember {
         de_Close?.Invoke();
     }*/
 
-    protected override async Task HandleConnectionLost () {
-        await base.HandleConnectionLost();
+    protected override async Task HandleConnectionLost (TcpClient tcpClient) {
+        //await base.HandleConnectionLost();
 
         //LogError($"FORM HandleConnectionLost");
         de_Connection_Lost?.Invoke();
 
-        tcpClient.Close();
-        tcpClient.Dispose();
-        tcpClient = new TcpClient();
+        this.tcpClient.Close();
+        this.tcpClient.Dispose();
+        this.tcpClient = new TcpClient();
 
         de_Chat_ServerMessage?.Invoke($"{Server.NetServer.nameConsole} lost");
 
@@ -201,7 +201,7 @@ internal class NetClient : NetMember {
             if (0 <= queue) {
                 LogWarning($"Try {Server.NetServer.nameConsole} Rehost {name}");
                 await Server.NetServer.Start();
-                _ = HandleClient(tcpClient, debug: true);
+                _ = HandleClient(this.tcpClient, debug: true);
                 await Connect();
                 LoginRequest();
             } else {
@@ -211,7 +211,7 @@ internal class NetClient : NetMember {
     }
 
     protected override async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
-        //Log($"HandleMessage: {type}:{payloadS}");
+        //if (NetConfig.debugClient) Log($"Received: {type}");
         switch (type) {
             case PacketTypes.Login_Refuse: {
                     string payloadString = payload.ToPayloadString();
@@ -247,10 +247,11 @@ internal class NetClient : NetMember {
                     List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
                     for (int r = 0; r < rooms.Count; r++) {
                         RoomAdd(rooms[r]);
-                        //de_Sync_Rooms?.Invoke(rooms[r]);
+
+                        Console.WriteLine($"{rooms[r].name} {rooms[r].Messages.Count}");
                     }
 
-                    de_Server_Room_Add_All?.Invoke();
+                    de_Server_Room_All?.Invoke();
                 }
                 return;
 
@@ -258,7 +259,6 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
                     queue = packet_Login_ServerFinished.queue;
-                    //Console.WriteLine($"CLIENT de_Login_Accepted");
                     de_Login_Accepted?.Invoke();
                     de_Chat_ServerMessage?.Invoke(packet_Login_ServerFinished.message);
                 }
@@ -276,8 +276,6 @@ internal class NetClient : NetMember {
                         UserNames.Add(kv.Key, kv.Value);
                     }
 
-                    LogWarning($"clientsLoggedIn {clientsLoggedIn.Count}");
-                    LogWarning($"UserNames {UserNames.Count}");
                     List<string> list = clientsLoggedIn.Values.ToList();
                     de_Server_Client_Connect_All?.Invoke(list);
                     //UserNames.Concat(clientsLoggedIn);
@@ -325,7 +323,6 @@ internal class NetClient : NetMember {
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
                     Log(NetConfig.ToLineFormat(packet_Message_Server), NetConfig.namesConsole_Chat);
-
                 }
                 return;
             case PacketTypes.File_Server: {

@@ -24,24 +24,25 @@ internal class NetMember {
 
 
 
-    protected virtual async Task HandleClient (TcpClient client, bool debug) {
+    protected virtual async Task HandleClient (TcpClient tcpClient, bool debug) {
         LogInfo("Handle Receiving Start");
         try {
             while (true) {
-                if (!client.Connected) {
+                if (!tcpClient.Connected) {
                     await Task.Delay(100);
                     continue;
                 }
-                (int typeI, byte[] payload) = await StreamListenerParser(client.GetStream(), 
+                (int typeI, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(), 
                     debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
-                    client.Close();
-                    break;
+                    tcpClient.Close();
+                    //break;
+                    continue;
                 }
 
                 PacketTypes type = (PacketTypes)typeI;
-                HandleMessage(client, type, payload);
+                HandleMessage(tcpClient, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
             LogError("Server connection reset (unexpected disconnect)");
@@ -50,19 +51,15 @@ internal class NetMember {
         } catch (Exception ex) {
             LogError($"Unexpected error:\n{ex}");
         } finally {
-            //client.Close();
+            tcpClient.Close();
             //LogWarning("Receiving Ended");
-            await HandleConnectionLost();
+            LogError("Handle Receiving ended");
+            await HandleConnectionLost(tcpClient);
         }
-
-        //LogWarning("Handle Receiving ended");
-        //await Task.Delay(10000);
     }
 
-    protected virtual async Task HandleConnectionLost () {
-        //LogError($"FORM HandleConnectionLost");
-        LogError("Handle Receiving ended");
-        //await Task.Delay(1000);
+    protected virtual async Task HandleConnectionLost (TcpClient tcpClient) {
+        //LogError("Handle Receiving ended");
     }
 
     internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (

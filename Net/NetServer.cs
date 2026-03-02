@@ -167,7 +167,8 @@ internal class NetServer : NetMember {
                         clientsLoggedIn.Add(itemKV.Value.guid, itemKV.Value.login);
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_User_Connect_All, clientsLoggedIn.ToJson());
 
-                    KeyValuePair<Guid, string> clientLoggedIn = new KeyValuePair<Guid, string>();
+                    ClientInfo info = ClientsLoggedIn[tcpClient];
+                    KeyValuePair<Guid, string> clientLoggedIn = new KeyValuePair<Guid, string>(info.guid, info.login);
                     await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Connect, clientLoggedIn.ToJson().ToPayload());
 
 
@@ -372,6 +373,10 @@ internal class NetServer : NetMember {
         }
     }
 
+    protected override async Task HandleConnectionLost (TcpClient tcpClient) {
+        await ClientDisconnect(tcpClient);
+    }
+
 
     private Room RoomAdd (string name, List<Guid> userGuids) {
         Room room = new Room(name);
@@ -522,7 +527,9 @@ internal class NetServer : NetMember {
 
 
     private async Task ClientDisconnect (TcpClient tcpClient) {
-        await SendMessage(tcpClient, PacketTypes.LogOut, []);
+        LogWarning($"ClientDisconnect tcpClient\n{Environment.StackTrace}");
+        //if (tcpClient.Connected) 
+            await SendMessage(tcpClient, PacketTypes.LogOut, []);
 
         await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Disconnect, ClientsLoggedIn[tcpClient].guid.ToByteArray());
 

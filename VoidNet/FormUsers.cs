@@ -36,12 +36,27 @@ internal partial class FormUsers : NetForm {
     }
 
     private void UserConnect (string name) {
+        if (InvokeRequired) {
+            Invoke(() => UserConnect(name));
+            return;
+        }
+
         UsersList.Items.Add(name);
     }
     private void UserConnect_All (List<string> names) {
+        if (InvokeRequired) {
+            Invoke(() => UserConnect_All(names));
+            return;
+        }
+
         UsersList.Items.AddRange(names.ToArray());
     }
     private void UserDisconnect (int idx) {
+        if (InvokeRequired) {
+            Invoke(() => UserDisconnect(idx));
+            return;
+        }
+
         UsersList.Items.RemoveAt(idx);
     }
 
@@ -55,12 +70,9 @@ internal partial class FormUsers : NetForm {
     }
 
     private async void RoomStart (object sender, EventArgs e) {
-        Console.WriteLine($"UsersList_Click {Program.Client.UserNames.Count} {UsersList.SelectedIndex}");
-
         Guid userGuid = Program.Client.UserNames.ElementAt(UsersList.SelectedIndex).Key;
-        
-        Console.WriteLine($"client userGuid: {userGuid.ToString()}");
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
+
         Hide();
     }
 

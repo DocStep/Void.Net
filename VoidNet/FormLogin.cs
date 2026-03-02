@@ -97,7 +97,6 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        Console.WriteLine($"FORM Login_Accepted");
         Config.Save();
 
         Hide();
