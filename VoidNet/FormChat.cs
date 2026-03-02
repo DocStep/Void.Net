@@ -82,6 +82,9 @@ internal partial class FormChat : NetForm {
                 case "cls":
                     Console.Clear();
                     break;
+                case "rooms":
+                    Program.Client.Console_WriteRooms();
+                    break;
                 case "file":
                     if (parts.Length < 2) return;
 
@@ -99,10 +102,9 @@ internal partial class FormChat : NetForm {
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
 
-                        Guid guidTarget = Program.Client.getChatGuid();
+                        Guid guidTarget = getSelectedChatGuid();
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
-                        string json = packet_File.ToJson();
-                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, json.ToPayload());
+                        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
                         StatusText.Text = string.Empty;
                     }
                     return;
@@ -113,12 +115,17 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        Guid guid = Program.Client.getChatGuid();
+        Guid guid = getSelectedChatGuid();
+
+        Console.WriteLine($"CHAT to {guid}");
         Packet_Message_Client packet_Message_Client = new Packet_Message_Client(textTrimed, guid);
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
         TextField.Text = string.Empty;
     }
 
+    internal Guid getSelectedChatGuid () {
+        return Program.Client.RoomGuids[roomSelectedI];
+    }
 
 
     internal void Chat_Message_Server_Received (Packet_Message_Server packet_Message_Server) {
@@ -198,7 +205,8 @@ internal partial class FormChat : NetForm {
         }
 
         RoomsList.Items.AddRange(Program.Client.RoomNames.Values.ToArray());
-        RoomSelect(0);
+        roomSelectedI = RoomsList.SelectedIndex = 0;
+        RoomSelect(RoomsList.SelectedIndex);
     }
     internal void Room_Remove (int idx) {
         if (InvokeRequired) {
@@ -219,6 +227,7 @@ internal partial class FormChat : NetForm {
     internal void RoomSelect (int idx) {
         MessagesList.Items.Clear();
         List<Packet_Message_Server> Messages = Program.Client.Rooms[idx].Messages;
+        Console.WriteLine($"Messages: {Messages.Count}");
         for (int m = 0; m < Messages.Count; m++) {
             AddMessage(Messages[m]);
         }

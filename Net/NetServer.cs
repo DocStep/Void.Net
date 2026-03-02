@@ -324,18 +324,14 @@ internal class NetServer : NetMember {
                     string payloadString = payload.ToPayloadString();
                     ClientInfo clientInfo = ClientsLoggedIn[tcpClient];
                     Packet_Message_Client packet_Message_Client = Json.ToObj<Packet_Message_Client>(payloadString);
-                    if (packet_Message_Client.chatGuid != default) {
+                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Client.chatGuid);
+                    if (room == default) {
                         LogWarning("No target Chat");
-                        packet_Message_Client.chatGuid = Rooms[0].chatGuid;
-                        //return;
+                        return;
+                        //room = new Room(Room.nameDefault);
                     }
 
-                    Packet_Message_Server packet_Message_Server = new Packet_Message_Server(packet_Message_Client.chatGuid, 
-                        clientInfo.login, packet_Message_Client.message);
-                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Server.chatGuid);
-                    if (room == null) {
-                        room = new Room(Room.nameDefault);
-                    }
+                    Packet_Message_Server packet_Message_Server = new Packet_Message_Server(packet_Message_Client, clientInfo.login);
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
                     await SendMessage_List(clientsToSend(room.MemberGuids), PacketTypes.Chat_Server, 

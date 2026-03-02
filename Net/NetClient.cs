@@ -156,14 +156,12 @@ internal class NetClient : NetMember {
 
     internal async void LoginRequest () {
         Packet_Login_Request packet_Login_ClientRequest = new Packet_Login_Request(Config.config_nameV, Config.config_passwordV);
-        string json = packet_Login_ClientRequest.ToJson();
-        await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, json.ToPayload());
+        await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
     internal async void ChangePassword () {
         Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.config_nameV, 
             Config.config_passwordV, Config.config_newPasswordV);
-        string json = packet_PasswordChange_Request.ToJson();
-        await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, json.ToPayload());
+        await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
     }
 
     internal void Disconnect () {
@@ -320,6 +318,12 @@ internal class NetClient : NetMember {
             case PacketTypes.Chat_Server: {
                     string payloadString = payload.ToPayloadString();
                     Packet_Message_Server packet_Message_Server = Json.ToObj<Packet_Message_Server>(payloadString);
+
+                    Console.WriteLine($"Packet_Message_Server: room:{packet_Message_Server.chatGuid} {packet_Message_Server.message}");
+                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Server.chatGuid);
+                    if (room == null) return;
+
+                    room.Messages.Add(packet_Message_Server);
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
                     Log(NetConfig.ToLineFormat(packet_Message_Server), NetConfig.namesConsole_Chat);
@@ -352,9 +356,6 @@ internal class NetClient : NetMember {
     /*internal Guid? getChatGuid () {
         return 0 < ChatGuids.Count ? ChatGuids[0] : null;
     }*/
-    internal Guid getChatGuid () {
-        return RoomGuids[0];
-    }
 
 
     /*internal async Task SendMessage_Shared (TcpClient tcpClient, MessageTypes type, byte[] payload) {
@@ -409,6 +410,15 @@ internal class NetClient : NetMember {
         string guidString = packet_Message_Server.chatGuid.ToString();
         string path = Dirs.chatFilePath(guidString);
         File.AppendAllText(path, packet_Message_Server.ToJson() + Environment.NewLine);
+    }
+
+
+
+    internal void Console_WriteRooms () {
+        Console.WriteLine($"Rooms {Rooms.Count}:");
+        for (int r = 0; r < Rooms.Count; r++) {
+            Console.WriteLine($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
+        }
     }
 
 }

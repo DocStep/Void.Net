@@ -11,6 +11,13 @@ internal class Packet_Message_Server {
         this.message = message;
         timestamp = NetConfig.currectTimeLong;
     }
+    public Packet_Message_Server (Packet_Message_Client packet_Message_Client, string name) {
+        guid = NetConfig.guid;
+        chatGuid = packet_Message_Client.chatGuid;
+        this.name = name;
+        message = packet_Message_Client.message;
+        timestamp = NetConfig.currectTimeLong;
+    }
 
 
     public Guid guid;
