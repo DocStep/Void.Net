@@ -541,20 +541,20 @@ internal class NetServer : NetMember {
 
 
     private async Task ClientDisconnect (TcpClient tcpClient) {
-        //if (!tcpClient.Connected) return;
+        LogWarning($"ClientDisconnect tcpClient");
+        if (tcpClient.Connected) 
+            await SendMessage(tcpClient, PacketTypes.LogOut, []);
 
-        //LogWarning($"ClientDisconnect tcpClient\n{Environment.StackTrace}");
-        await SendMessage(tcpClient, PacketTypes.LogOut, []);
+        ClientInfo clientInfo = ClientsLoggedIn[tcpClient];
+        await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Disconnect, clientInfo.guid.ToString().ToPayload());
 
-        await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Disconnect, ClientsLoggedIn[tcpClient].guid.ToByteArray());
-
+        string payloadString = NetConfig.message_clientDisconnect(clientInfo.login);
         List<Guid> rooms = new List<Guid>();
         for (int r = 0; r < Rooms.Count; r++) {
-            if (Rooms[r].MemberGuids.Contains(ClientsLoggedIn[tcpClient].guid)) {
-                string payloadString = NetConfig.message_clientDisconnect(ClientsLoggedIn[tcpClient].login);
+            if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) {
                 Packet_Message_Server packet_Message_Server = new Packet_Message_Server(Rooms[r].chatGuid, nameConsole, payloadString);
                 string json = Json.ToJson(packet_Message_Server);
-                await SendMessage_All(PacketTypes.Chat_Server, json);
+                await SendMessage_All(PacketTypes.Server_Message, json);
             }
         }
 

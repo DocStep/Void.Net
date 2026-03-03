@@ -6,13 +6,13 @@ namespace VoidNet;
 
 
 internal class ChatMessage_Runtime {
-    internal ChatMessage_Runtime (/*ChatMessage_SourceType sourceType, */string message) {
-        //this.sourceType = sourceType;
+    internal ChatMessage_Runtime (string message, Guid? chatGuid) {
+        this.chatGuid = chatGuid;
         this.message = message;
         timestamp = NetConfig.currectTimeLong;
     }
 
-    //internal ChatMessage_SourceType sourceType;
+    internal Guid? chatGuid;
     internal string message;
     internal long timestamp;
 

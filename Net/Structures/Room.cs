@@ -33,6 +33,6 @@ internal class Room {
     public List<Guid> MemberGuids = new List<Guid>();
 
     public List<Packet_Message_Server> Messages = new List<Packet_Message_Server>();
-
+    [Newtonsoft.Json.JsonIgnore] internal List<ChatMessage_Runtime> ChatMessages_Runtime = new List<ChatMessage_Runtime>();
 
 }

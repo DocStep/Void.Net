@@ -35,7 +35,7 @@ internal class NetClient : NetMember {
     internal Action<Packet_Message_Server> de_Chat_Server;
     internal Action<Room> de_Sync_Rooms;
 
-    internal Action<string> de_Chat_ServerMessage;
+    internal Action<ChatMessage_Runtime> de_Chat_ServerMessage;
     internal Action<string> de_Server_Message_Status;
 
     internal Action<string> de_File_Server;
@@ -53,8 +53,11 @@ internal class NetClient : NetMember {
     internal Action<int> de_Server_Room_Remove;
 
     //internal Action de_ScrollDown;
+
     internal Action de_Connection_Lost;
     internal Action de_Close;
+
+    internal Action de_Rehost;
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
@@ -74,7 +77,16 @@ internal class NetClient : NetMember {
         Room_Save(room);
     }
 
-    internal List<ChatMessage_Runtime> ChatMessages_Runtime = new List<ChatMessage_Runtime>();
+    internal void Reset () {
+        UserNames.Clear();
+
+        Rooms.Clear();
+        RoomGuids.Clear();
+        RoomNames.Clear();
+
+        de_Rehost?.Invoke();
+    }
+
 
 
 
@@ -175,7 +187,7 @@ internal class NetClient : NetMember {
 
 
     protected override void MessageRead0 (string debugPrefix, bool debug = true) {
-        if (debug) LogWarning($"{debugPrefix} {Config.config_nameV} disconnected");
+        if (debug) LogWarning(NetConfig.message_clientDisconnect(Config.config_nameV));
     }
 
 
@@ -197,13 +209,15 @@ internal class NetClient : NetMember {
         this.tcpClient.Dispose();
         this.tcpClient = new TcpClient();
 
-        de_Chat_ServerMessage?.Invoke($"{Server.NetServer.nameConsole} lost");
+        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime($"{Server.NetServer.nameConsole} lost", null);
+        de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
 
         Logger.Log($"Queue: {queue}");
         if (NetConfig.doRehost) {
             LogWarning($"{Server.NetServer.nameConsole} Rehost queue: {queue}");
             if (0 <= queue) {
                 LogWarning($"Try {Server.NetServer.nameConsole} Rehost {name}");
+                Reset();
                 await Server.NetServer.Start();
                 _ = HandleClient(this.tcpClient, debug: true);
                 await Connect();
@@ -262,7 +276,10 @@ internal class NetClient : NetMember {
                     Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
                     queue = packet_Login_ServerFinished.queue;
                     de_Login_Accepted?.Invoke();
-                    de_Chat_ServerMessage?.Invoke(packet_Login_ServerFinished.message);
+                    for (int r = 0; r < Rooms.Count; r++) {
+                        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(packet_Login_ServerFinished.message, Rooms[r].chatGuid);
+                        de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
+                    }
                 }
                 return;
 
@@ -273,6 +290,7 @@ internal class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Sync_Server_User_Connect_All: {
+
                     Dictionary<Guid, string> clientsLoggedIn =  Json.ToObj<Dictionary<Guid, string>>(payload.ToPayloadString());
                     foreach (var kv in clientsLoggedIn) {
                         UserNames.Add(kv.Key, kv.Value);
@@ -284,7 +302,7 @@ internal class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Sync_Server_User_Disconnect: {
-                    Guid guid = Guid.Parse(payload.ToString());
+                    Guid guid = Guid.Parse(payload.ToPayloadString());
                     int idx = libn.DictIdx(UserNames, guid);
                     //string name = UsersLoggedIn[guid];
                     //if (idx < 0) return;
@@ -301,7 +319,12 @@ internal class NetClient : NetMember {
             case PacketTypes.Server_Message: {
                     string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
-                    de_Chat_ServerMessage?.Invoke(packet_ServerMessage.message);
+                    for (int r = 0; r < Rooms.Count; r++) {
+                        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(packet_ServerMessage.message, Rooms[r].chatGuid);
+                        Rooms[r].ChatMessages_Runtime.Add(chatMessage_Runtime);
+
+                        de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
+                    }
                 }
                 return;
             case PacketTypes.Server_Message_Status: {
@@ -323,7 +346,6 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     Packet_Message_Server packet_Message_Server = Json.ToObj<Packet_Message_Server>(payloadString);
 
-                    Console.WriteLine($"Packet_Message_Server: room:{packet_Message_Server.chatGuid} {packet_Message_Server.message}");
                     Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Server.chatGuid);
                     if (room == null) return;
 

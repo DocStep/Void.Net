@@ -24,7 +24,10 @@ internal partial class FormChat : NetForm {
 
         Program.Client.de_File_Server += Server_Status_Received;
         Program.Client.de_File_Server_Finished += File_Download_Finished;
+
+        Program.Client.de_Rehost += Reset;
     }
+
     /*new internal void Show () {
         base.Show();
 
@@ -34,14 +37,14 @@ internal partial class FormChat : NetForm {
     new internal void Hide () {
         base.Hide();
 
-        Console.WriteLine($"MessagesList.Items.Clear Hide");
-        MessagesList.Items.Clear();
+        Reset();
         StatusText.Text = string.Empty;
-        //Reset();
     }
-    /*internal void Reset () {
+    void Reset () {
+        RoomsList.Items.Clear();
+        MessagesList.Items.Clear();
+    }
 
-    }*/
     private bool _isShuttingDown;
     private void FormChat_FormClosing (object sender, FormClosingEventArgs e) {
         if (_isShuttingDown) return;
@@ -158,13 +161,13 @@ internal partial class FormChat : NetForm {
         lastDate = new DateTime();
         int messagesI = 0;
         int messagesRuntimeI = 0;
-        while (messagesI < room.Messages.Count || messagesRuntimeI < Program.Client.ChatMessages_Runtime.Count) {
-            if (messagesI < room.Messages.Count && messagesRuntimeI < Program.Client.ChatMessages_Runtime.Count) {
-                if (room.Messages[messagesI].timestamp < Program.Client.ChatMessages_Runtime[messagesRuntimeI].timestamp) {
+        while (messagesI < room.Messages.Count || messagesRuntimeI < room.ChatMessages_Runtime.Count) {
+            if (messagesI < room.Messages.Count && messagesRuntimeI < room.ChatMessages_Runtime.Count) {
+                if (room.Messages[messagesI].timestamp < room.ChatMessages_Runtime[messagesRuntimeI].timestamp) {
                     AddMessage(room.Messages[messagesI]);
                     messagesI++;
                 } else {
-                    AddMessage(Program.Client.ChatMessages_Runtime[messagesRuntimeI]);
+                    AddMessage(room.ChatMessages_Runtime[messagesRuntimeI]);
                     messagesRuntimeI++;
                 }
             } else {
@@ -172,7 +175,7 @@ internal partial class FormChat : NetForm {
                     AddMessage(room.Messages[messagesI]);
                     messagesI++;
                 } else {
-                    AddMessage(Program.Client.ChatMessages_Runtime[messagesRuntimeI]);
+                    AddMessage(room.ChatMessages_Runtime[messagesRuntimeI]);
                     messagesRuntimeI++;
                 }
             }
@@ -180,14 +183,12 @@ internal partial class FormChat : NetForm {
     }
 
 
-    internal void Chat_ServerMessage_Received (string message) {
+    internal void Chat_ServerMessage_Received (ChatMessage_Runtime chatMessage_Runtime) {
         if (InvokeRequired) {
-            Invoke(() => Chat_ServerMessage_Received(message));
+            Invoke(() => Chat_ServerMessage_Received(chatMessage_Runtime));
             return;
         }
 
-        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(message);
-        Program.Client.ChatMessages_Runtime.Add(chatMessage_Runtime);
         AddMessage(chatMessage_Runtime);
     }
 
@@ -257,16 +258,20 @@ internal partial class FormChat : NetForm {
         else Program.FormUsers.Hide();
     }
 
-    internal void AddMessage (Packet_Message_Server messageCR) {
-        DateTime date = NetConfig.long_time(messageCR.timestamp);
+    internal void AddMessage (Packet_Message_Server packet_Message_Server) {
+        if (packet_Message_Server.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
+
+        DateTime date = NetConfig.long_time(packet_Message_Server.timestamp);
         if (lastDate.Day < date.Day) {
             lastDate = date;
             AddMessage(date.ToString("yy/M/d"));
         }
-        AddMessage(NetConfig.ToLineFormat(messageCR));
+        AddMessage(NetConfig.ToLineFormat(packet_Message_Server));
     }
-    internal void AddMessage (ChatMessage_Runtime chatMessage_RT) {
-        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_RT.message));
+    internal void AddMessage (ChatMessage_Runtime chatMessage_Runtime) {
+        if (chatMessage_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
+
+        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_Runtime.message));
     }
     internal void AddMessage (string message) {
         MessagesList.Items.Add(message);

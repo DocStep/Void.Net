@@ -105,7 +105,7 @@ internal class NetMember {
         
     }
     protected virtual void MessageRead0 (string debugPrefix, bool debug = true) {
-        if (debug) LogWarning($"{debugPrefix} disconnected");
+        if (debug) LogWarning(NetConfig.message_clientDisconnect(debugPrefix));
     }
 
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug = false) {

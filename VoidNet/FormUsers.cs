@@ -20,6 +20,11 @@ internal partial class FormUsers : NetForm {
         startItem.Click += RoomStart;
         contextMenu.Items.Add(startItem);
         //UsersList.ContextMenuStrip = contextMenu;
+
+        Program.Client.de_Rehost += Reset;
+    }
+    void Reset () {
+        UsersList.Items.Clear();
     }
     /*new internal void Show () {
         base.Show();
