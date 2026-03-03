@@ -18,10 +18,14 @@ internal class NetClient : NetMember {
         colorLogWarning = ConsoleColor.DarkYellow;
         colorLogError = ConsoleColor.Magenta;
 
+        Config = Config.Init();
+
         Start(true);
     }
 
     internal const string nameConsole = "Client";
+
+    internal Config Config;
 
     internal TcpClient tcpClient;
 
@@ -165,11 +169,14 @@ internal class NetClient : NetMember {
     }
 
     internal void Disconnect () {
+        tcpClient.Close();
         tcpClient.Dispose();
     }
 
 
-
+    protected override void MessageRead0 (string debugPrefix, bool debug = true) {
+        if (debug) LogWarning($"{debugPrefix} {Config.config_nameV} disconnected");
+    }
 
 
 
@@ -192,8 +199,7 @@ internal class NetClient : NetMember {
 
         de_Chat_ServerMessage?.Invoke($"{Server.NetServer.nameConsole} lost");
 
-
-        Logger.Log(queue.ToString());
+        Logger.Log($"Queue: {queue}");
         if (NetConfig.doRehost) {
             LogWarning($"{Server.NetServer.nameConsole} Rehost queue: {queue}");
             if (0 <= queue) {

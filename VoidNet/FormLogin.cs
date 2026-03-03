@@ -18,8 +18,8 @@ internal partial class FormLogin : NetForm {
         Program.Client.de_Close += DisconnectClose;
     }
     private void ApplyConfig () {
-        LoginTextField.Text = Config.config_nameV;
-        PasswordTextField.Text = Config.config_passwordV;
+        LoginTextField.Text = Program.Client.Config.config_nameV;
+        PasswordTextField.Text = Program.Client.Config.config_passwordV;
 
         StatusText.Text = string.Empty;
     }
@@ -62,21 +62,23 @@ internal partial class FormLogin : NetForm {
             }
             //if (password == newPassword) return;
 
-            Config.config_nameV = name;
-            Config.config_passwordV = password;
-            Config.config_newPasswordV = newPassword;
+            Program.Client.Config.config_nameV = name;
+            Program.Client.Config.config_passwordV = password;
+            Program.Client.Config.config_newPasswordV = newPassword;
 
             FormLock(false);
 
             Program.Client.ChangePassword();
         } else {
-            Config.config_nameV = name;
-            Config.config_passwordV = password;
+            Program.Client.Config.config_nameV = name;
+            Program.Client.Config.config_passwordV = password;
 
             FormLock(false);
 
             Program.Client.LoginRequest();
         }
+
+        Console.WriteLine($"LogIn {Program.Client.Config.config_nameV} {name}");
     }
 
 
@@ -97,7 +99,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        Config.Save();
+        Config.Save(Program.Client.Config);
 
         Hide();
         Program.FormChat.Show();
@@ -122,9 +124,8 @@ internal partial class FormLogin : NetForm {
 
         PasswordTextField.Text = NewPasswordTextField.Text;
         NewPasswordTextField.Text = string.Empty;
-        Config.config_passwordV = Config.config_newPasswordV;
-        Config.config_newPasswordV = string.Empty;
-        Config.Save();
+        Program.Client.Config.ChangePassword();
+        Config.Save(Program.Client.Config);
 
         StatusText.Text = "Password changed";
     }

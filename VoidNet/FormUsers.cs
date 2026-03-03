@@ -9,7 +9,7 @@ internal partial class FormUsers : NetForm {
         ApplyTheme();
         //AcceptButton = SendButton;
 
-        Text = Text + $" ({Config.config_nameV})";
+        Text = Text + $" ({Program.Client.Config.config_nameV})";
 
         Program.Client.de_Server_Client_Connect += UserConnect;
         Program.Client.de_Server_Client_Connect_All += UserConnect_All;
@@ -19,7 +19,7 @@ internal partial class FormUsers : NetForm {
         startItem = new ToolStripMenuItem("Start");
         startItem.Click += RoomStart;
         contextMenu.Items.Add(startItem);
-        UsersList.ContextMenuStrip = contextMenu;
+        //UsersList.ContextMenuStrip = contextMenu;
     }
     /*new internal void Show () {
         base.Show();
@@ -64,8 +64,12 @@ internal partial class FormUsers : NetForm {
     private ToolStripMenuItem startItem;
     private void UsersList_MouseDown (object sender, MouseEventArgs e) {
         if (e.Button == MouseButtons.Right) {
+            int idx = UsersList.IndexFromPoint(e.Location);
+            if (idx != ListBox.NoMatches) UsersList.SelectedIndex = idx;
+            else UsersList.SelectedIndex = -1;
+
             if (UsersList.SelectedIndex < 0) return;
-            UsersList.ContextMenuStrip.Show();
+            contextMenu.Show(UsersList, e.Location);
         }
     }
 

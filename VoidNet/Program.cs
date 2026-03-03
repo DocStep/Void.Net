@@ -27,7 +27,7 @@ internal static class Program {
                 if (enableConsole) NetConfig.debugClient = args.Contains("+client");
             }
 
-            CreateNet();
+            Client = new NetClient();
 
             ApplicationConfiguration.Initialize();
 
@@ -50,25 +50,16 @@ internal static class Program {
         } finally {
             
         }
+
+        Console.WriteLine($"Program End");
+
     }
 
 
     internal static NetClient Client;
 
-    //internal static FormSwitcher FormSwitcher;
     internal static FormLogin FormLogin;
     internal static FormUsers FormUsers;
     internal static FormChat FormChat;
-
-
-    internal static void CreateNet () {
-        Client = new NetClient();
-
-        Config.Load();
-        if (Config.config != null) {
-            Config.config.TryGetValue(Config.config_nameK, out Config.config_nameV);
-            Config.config.TryGetValue(Config.config_passwordK, out Config.config_passwordV);
-        }
-    }
 
 }

@@ -40,7 +40,7 @@ internal class CrashHandlers {
 
             string path = Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
             lock (_lock) {
-                File.AppendAllText(path, log, Encoding.UTF8);
+                File.WriteAllText(path, log, Encoding.UTF8);
             }
         } catch {
             /// Don't throw

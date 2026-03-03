@@ -24,7 +24,7 @@ internal class NetMember {
 
 
 
-    protected virtual async Task HandleClient (TcpClient tcpClient, bool debug) {
+    protected async Task HandleClient (TcpClient tcpClient, bool debug) {
         LogInfo("Handle Receiving Start");
         try {
             while (true) {
@@ -37,8 +37,7 @@ internal class NetMember {
 
                 if (payload == null) {
                     tcpClient.Close();
-                    //break;
-                    continue;
+                    break;
                 }
 
                 PacketTypes type = (PacketTypes)typeI;
@@ -53,21 +52,23 @@ internal class NetMember {
         } finally {
             tcpClient.Close();
             //LogWarning("Receiving Ended");
-            LogError("Handle Receiving ended");
+            LogInfo("Handle Receiving ended");
             await HandleConnectionLost(tcpClient);
         }
+        //LogError("Handle Receiving ended all");
     }
 
     protected virtual async Task HandleConnectionLost (TcpClient tcpClient) {
         //LogError("Handle Receiving ended");
     }
 
-    internal async static Task<(int typeI, byte[] payload)> StreamListenerParser (
+    internal async Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
         byte[] header = new byte[NetConfig.headerSize]; /// 1 byte type + 4 bytes length
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
+        /// <> <!>
         if (read == 0) {
-            if (debug) Console.WriteLine($"{debugPrefix} {Config.config_nameV} disconnected");
+            MessageRead0(debugPrefix, debug);
             return (-1, null); /// Disconnected
         }
 
@@ -103,7 +104,9 @@ internal class NetMember {
     protected virtual async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         
     }
-
+    protected virtual void MessageRead0 (string debugPrefix, bool debug = true) {
+        if (debug) LogWarning($"{debugPrefix} disconnected");
+    }
 
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug = false) {
         NetworkStream stream = tcpClient.GetStream();

@@ -8,6 +8,8 @@ Console.WriteLine($"{}");
 - [ ] disconnect doesnt called
 - [ ] after reconnect n time to existing server send messages n time to user who reconnected n time (after disconnect server holds client)
 
+- [ ] double send
+
 
 
 

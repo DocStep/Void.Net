@@ -8,7 +8,7 @@ internal partial class FormChat : NetForm {
         InitializeComponent();
         ApplyTheme();
 
-        Text = Text + $" ({Config.config_nameV})";
+        Text = Text + $" ({Program.Client.Config.config_nameV})";
         StatusText.Text = string.Empty;
 
         Program.Client.de_Chat_Server += Chat_Message_Server_Received;
@@ -53,7 +53,7 @@ internal partial class FormChat : NetForm {
         Program.Client.Disconnect();
     }
 
-    private DateTime lastDate = new DateTime();
+    private DateTime lastDate;
 
     private void TextField_KeyDown (object sender, KeyEventArgs e) {
         if (e.KeyCode == Keys.Enter) {
@@ -151,6 +151,11 @@ internal partial class FormChat : NetForm {
             MessagesList.Items.Clear();
         }*/
 
+        RoomMessagesResolve(room);
+    }
+
+    internal void RoomMessagesResolve (Room room) {
+        lastDate = new DateTime();
         int messagesI = 0;
         int messagesRuntimeI = 0;
         while (messagesI < room.Messages.Count || messagesRuntimeI < Program.Client.ChatMessages_Runtime.Count) {
@@ -173,6 +178,7 @@ internal partial class FormChat : NetForm {
             }
         }
     }
+
 
     internal void Chat_ServerMessage_Received (string message) {
         if (InvokeRequired) {
@@ -228,14 +234,10 @@ internal partial class FormChat : NetForm {
     }
 
     internal void RoomSelect (int idx) {
-        Console.WriteLine($"MessagesList.Items.Clear RoomSelect");
         roomSelectedI = idx;
         MessagesList.Items.Clear();
-        List<Packet_Message_Server> Messages = Program.Client.Rooms[idx].Messages;
-        //Console.WriteLine($"Messages: {Messages.Count}");
-        for (int m = 0; m < Messages.Count; m++) {
-            AddMessage(Messages[m]);
-        }
+
+        RoomMessagesResolve(Program.Client.Rooms[idx]);
     }
 
 

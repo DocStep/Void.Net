@@ -91,10 +91,10 @@ internal class NetServer : NetMember {
     }
 
 
-    protected override async Task HandleClient (TcpClient tcpClient, bool debug) {
+    /*protected override async Task HandleClient (TcpClient tcpClient, bool debug) {
         await base.HandleClient(tcpClient, debug);
         await ClientDisconnect(tcpClient);
-    }
+    }*/
 
 
     protected override async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
@@ -337,12 +337,12 @@ internal class NetServer : NetMember {
                     Packet_Message_Server packet_Message_Server = new Packet_Message_Server(packet_Message_Client, clientInfo.login);
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
-                    Console.WriteLine($"ROOM MEMBERS {room.MemberGuids.Count}");
+                    //Console.WriteLine($"ROOM MEMBERS {room.MemberGuids.Count}");
                     var list = clientsToSend(room.MemberGuids);
-                    Console.WriteLine($"SEND LIST {list.Count}");
+                    /*Console.WriteLine($"SEND LIST {list.Count}");
                     for (int i = 0; i < list.Count; i++) {
                         Console.WriteLine($"SEND TO {ClientsLoggedIn[list[i]].login}");
-                    }
+                    }*/
                     await SendMessage_List(clientsToSend(room.MemberGuids), PacketTypes.Chat_Server, 
                         packet_Message_Server.ToJson().ToPayload());
                 }
@@ -541,9 +541,10 @@ internal class NetServer : NetMember {
 
 
     private async Task ClientDisconnect (TcpClient tcpClient) {
-        LogWarning($"ClientDisconnect tcpClient\n{Environment.StackTrace}");
-        //if (tcpClient.Connected) 
-            await SendMessage(tcpClient, PacketTypes.LogOut, []);
+        //if (!tcpClient.Connected) return;
+
+        //LogWarning($"ClientDisconnect tcpClient\n{Environment.StackTrace}");
+        await SendMessage(tcpClient, PacketTypes.LogOut, []);
 
         await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Disconnect, ClientsLoggedIn[tcpClient].guid.ToByteArray());
 
