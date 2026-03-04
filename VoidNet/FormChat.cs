@@ -149,25 +149,22 @@ internal partial class FormChat : NetForm {
             return;
         }
 
-        /*if (MessagesList.IsHandleCreated) {
-            Console.WriteLine($"MessagesList.Items.Clear Sync_Server_Room_Received");
-            MessagesList.Items.Clear();
-        }*/
-
         RoomMessagesResolve(room);
     }
 
     internal void RoomMessagesResolve (Room room) {
+        MessagesList.Items.Clear();
+        
         lastDate = new DateTime();
         int messagesI = 0;
         int messagesRuntimeI = 0;
-        while (messagesI < room.Messages.Count || messagesRuntimeI < room.ChatMessages_Runtime.Count) {
-            if (messagesI < room.Messages.Count && messagesRuntimeI < room.ChatMessages_Runtime.Count) {
-                if (room.Messages[messagesI].timestamp < room.ChatMessages_Runtime[messagesRuntimeI].timestamp) {
+        while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
+            if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages_Runtime.Count) {
+                if (room.Messages[messagesI].timestamp < room.Messages_Runtime[messagesRuntimeI].timestamp) {
                     AddMessage(room.Messages[messagesI]);
                     messagesI++;
                 } else {
-                    AddMessage(room.ChatMessages_Runtime[messagesRuntimeI]);
+                    AddMessage(room.Messages_Runtime[messagesRuntimeI]);
                     messagesRuntimeI++;
                 }
             } else {
@@ -175,7 +172,7 @@ internal partial class FormChat : NetForm {
                     AddMessage(room.Messages[messagesI]);
                     messagesI++;
                 } else {
-                    AddMessage(room.ChatMessages_Runtime[messagesRuntimeI]);
+                    AddMessage(room.Messages_Runtime[messagesRuntimeI]);
                     messagesRuntimeI++;
                 }
             }
@@ -236,8 +233,6 @@ internal partial class FormChat : NetForm {
 
     internal void RoomSelect (int idx) {
         roomSelectedI = idx;
-        MessagesList.Items.Clear();
-
         RoomMessagesResolve(Program.Client.Rooms[idx]);
     }
 
@@ -249,7 +244,7 @@ internal partial class FormChat : NetForm {
         }
 
         StatusText.Text = string.Empty;
-        AddMessage("Downloaded " + message);
+        AddMessage("Downloaded " + message, NetConfig.currectTimeLong);
     }
 
 
@@ -261,17 +256,24 @@ internal partial class FormChat : NetForm {
     internal void AddMessage (Packet_Message_Server packet_Message_Server) {
         if (packet_Message_Server.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        DateTime date = NetConfig.long_time(packet_Message_Server.timestamp);
-        if (lastDate.Day < date.Day) {
-            lastDate = date;
-            AddMessage(date.ToString("yy/M/d"));
-        }
-        AddMessage(NetConfig.ToLineFormat(packet_Message_Server));
+        AddMessage(NetConfig.ToLineFormat(packet_Message_Server), packet_Message_Server.timestamp);
     }
     internal void AddMessage (ChatMessage_Runtime chatMessage_Runtime) {
         if (chatMessage_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_Runtime.message));
+        AddMessage(NetConfig.ToLineFormat(Server.NetServer.nameConsole, chatMessage_Runtime.message), chatMessage_Runtime.timestamp);
+    }
+    internal void AddMessageDate (long timestamp) {
+        DateTime date = NetConfig.long_time(timestamp);
+        if (lastDate.Day < date.Day) {
+            lastDate = date;
+            AddMessage(date.ToString("yy/M/d"));
+        }
+    }
+
+    internal void AddMessage (string message, long timestamp) {
+        AddMessageDate(timestamp);
+        AddMessage(message);
     }
     internal void AddMessage (string message) {
         MessagesList.Items.Add(message);
