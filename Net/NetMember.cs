@@ -51,20 +51,16 @@ internal class NetMember {
             LogError($"Unexpected error:\n{ex}");
         } finally {
             tcpClient.Close();
-            //LogWarning("Receiving Ended");
             LogInfo("Handle Receiving ended");
             await HandleConnectionLost(tcpClient);
         }
-        //LogError("Handle Receiving ended all");
     }
 
-    protected virtual async Task HandleConnectionLost (TcpClient tcpClient) {
-        //LogError("Handle Receiving ended");
-    }
+    protected virtual async Task HandleConnectionLost (TcpClient tcpClient) { }
 
     internal async Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
-        byte[] header = new byte[NetConfig.headerSize]; /// 1 byte type + 4 bytes length
+        byte[] header = new byte[NetConfig.headerSize];
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
         /// <> <!>
         if (read == 0) {
@@ -78,26 +74,17 @@ internal class NetMember {
             length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
 
         byte[] payload = new byte[length];
+        await ReadExactAsync(stream, payload, length);
+
+        string message = NetConfig.ToPayloadString(payload);
+        return (typeI, payload);
+    }
+    private async Task ReadExactAsync (NetworkStream stream, byte[] payload, int length) {
         int totalRead = 0;
         while (totalRead < length) {
             int bytesRead = await stream.ReadAsync(payload, totalRead, length - totalRead);
             if (bytesRead == 0) break;
             totalRead += bytesRead;
-        }
-
-        string message = NetConfig.ToPayloadString(payload);
-        return (typeI, payload);
-    }
-    internal static async Task ReadExactAsync (NetworkStream stream, byte[] buffer, int length) {
-        int offset = 0;
-
-        while (offset < length) {
-            int read = await stream.ReadAsync(buffer, offset, length - offset);
-
-            if (read == 0) 
-                throw new IOException("Remote closed connection gracefully.");
-
-            offset += read;
         }
     }
 
@@ -114,7 +101,6 @@ internal class NetMember {
 
         Log($"Send: {type}");
         byte[] packet = Packet.Build(type, payload);
-        //await stream.WriteAsync(packet, 0, packet.Length);
         try {
             await stream.WriteAsync(packet, 0, packet.Length);
         } catch (IOException) {
@@ -211,12 +197,10 @@ internal class NetMember {
     }
 
 
+    protected static readonly object block = new object();
 
-    /*internal virtual string ToLineFormat (string name, string text, char left = '[', char right = ']') {
-        return string.Concat(left, name, right, " ", text);
-    }*/
     internal string ToLineFormat (string name, string text) {
-        if (name == Server.NetServer.nameConsole) return ToLineFormat_Server(name, text);
+        if (name == Server.NetServer.Name) return ToLineFormat_Server(name, text);
         else return ToLineFormat_Client(name, text);
     }
     internal string ToLineFormat_Server (string name, string text) {
@@ -232,7 +216,7 @@ internal class NetMember {
 
     internal string nameResolve(string name) => name = name != null ? name : this.name;
     internal virtual void Log (string text, string name = null) {
-        if (nameResolve(name) == NetClient.nameConsole && !NetConfig.debugClient) return;
+        if (nameResolve(name) == NetClient.Name && !NetConfig.debugClient) return;
 
         Console.ForegroundColor = colorLog;
         LogSimple(text, name);

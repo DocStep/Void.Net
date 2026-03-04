@@ -17,7 +17,7 @@ public static class NetConfig {
     internal static bool doRehost = true;
     internal static readonly int queueMax = 1;
 
-    //internal static readonly int headerTagSize = 1;
+    /// <summary> 1 byte type + 4 bytes length </summary>
     internal static readonly int headerSize = 5;
 
     internal static readonly string namesConsole_Chat = "Chat";
@@ -61,7 +61,7 @@ public static class NetConfig {
 
 
     internal static string ToLineFormat (string name, string text) {
-        if (name == Server.NetServer.nameConsole) return ToLineFormatSystem(name, text);
+        if (name == Server.NetServer.Name) return ToLineFormatSystem(name, text);
         else return ToLineFormatClient(name, text);
     }
     internal static string ToLineFormatSystem (string name, string text) {
@@ -74,22 +74,61 @@ public static class NetConfig {
 
     internal static string ToLineFormat (Packet_Message_Server messageCR) {
         DateTime dateTime = long_time(messageCR.timestamp);
-        string dateTimeFormatted = timeFormat(dateTime);
+        string dateTimeFormatted = dateTime.ToString(timeFormat);
         return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(messageCR.name, messageCR.message));
     }
 
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     internal static DateTime currectTime => DateTimeOffset.FromUnixTimeMilliseconds(currectTimeLong).UtcDateTime;
     internal static DateTime long_time (long timestamp) => DateTimeOffset.FromUnixTimeMilliseconds(timestamp).UtcDateTime;
+
+
+    internal static readonly string dateFormat = "yy/MM/dd";
+    internal static readonly string timeFormat = "HH:mm";
+
+
+
+    internal static string message_serverStart () => 
+        $"Start {Server.NetServer.Name}({guid}) at {IPAddress.Any}:{NetConfig.port}";
+    internal static string message_broadcasterStart () =>
+        $"Start {Server.NetServer.nameBroadcasterConsole}({guid}) at {IPAddress.Any}:{NetConfig.portBroadcaster}";
+
+    internal static string message_connectionAttempt (int attempt) => $"Waiting for {Server.NetServer.Name}...{attempt}";
+    internal static readonly string message_noBroadcaster = $"No {Server.NetServer.nameBroadcasterConsole}...";
     
 
-    internal static string timeFormat (DateTime dateTime) {
-        return dateTime.ToString("HH:mm");
-    }
+
+    internal static readonly string message_alreadyConnected = $"Already connected";
+    internal static readonly string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
+    internal static string message_connectingTo (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
+    internal static string message_connectionFailed (Exception ex) => $"TCP connection failed: \n{ex}";
+
+    internal static string message_resgistered (string login) => $"Registered: {login}";
+    internal static string message_notRegistered (string login) => $"Not registered: {login}";
+    internal static readonly string message_wrongPassword = "Wrong password";
+    internal static readonly string message_invalidPassword = "Invalid password";
+    internal static readonly string message_refused = "Refused";
+    internal static readonly string message_passwordChangeRefused = $"Password change refused";
+    internal static string message_passwordChangeRefusedFull (string passwordNew) => $"{message_passwordChangeRefused}: {passwordNew}";
+    internal static string message_passwordChangeAccepted (string login) => $"Password change accepted for: {login}";
+    
+    internal static string message_roomName (string login1, string login2) => $"{login1}, {login2}";
+    internal static string message_noTargetRoom (Guid chatGuid) => $"No target Room for: {chatGuid}";
+
+    internal static string message_undefined (string message) => $"? {message}";
+    internal static string message_unhandledHeader (PacketTypes type, byte[] payload) => $"! Unhandled header: {type}:{payload}";
+    internal static string message_unhandledHeader (PacketTypes type, string payloadString) => $"! Unhandled header: {type}:{payloadString}";
+
+    internal static string message_rehostQueue (int queue) => $"{Server.NetServer.Name} Rehost queue: {queue}";
+    internal static string message_rehostTry (string name) => $"Try {Server.NetServer.Name} rehost at {name}";
+    internal static readonly string message_serverLost = $"{Server.NetServer.Name} lost";
 
 
     internal static string message_clientConnected (string name) => $"{name} connected";
     internal static string message_clientDisconnect (string name) => $"{name} disconnected";
+    internal static string message_fileSent (string login, string name) => $"{login} sent: {name}";
+    internal static string message_downloading (string name) => $"Downloading {name}";
+    internal static string message_downloaded (string name) => $"Downloaded {name}";
 
 
 

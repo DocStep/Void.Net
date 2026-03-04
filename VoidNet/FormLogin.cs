@@ -157,7 +157,7 @@ internal partial class FormLogin : NetForm {
             PasswordTextField.Enabled = false;
             LoginButton.Enabled = false;
             NewPasswordTextField.Enabled = false;
-            StatusText.Text = $"Waiting {Server.NetServer.nameConsole} response...";
+            StatusText.Text = $"Waiting {Server.NetServer.Name} response...";
         } else {
             LoginTextField.Enabled = true;
             PasswordTextField.Enabled = true;
