@@ -5,12 +5,14 @@
 internal class Packet_Login_Request {
     [Newtonsoft.Json.JsonConstructor]
     protected Packet_Login_Request () { }
-    internal Packet_Login_Request (string login, string password) {
+    internal Packet_Login_Request (string login, string password, bool hostable) {
         this.login = login;
         this.password = password;
+        this.hostable = hostable;
     }
 
     internal string login;
     internal string password;
+    internal bool hostable;
 
 }

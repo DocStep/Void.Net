@@ -17,6 +17,7 @@ internal class ClientInfo {
     internal string login;
     internal string hash;
     internal string salt;
+    [Newtonsoft.Json.JsonIgnore] internal bool hostable;
     internal long timestampLastChange;
 
 

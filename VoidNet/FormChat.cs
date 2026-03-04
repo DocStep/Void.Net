@@ -25,7 +25,7 @@ internal partial class FormChat : NetForm {
         Program.Client.de_Rehost += Reset;
 
 
-        ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_createRoom);
+        ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_deleteRoom);
         item_deleteRoom.Click += RoomDelete;
         roomContextMenu.Items.Add(item_deleteRoom);
     }
@@ -235,6 +235,8 @@ internal partial class FormChat : NetForm {
 
     internal void RoomSelect (int idx) {
         roomSelectedI = idx;
+        if (idx < 0) return;
+
         RoomMessagesResolve(Program.Client.Rooms[idx]);
     }
 

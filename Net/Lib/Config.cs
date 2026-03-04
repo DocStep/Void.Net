@@ -9,9 +9,12 @@ internal class Config {
     internal Config () {
         Settings.Add(config_nameK, config_nameV);
         Settings.Add(config_passwordK, config_passwordV);
+        Settings.Add(config_hostK, config_hostV.ToString());
     }
     internal const string configFileFolder = @"/";
     internal const string configFileName = "config.cfg";
+
+    internal const bool doReshost = true;
 
     internal Dictionary<string, string> Settings = new Dictionary<string, string>();
     /// Permanent
@@ -19,9 +22,11 @@ internal class Config {
     internal string config_nameV = string.Empty;
     internal const string config_passwordK = "password";
     internal string config_passwordV = string.Empty;
+    internal const string config_hostK = "host";
+    internal bool config_hostV = true;
+
     /// Temp
     internal string config_newPasswordV = string.Empty;
-
     internal void ChangePassword () {
         config_passwordV = config_newPasswordV;
         config_newPasswordV = string.Empty;
@@ -35,7 +40,10 @@ internal class Config {
 
         config.Settings.TryGetValue(config_nameK, out config.config_nameV);
         config.Settings.TryGetValue(config_passwordK, out config.config_passwordV);
-        Console.WriteLine($"config.config_nameV {config.config_nameV}");
+        config.Settings.TryGetValue(config_hostK, out string host);
+        if (bool.TryParse(host, out bool result)) {
+            config.config_hostV = result;
+        }
 
         return config;
     }
@@ -67,6 +75,7 @@ internal class Config {
     internal static Config Save (Config config) {
         config.Settings[config_nameK] = config.config_nameV;
         config.Settings[config_passwordK] = config.config_passwordV;
+        config.Settings[config_hostK] = config.config_hostV.ToString();
 
         string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         string configS = string.Empty;

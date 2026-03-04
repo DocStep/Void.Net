@@ -6,39 +6,24 @@ namespace VoidNet;
 
 
 public static class NetConfig {
-    //internal const char messageSeparator = '\u001F';
-    internal static readonly char messageSeparator = '|';
 
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
     internal static bool debugClient = false;
 
-    internal static bool doRehost = true;
+    //internal static bool doRehost = true;
     internal static readonly int queueMax = 1;
 
     /// <summary> 1 byte type + 4 bytes length </summary>
     internal static readonly int headerSize = 5;
 
-    internal static readonly string namesConsole_Chat = "Chat";
+    internal static readonly string console_chat = "Chat";
 
 
 
-    public static Guid guid {
-        get {
-            return Guid.NewGuid();
-        }
-    }
-    public static string uuid {
-        get {
-            return guid.ToString("N");
-        }
-    }
-
-    public static long id {
-        get {
-            return BitConverter.ToInt64(Guid.NewGuid().ToByteArray(), 0);
-        }
-    }
+    public static Guid guid => Guid.NewGuid();
+    public static string uuid => guid.ToString("N");
+    public static long id => BitConverter.ToInt64(Guid.NewGuid().ToByteArray(), 0);
 
 
     internal static string ToPayloadString (this byte[] bytes) {
@@ -52,11 +37,6 @@ public static class NetConfig {
     }
 
 
-
-    public static string nameMessage_line (string name, string message) {
-        string line = string.Concat(name, messageSeparator, message);
-        return line;
-    }
 
 
     internal static string ToLineFormat (string name, string text) {

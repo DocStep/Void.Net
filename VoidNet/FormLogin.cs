@@ -10,6 +10,7 @@ internal partial class FormLogin : NetForm {
 
         ApplyConfig();
 
+        StatusText.Text = string.Empty;
 
         Program.Client.de_Login_Accepted += Login_Accepted;
         Program.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
@@ -20,8 +21,7 @@ internal partial class FormLogin : NetForm {
     private void ApplyConfig () {
         LoginTextField.Text = Program.Client.Config.config_nameV;
         PasswordTextField.Text = Program.Client.Config.config_passwordV;
-
-        StatusText.Text = string.Empty;
+        HostCheckBox.Checked = Program.Client.Config.config_hostV;
     }
 
     private void FormLogin_FormClosing (object sender, FormClosingEventArgs e) {

@@ -58,6 +58,7 @@ internal class NetClient : NetMember {
     internal Action de_Close;
 
     internal Action de_Rehost;
+    internal bool doRehost = true;
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 100;
@@ -142,7 +143,8 @@ internal class NetClient : NetMember {
 
     internal async Task TryConnect () {
         if (!await Connect()) {
-            await Server.NetServer.Start();
+            if (Config.config_hostV) 
+                await Server.NetServer.Start();
             await Connect();
         }
     }
@@ -175,7 +177,8 @@ internal class NetClient : NetMember {
 
 
     internal async void LoginRequest () {
-        Packet_Login_Request packet_Login_ClientRequest = new Packet_Login_Request(Config.config_nameV, Config.config_passwordV);
+        Packet_Login_Request packet_Login_ClientRequest = 
+            new Packet_Login_Request(Config.config_nameV, Config.config_passwordV, Config.config_hostV);
         await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
     internal async void ChangePassword () {
@@ -216,7 +219,7 @@ internal class NetClient : NetMember {
         ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
         de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
 
-        if (NetConfig.doRehost) {
+        if (Config.doReshost && Config.config_hostV) {
             LogWarning(NetConfig.message_rehostQueue(queue));
             if (0 <= queue) {
                 LogWarning(NetConfig.message_rehostTry(name));
@@ -356,7 +359,7 @@ internal class NetClient : NetMember {
                     room.Messages.Add(packet_Message_Server);
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
-                    Log(NetConfig.ToLineFormat(packet_Message_Server, UserNames[packet_Message_Server.userGuid]), NetConfig.namesConsole_Chat);
+                    Log(NetConfig.ToLineFormat(packet_Message_Server, UserNames[packet_Message_Server.userGuid]), NetConfig.console_chat);
                 }
                 return;
             case PacketTypes.File_Server: {

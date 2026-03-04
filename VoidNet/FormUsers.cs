@@ -22,18 +22,20 @@ internal partial class FormUsers : NetForm {
         userContextMenu.Items.Add(startRoomItem);
 
     }
-    void Reset () {
+    internal void Reset () {
         UsersList.Items.Clear();
     }
+
     new internal void Show () {
         base.Show();
 
         Text = Text + $" ({Program.Client.Config.config_nameV})";
     }
-    /*
     new internal void Hide () {
         base.Hide();
-    }*/
+
+        UsersList.SelectedIndex = -1;
+    }
 
     private void FormUsers_FormClosing (object sender, FormClosingEventArgs e) {
         if (e.CloseReason == CloseReason.UserClosing) {

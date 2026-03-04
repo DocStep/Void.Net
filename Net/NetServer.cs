@@ -108,6 +108,10 @@ internal sealed class NetServer : NetMember {
                     string payloadString = NetConfig.ToPayloadString(payload);
                     Packet_Login_Request message_Login_Request = Json.ToObj<Packet_Login_Request>(payloadString);
                     ClientInfo clientInfo = GetClientInfo(message_Login_Request.login);
+                    if (clientInfo.hostable != message_Login_Request.hostable) {
+                        clientInfo.hostable = message_Login_Request.hostable;
+                        clientInfo.timestampLastChange = NetConfig.currectTimeLong;
+                    }
 
                     Packet_ServerMessage_Status packet_ServerMessage_Status = null;
                     switch (CanConnectClient(tcpClient, message_Login_Request.login, message_Login_Request.password, clientInfo)) {
@@ -250,8 +254,7 @@ internal sealed class NetServer : NetMember {
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Rooms, syncRooms.ToJson().ToPayload());
 
                     /// Finish
-                    int queue = 0 <= ClientsLoggedIn.Count-2 && ClientsLoggedIn.Count-2 <= NetConfig.queueMax ? 
-                        ClientsLoggedIn.Count-2 : -1;
+                    int queue = Queue();
                     Logger.Log($"Queue:{queue}");
                     Packet_Login_Finished packet_Login_ServerFinished = new Packet_Login_Finished(queue);
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Finished, packet_Login_ServerFinished.ToJson().ToPayload());
@@ -267,9 +270,24 @@ internal sealed class NetServer : NetMember {
                             await SendMessage(tcpClientKV.Key, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
                         }
                     }
+
+                    int Queue () {
+                        int queue = 0 <= ClientsLoggedIn.Count-2 && ClientsLoggedIn.Count-2 <= NetConfig.queueMax ?
+                            ClientsLoggedIn.Count-2 : -1;
+                        int q = -1;
+                        bool first = true;
+                        foreach (var clientsLoggedInKV in ClientsLoggedIn) {
+                            if (first) {
+                                first = false;
+                                continue;
+                            }
+                            if (clientsLoggedInKV.Value.hostable) q++;
+                        }
+                        queue = q <= NetConfig.queueMax ? q : -1;
+                        return queue;
+                    }
                 }
                 return;
-
 
             case PacketTypes.ChangePassword_Client_Reqiest: {
                     string payloadString = payload.ToPayloadString();

@@ -33,6 +33,7 @@ partial class FormLogin {
         PasswordTextField = new TextBox();
         NewPasswordText = new Label();
         NewPasswordTextField = new TextBox();
+        HostCheckBox = new CheckBox();
         SuspendLayout();
         // 
         // LoginTextField
@@ -59,7 +60,7 @@ partial class FormLogin {
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
-        LoginButton.Location = new Point(13, 169);
+        LoginButton.Location = new Point(13, 191);
         LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
         LoginButton.Size = new Size(75, 19);
@@ -69,15 +70,15 @@ partial class FormLogin {
         LoginButton.UseVisualStyleBackColor = false;
         LoginButton.Click += LoginButton_Click;
         // 
-        // LogText
+        // StatusText
         // 
         StatusText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         StatusText.AutoSize = true;
         StatusText.Font = new Font("Consolas", 12F);
         StatusText.ForeColor = Color.FromArgb(227, 208, 255);
-        StatusText.Location = new Point(96, 169);
+        StatusText.Location = new Point(96, 191);
         StatusText.Margin = new Padding(4, 0, 4, 0);
-        StatusText.Name = "LogText";
+        StatusText.Name = "StatusText";
         StatusText.Size = new Size(108, 19);
         StatusText.TabIndex = 6;
         StatusText.Text = "Waiting...1";
@@ -146,13 +147,27 @@ partial class FormLogin {
         NewPasswordTextField.TabIndex = 12;
         NewPasswordTextField.TextChanged += NewPasswordTextField_TextChanged;
         // 
+        // HostCheckBox
+        // 
+        HostCheckBox.AutoSize = true;
+        HostCheckBox.Checked = true;
+        HostCheckBox.CheckState = CheckState.Checked;
+        HostCheckBox.FlatStyle = FlatStyle.Flat;
+        HostCheckBox.Location = new Point(13, 150);
+        HostCheckBox.Name = "HostCheckBox";
+        HostCheckBox.Size = new Size(61, 23);
+        HostCheckBox.TabIndex = 13;
+        HostCheckBox.Text = "Host";
+        HostCheckBox.UseVisualStyleBackColor = true;
+        // 
         // FormLogin
         // 
         AutoScaleDimensions = new SizeF(9F, 19F);
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(344, 201);
+        ClientSize = new Size(344, 223);
+        Controls.Add(HostCheckBox);
         Controls.Add(NewPasswordTextField);
         Controls.Add(NewPasswordText);
         Controls.Add(PasswordTextField);
@@ -185,4 +200,5 @@ partial class FormLogin {
     private TextBox PasswordTextField;
     private Label NewPasswordText;
     private TextBox NewPasswordTextField;
+    private CheckBox HostCheckBox;
 }
