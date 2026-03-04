@@ -108,14 +108,14 @@ internal sealed class NetServer : NetMember {
                     string payloadString = NetConfig.ToPayloadString(payload);
                     Packet_Login_Request message_Login_Request = Json.ToObj<Packet_Login_Request>(payloadString);
                     ClientInfo clientInfo = GetClientInfo(message_Login_Request.login);
-                    if (clientInfo.hostable != message_Login_Request.hostable) {
-                        clientInfo.hostable = message_Login_Request.hostable;
-                        clientInfo.timestampLastChange = NetConfig.currectTimeLong;
-                    }
 
                     Packet_ServerMessage_Status packet_ServerMessage_Status = null;
                     switch (CanConnectClient(tcpClient, message_Login_Request.login, message_Login_Request.password, clientInfo)) {
                         case LoginCodes.Accepted:
+                            if (clientInfo.hostable != message_Login_Request.hostable) {
+                                clientInfo.hostable = message_Login_Request.hostable;
+                                clientInfo.timestampLastChange = NetConfig.currectTimeLong;
+                            }
                             await ConnectClient(tcpClient, clientInfo);
                             return;
 
@@ -272,8 +272,6 @@ internal sealed class NetServer : NetMember {
                     }
 
                     int Queue () {
-                        int queue = 0 <= ClientsLoggedIn.Count-2 && ClientsLoggedIn.Count-2 <= NetConfig.queueMax ?
-                            ClientsLoggedIn.Count-2 : -1;
                         int q = -1;
                         bool first = true;
                         foreach (var clientsLoggedInKV in ClientsLoggedIn) {
@@ -283,8 +281,8 @@ internal sealed class NetServer : NetMember {
                             }
                             if (clientsLoggedInKV.Value.hostable) q++;
                         }
-                        queue = q <= NetConfig.queueMax ? q : -1;
-                        return queue;
+                        q = q < NetConfig.queueMax ? q : -1;
+                        return q;
                     }
                 }
                 return;
