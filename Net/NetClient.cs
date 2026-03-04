@@ -278,7 +278,7 @@ internal class NetClient : NetMember {
                     de_Login_Accepted?.Invoke();
                     for (int r = 0; r < Rooms.Count; r++) {
                         ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(packet_Login_ServerFinished.message, Rooms[r].chatGuid);
-                        Rooms[0].Messages_Runtime.Add(chatMessage_Runtime);
+                        Rooms[r].Messages_Runtime.Add(chatMessage_Runtime);
                         de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
                     }
                 }
