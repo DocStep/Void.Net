@@ -11,7 +11,7 @@ Console.WriteLine($"{}");
 - [ ] double send (to nonhosts)
 - [ ] load (available only) rooms
 - [ ] change users from online to all (registered)
-- [ ] crash
+- [ ] client doubled in ClientsLoggedIn (doubling room.memeberguid)
 
 
 

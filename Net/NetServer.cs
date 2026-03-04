@@ -186,7 +186,7 @@ internal class NetServer : NetMember {
                                     /// Has Member
 
                                 } else {
-                                    Rooms[r].MemberGuids.Add(room_packet.MemberGuids[g]);
+                                    //Rooms[r].MemberGuids.Add(room_packet.MemberGuids[g]);
                                     roomsChanged.Add(Rooms[r]);
                                 }
                             }
@@ -285,9 +285,7 @@ internal class NetServer : NetMember {
                         Log(NetConfig.message_notRegistered(packet_PasswordChange_Request.login));
                         if (CanAddLogin()) {
                             clientInfo = AddLogin(packet_PasswordChange_Request.login, packet_PasswordChange_Request.password);
-                            ClientsLoggedIn.Add(tcpClient, clientInfo);
-                            await SendMessage(tcpClient, PacketTypes.Login_Accept, []);
-                            //await Sync_ClientsAll_Login(clientInfo);
+                            await ConnectClient(tcpClient, clientInfo);
                         } else {
                             await SendMessage(tcpClient, PacketTypes.Login_Refuse, []);
                         }
@@ -337,7 +335,7 @@ internal class NetServer : NetMember {
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
                     var list = clientsToSend(room.MemberGuids);
-                    await SendMessage_List(clientsToSend(room.MemberGuids), PacketTypes.Chat_Server, 
+                    await SendMessage_List(list, PacketTypes.Chat_Server, 
                         packet_Message_Server.ToJson().ToPayload());
                 }
                 return;
@@ -457,7 +455,11 @@ internal class NetServer : NetMember {
     }
     internal async Task ConnectClient (TcpClient tcpClient, ClientInfo clientInfo) {
         ClientsLoggedIn.Add(tcpClient, clientInfo);
-        Rooms[0].MemberGuids.Add(clientInfo.guid);
+        /*Console.WriteLine($"ClientsLoggedIn:");
+        foreach (var itemKV in ClientsLoggedIn) {
+            Console.WriteLine($"{itemKV.Value.login} {itemKV.Value.guid}");
+        }*/
+        RoomGeneral.MemberGuids.Add(clientInfo.guid);
         await SendMessage(tcpClient, PacketTypes.Login_Accept, []);
     }
 
@@ -471,9 +473,17 @@ internal class NetServer : NetMember {
 
     internal List<TcpClient> clientsToSend (List<Guid> guids) {
         List<TcpClient> tcpClients = new List<TcpClient>();
+        //Console.WriteLine($"INFOS:");
+        //foreach (var item in ClientsLoggedIn) {
+        //    Console.WriteLine($"INFO {item.Value.guid}");
+        //}
+
+        //Console.WriteLine($"ROOM MEMBERS:");
         for (int g = 0; g < guids.Count; g++) {
+            //Console.WriteLine($"{guids[g]}");
             TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
-            if (tcpClient == default) continue;
+            if (tcpClient is null) continue;
+            //Console.WriteLine($"{g} ADD {ClientsLoggedIn[tcpClient].login} {guids[g]}");
             tcpClients.Add(tcpClient);
         }
         return tcpClients;
