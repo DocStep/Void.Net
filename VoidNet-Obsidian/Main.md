@@ -8,10 +8,11 @@ Console.WriteLine($"{}");
 - [x] disconnect doesnt called
 - [x] after reconnect n time to existing server send messages n time to user who reconnected n time (after disconnect server holds client)
 
-- [ ] double send (to nonhosts)
+- [x] double send (to nonhosts)
+- [x] client doubled in ClientsLoggedIn (doubling room.memeberguid)
 - [ ] load (available only) rooms
 - [ ] change users from online to all (registered)
-- [ ] client doubled in ClientsLoggedIn (doubling room.memeberguid)
+- [ ] doubled disconnect
 
 
 

@@ -11,17 +11,16 @@ internal partial class FormUsers : NetForm {
 
         Text = Text + $" ({Program.Client.Config.config_nameV})";
 
-        Program.Client.de_Server_Client_Connect += UserConnect;
-        Program.Client.de_Server_Client_Connect_All += UserConnect_All;
-        Program.Client.de_Server_Client_Disconnect += UserDisconnect;
-
-        contextMenu = new ContextMenuStrip();
-        startItem = new ToolStripMenuItem("Start");
-        startItem.Click += RoomStart;
-        contextMenu.Items.Add(startItem);
-        //UsersList.ContextMenuStrip = contextMenu;
+        Program.Client.de_Server_Client_Connect += UserConnected;
+        Program.Client.de_Server_Client_Connect_All += UserConnected_All;
+        Program.Client.de_Server_Client_Disconnect += UserDisconnected;
 
         Program.Client.de_Rehost += Reset;
+
+        ToolStripMenuItem startRoomItem = new ToolStripMenuItem(NetConfig.message_createRoom);
+        startRoomItem.Click += RoomStart;
+        userContextMenu.Items.Add(startRoomItem);
+
     }
     void Reset () {
         UsersList.Items.Clear();
@@ -40,33 +39,32 @@ internal partial class FormUsers : NetForm {
         }
     }
 
-    private void UserConnect (string name) {
+    private void UserConnected (string name) {
         if (InvokeRequired) {
-            Invoke(() => UserConnect(name));
+            Invoke(() => UserConnected(name));
             return;
         }
 
         UsersList.Items.Add(name);
     }
-    private void UserConnect_All (List<string> names) {
+    private void UserConnected_All (List<string> names) {
         if (InvokeRequired) {
-            Invoke(() => UserConnect_All(names));
+            Invoke(() => UserConnected_All(names));
             return;
         }
 
         UsersList.Items.AddRange(names.ToArray());
     }
-    private void UserDisconnect (int idx) {
+    private void UserDisconnected (int idx) {
         if (InvokeRequired) {
-            Invoke(() => UserDisconnect(idx));
+            Invoke(() => UserDisconnected(idx));
             return;
         }
 
         UsersList.Items.RemoveAt(idx);
     }
 
-    private ContextMenuStrip contextMenu;
-    private ToolStripMenuItem startItem;
+    private ContextMenuStrip userContextMenu = new ContextMenuStrip();
     private void UsersList_MouseDown (object sender, MouseEventArgs e) {
         if (e.Button == MouseButtons.Right) {
             int idx = UsersList.IndexFromPoint(e.Location);
@@ -74,7 +72,7 @@ internal partial class FormUsers : NetForm {
             else UsersList.SelectedIndex = -1;
 
             if (UsersList.SelectedIndex < 0) return;
-            contextMenu.Show(UsersList, e.Location);
+            userContextMenu.Show(UsersList, e.Location);
         }
     }
 

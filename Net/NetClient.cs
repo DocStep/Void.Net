@@ -32,7 +32,7 @@ internal class NetClient : NetMember {
     internal Action de_Login_Accepted;
     internal Action de_PasswordChange_Accepted;
 
-    internal Action<Packet_Message_Server> de_Chat_Server;
+    internal Action<Packet_Chat_Server> de_Chat_Server;
     internal Action<Room> de_Sync_Rooms;
 
     internal Action<ChatMessage_Runtime> de_Chat_ServerMessage;
@@ -190,8 +190,8 @@ internal class NetClient : NetMember {
     }
 
 
-    protected override void MessageRead0 (string debugPrefix, bool debug = true) {
-        if (debug) LogWarning(NetConfig.message_clientDisconnect(Config.config_nameV));
+    protected override void ListenerRead0 (string debugPrefix, bool debug = true) {
+        if (debug) LogWarning(NetConfig.message_clientDisconnected(Config.config_nameV));
     }
 
 
@@ -290,13 +290,13 @@ internal class NetClient : NetMember {
                 }
                 return;
 
-            case PacketTypes.Sync_Server_User_Connect: {
+            case PacketTypes.Sync_Server_User_Connected: {
                     KeyValuePair<Guid, string> guid = Json.ToObj<KeyValuePair<Guid, string>>(payload.ToPayloadString());
                     de_Server_Client_Connect?.Invoke(guid.Value);
                     UserNames.Add(guid.Key, guid.Value);
                 }
                 return;
-            case PacketTypes.Sync_Server_User_Connect_All: {
+            case PacketTypes.Sync_Server_User_Connected_All: {
                     Dictionary<Guid, string> clientsLoggedIn =  Json.ToObj<Dictionary<Guid, string>>(payload.ToPayloadString());
                     UsersReset();
                     foreach (var kv in clientsLoggedIn) {
@@ -306,7 +306,7 @@ internal class NetClient : NetMember {
                     de_Server_Client_Connect_All?.Invoke(list);
                 }
                 return;
-            case PacketTypes.Sync_Server_User_Disconnect: {
+            case PacketTypes.Sync_Server_User_Disconnected: {
                     Guid guid = Guid.Parse(payload.ToPayloadString());
                     int idx = libn.DictIdx(UserNames, guid);
 
@@ -321,8 +321,15 @@ internal class NetClient : NetMember {
             case PacketTypes.Server_Message: {
                     string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
+                    /*Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_ServerMessage.chatGuid);
+                    if (room == null) return;
+
+                    ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(packet_ServerMessage.message, room.chatGuid);
+                    room.Messages_Runtime.Add(chatMessage_Runtime);
+                    de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
+*/
                     for (int r = 0; r < Rooms.Count; r++) {
-                        ChatMessage_Runtime chatMessage_Runtime = 
+                        ChatMessage_Runtime chatMessage_Runtime =
                             new ChatMessage_Runtime(packet_ServerMessage.message, Rooms[r].chatGuid);
                         Rooms[r].Messages_Runtime.Add(chatMessage_Runtime);
                         de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
@@ -346,14 +353,14 @@ internal class NetClient : NetMember {
 
             case PacketTypes.Chat_Server: {
                     string payloadString = payload.ToPayloadString();
-                    Packet_Message_Server packet_Message_Server = Json.ToObj<Packet_Message_Server>(payloadString);
+                    Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payloadString);
                     Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Server.chatGuid);
                     if (room == null) return;
 
                     room.Messages.Add(packet_Message_Server);
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
-                    Log(NetConfig.ToLineFormat(packet_Message_Server), NetConfig.namesConsole_Chat);
+                    Log(NetConfig.ToLineFormat(packet_Message_Server, UserNames[packet_Message_Server.userGuid]), NetConfig.namesConsole_Chat);
                 }
                 return;
             case PacketTypes.File_Server: {
@@ -417,7 +424,7 @@ internal class NetClient : NetMember {
         }
         await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), s);
     }
-    private async void Message_Save (Packet_Message_Server packet_Message_Server) {
+    private async void Message_Save (Packet_Chat_Server packet_Message_Server) {
         Dirs.DirectoryExists(Dirs.roomsFolderPath);
         string guidString = packet_Message_Server.chatGuid.ToString();
         string path = Dirs.chatFilePath(guidString);

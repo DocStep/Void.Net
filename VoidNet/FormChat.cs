@@ -26,6 +26,11 @@ internal partial class FormChat : NetForm {
         Program.Client.de_File_Server_Finished += File_Download_Finished;
 
         Program.Client.de_Rehost += Reset;
+
+
+        ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_createRoom);
+        item_deleteRoom.Click += RoomDelete;
+        roomContextMenu.Items.Add(item_deleteRoom);
     }
 
     /*new internal void Show () {
@@ -125,7 +130,7 @@ internal partial class FormChat : NetForm {
         Guid guid = getSelectedChatGuid();
 
         Console.WriteLine($"CHAT to {guid}");
-        Packet_Message_Client packet_Message_Client = new Packet_Message_Client(textTrimed, guid);
+        Packet_Chat_Client packet_Message_Client = new Packet_Chat_Client(textTrimed, guid);
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
         TextField.Text = string.Empty;
     }
@@ -135,7 +140,7 @@ internal partial class FormChat : NetForm {
     }
 
 
-    internal void Chat_Message_Server_Received (Packet_Message_Server packet_Message_Server) {
+    internal void Chat_Message_Server_Received (Packet_Chat_Server packet_Message_Server) {
         if (InvokeRequired) {
             Invoke(() => Chat_Message_Server_Received(packet_Message_Server));
             return;
@@ -154,7 +159,7 @@ internal partial class FormChat : NetForm {
 
     internal void RoomMessagesResolve (Room room) {
         MessagesList.Items.Clear();
-        
+
         lastDate = new DateTime();
         int messagesI = 0;
         int messagesRuntimeI = 0;
@@ -253,10 +258,12 @@ internal partial class FormChat : NetForm {
         else Program.FormUsers.Hide();
     }
 
-    internal void AddMessage (Packet_Message_Server packet_Message_Server) {
+    internal void AddMessage (Packet_Chat_Server packet_Message_Server) {
         if (packet_Message_Server.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.ToLineFormat(packet_Message_Server), packet_Message_Server.timestamp);
+        if (!Program.Client.UserNames.TryGetValue(packet_Message_Server.userGuid, out string name)) name = Server.NetServer.Name;
+
+        AddMessage(NetConfig.ToLineFormat(packet_Message_Server, name), packet_Message_Server.timestamp);
     }
     internal void AddMessage (ChatMessage_Runtime chatMessage_Runtime) {
         if (chatMessage_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
@@ -316,5 +323,25 @@ internal partial class FormChat : NetForm {
         else
             e.Effect = DragDropEffects.None;
     }
+
+
+
+    private ContextMenuStrip roomContextMenu = new ContextMenuStrip();
+    private void RoomsList_MouseDown (object sender, MouseEventArgs e) {
+        if (e.Button == MouseButtons.Right) {
+            int idx = RoomsList.IndexFromPoint(e.Location);
+            if (idx != ListBox.NoMatches) RoomsList.SelectedIndex = idx;
+            else RoomsList.SelectedIndex = -1;
+
+            if (RoomsList.SelectedIndex < 0) return;
+            roomContextMenu.Show(RoomsList, e.Location);
+        }
+    }
+
+    private async void RoomDelete (object sender, EventArgs e) {
+        Guid roomGuid = Program.Client.Rooms[RoomsList.SelectedIndex].chatGuid;
+        await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
+    }
+
 
 }

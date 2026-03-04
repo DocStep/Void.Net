@@ -64,7 +64,7 @@ internal class NetMember {
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
         /// <> <!>
         if (read == 0) {
-            MessageRead0(debugPrefix, debug);
+            ListenerRead0(debugPrefix, debug);
             return (-1, null); /// Disconnected
         }
 
@@ -91,8 +91,8 @@ internal class NetMember {
     protected virtual async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         
     }
-    protected virtual void MessageRead0 (string debugPrefix, bool debug = true) {
-        if (debug) LogWarning(NetConfig.message_clientDisconnect(debugPrefix));
+    protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {
+        if (debug) LogWarning(NetConfig.message_clientDisconnected(debugPrefix));
     }
 
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug = false) {
@@ -178,7 +178,7 @@ internal class NetMember {
             for (int i = 0; i < lines.Length; i++) {
                 json = lines[i];
                 //Log($"{r} message: {json}");
-                Packet_Message_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
+                Packet_Chat_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
                 room.Messages.Add(packet_Message_Server);
             }
 

@@ -5,6 +5,7 @@ internal class Packet_ServerMessage {
         this.message = message;
     }
 
+    public Guid chatGuid;
     public string message;
 
 }

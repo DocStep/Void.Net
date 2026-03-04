@@ -109,6 +109,7 @@ partial class FormChat {
         RoomsList.Size = new Size(173, 510);
         RoomsList.TabIndex = 14;
         RoomsList.SelectedIndexChanged += RoomsList_SelectedIndexChanged;
+        RoomsList.MouseDown += RoomsList_MouseDown;
         // 
         // UsersButton
         // 

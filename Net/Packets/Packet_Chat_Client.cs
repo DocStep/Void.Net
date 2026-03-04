@@ -1,10 +1,10 @@
 ﻿namespace VoidNet;
 
 
-internal class Packet_Message_Client {
+internal class Packet_Chat_Client {
     [Newtonsoft.Json.JsonConstructor]
-    protected Packet_Message_Client () { }
-    public Packet_Message_Client (string message, Guid guidTarget) {
+    protected Packet_Chat_Client () { }
+    public Packet_Chat_Client (string message, Guid guidTarget) {
         guid = NetConfig.guid;
         this.message = message;
         this.chatGuid = guidTarget;

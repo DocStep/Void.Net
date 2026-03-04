@@ -72,10 +72,10 @@ public static class NetConfig {
     }
 
 
-    internal static string ToLineFormat (Packet_Message_Server messageCR) {
+    internal static string ToLineFormat (Packet_Chat_Server messageCR, string name) {
         DateTime dateTime = long_time(messageCR.timestamp);
         string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(messageCR.name, messageCR.message));
+        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, messageCR.message));
     }
 
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -103,6 +103,9 @@ public static class NetConfig {
     internal static string message_connectingTo (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
     internal static string message_connectionFailed (Exception ex) => $"TCP connection failed: \n{ex}";
 
+    internal static string message_clientConnected (string name) => $"{name} connected";
+    internal static string message_clientDisconnected (string name) => $"{name} disconnected";
+
     internal static string message_resgistered (string login) => $"Registered: {login}";
     internal static string message_notRegistered (string login) => $"Not registered: {login}";
     internal static readonly string message_wrongPassword = "Wrong password";
@@ -116,7 +119,7 @@ public static class NetConfig {
     internal static string message_noTargetRoom (Guid chatGuid) => $"No target Room for: {chatGuid}";
 
     internal static string message_undefined (string message) => $"? {message}";
-    internal static string message_unhandledHeader (PacketTypes type, byte[] payload) => $"! Unhandled header: {type}:{payload}";
+    internal static string message_unhandledHeader (PacketTypes type, byte[] payload) => $"! Unhandled header: {type}:[{payload.Length}]";
     internal static string message_unhandledHeader (PacketTypes type, string payloadString) => $"! Unhandled header: {type}:{payloadString}";
 
     internal static string message_rehostQueue (int queue) => $"{Server.NetServer.Name} Rehost queue: {queue}";
@@ -124,11 +127,12 @@ public static class NetConfig {
     internal static readonly string message_serverLost = $"{Server.NetServer.Name} lost";
 
 
-    internal static string message_clientConnected (string name) => $"{name} connected";
-    internal static string message_clientDisconnect (string name) => $"{name} disconnected";
     internal static string message_fileSent (string login, string name) => $"{login} sent: {name}";
     internal static string message_downloading (string name) => $"Downloading {name}";
     internal static string message_downloaded (string name) => $"Downloaded {name}";
+    
+    internal static readonly string message_createRoom = "Create chat";
+    internal static readonly string message_deleteRoom = "Delete chat";
 
 
 

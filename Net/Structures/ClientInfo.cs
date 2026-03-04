@@ -8,7 +8,7 @@ namespace VoidNet;
 
 internal class ClientInfo {
     [Newtonsoft.Json.JsonConstructor]
-    protected ClientInfo () { }
+    internal ClientInfo () { }
     /*public ClientInfo (string login, string hash, string salt) {
         guid = NetConfig.guid;
         this.login = login;
