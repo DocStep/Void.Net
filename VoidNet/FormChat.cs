@@ -8,9 +8,6 @@ internal partial class FormChat : NetForm {
         InitializeComponent();
         ApplyTheme();
 
-        Text = Text + $" ({Program.Client.Config.config_nameV})";
-        StatusText.Text = string.Empty;
-
         Program.Client.de_Chat_Server += Chat_Message_Server_Received;
         Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
 
@@ -33,12 +30,12 @@ internal partial class FormChat : NetForm {
         roomContextMenu.Items.Add(item_deleteRoom);
     }
 
-    /*new internal void Show () {
+    new internal void Show () {
         base.Show();
 
-        Console.WriteLine($"MessagesList.Items.Clear Show");
-        
-    }*/
+        Text = Text + $" ({Program.Client.Config.config_nameV})";
+        StatusText.Text = string.Empty;
+    }
     new internal void Hide () {
         base.Hide();
 

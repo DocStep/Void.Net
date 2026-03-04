@@ -23,7 +23,7 @@ internal sealed class NetServer : NetMember {
         id = NetConfig.id;
     }
 
-    private static readonly Guid Guid = default;
+    //private static readonly Guid Guid = default;
 
     private Guid guid;
     private string uuid;
@@ -56,14 +56,14 @@ internal sealed class NetServer : NetMember {
     }
 
     private async Task StartServer () {
-        LogInfo(NetConfig.message_serverStart());
+        LogInfo(NetConfig.message_serverStart);
 
         List<ClientInfo> clientInfos = await LoginsAll_Load(debug: true);
         ClientLogins.AddRange(clientInfos);
         //ClientsLoggedIn.Add(null, new ClientInfo() { guid = Guid });
 
         RoomGeneral = new Room(Room.nameDefault);
-        RoomGeneral.chatGuid = Guid.Empty;
+        RoomGeneral.chatGuid = Room.message_roomDefaultGuid;
         Rooms.Add(RoomGeneral);
 
         TcpListener tcpListener = new TcpListener(IPAddress.Any, NetConfig.port);
@@ -76,7 +76,7 @@ internal sealed class NetServer : NetMember {
     }
 
     private async Task StartBroadcaster (int port) {
-        LogInfo(NetConfig.message_broadcasterStart());
+        LogInfo(NetConfig.message_broadcasterStart);
         UdpClient udpClient = new UdpClient(port);
         udpClient.EnableBroadcast = true;
 
@@ -109,30 +109,30 @@ internal sealed class NetServer : NetMember {
                     Packet_Login_Request message_Login_Request = Json.ToObj<Packet_Login_Request>(payloadString);
                     ClientInfo clientInfo = GetClientInfo(message_Login_Request.login);
 
-                    Packet_ServerMessage packet_ServerMessage = null;
+                    Packet_ServerMessage_Status packet_ServerMessage_Status = null;
                     switch (CanConnectClient(tcpClient, message_Login_Request.login, message_Login_Request.password, clientInfo)) {
                         case LoginCodes.Accepted:
                             await ConnectClient(tcpClient, clientInfo);
                             return;
 
                         case LoginCodes.WrongPassword:
-                            packet_ServerMessage = new Packet_ServerMessage(NetConfig.message_wrongPassword);
+                            packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_wrongPassword);
                             break;
                         case LoginCodes.NotRegistered:
-                            packet_ServerMessage = new Packet_ServerMessage(NetConfig.message_notRegistered(message_Login_Request.login));
+                            packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_notRegistered(message_Login_Request.login));
                             break;
                         case LoginCodes.AlreadyConnected:
-                            packet_ServerMessage = new Packet_ServerMessage(NetConfig.message_alreadyConnected);
+                            packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_alreadyConnected);
                             break;
                         case LoginCodes.InvalidPassword:
-                            packet_ServerMessage = new Packet_ServerMessage(NetConfig.message_invalidPassword);
+                            packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_invalidPassword);
                             break;
                         default:
-                            packet_ServerMessage = new Packet_ServerMessage(NetConfig.message_refused);
+                            packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_refused);
                             break;
                     }
-                    LogWarning(NetConfig.message_undefined(packet_ServerMessage.message));
-                    await SendMessage(tcpClient, PacketTypes.Login_Refuse, packet_ServerMessage.ToJson());
+                    LogWarning(NetConfig.message_undefined(packet_ServerMessage_Status.message));
+                    await SendMessage(tcpClient, PacketTypes.Login_Refuse, packet_ServerMessage_Status.ToJson());
                 }
                 return;
             case PacketTypes.Sync_Data: {
@@ -243,26 +243,30 @@ internal sealed class NetServer : NetMember {
                     }
 
                     /// Update Client
-                    List<Room> roomsToClient = new List<Room>();
+                    List<Room> syncRooms = new List<Room>();
                     for (int r = 0; r < Rooms.Count; r++) {
-                        if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) roomsToClient.Add(Rooms[r]);
+                        if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) syncRooms.Add(Rooms[r]);
                     }
-                    await SendMessage(tcpClient, PacketTypes.Sync_Server_Rooms, roomsToClient.ToJson().ToPayload());
+                    await SendMessage(tcpClient, PacketTypes.Sync_Server_Rooms, syncRooms.ToJson().ToPayload());
 
-
-                    /// Notify Other
-                    string newPayloadString = NetConfig.message_clientConnected(ClientsLoggedIn[tcpClient].login);
-                    Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage(newPayloadString);
-                    await SendMessage_Except(tcpClient, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
-
-                    /// Finish & Notify
+                    /// Finish
                     int queue = 0 <= ClientsLoggedIn.Count-2 && ClientsLoggedIn.Count-2 <= NetConfig.queueMax ? 
                         ClientsLoggedIn.Count-2 : -1;
                     Logger.Log($"Queue:{queue}");
-                    Packet_Login_Finished packet_Login_ServerFinished = new Packet_Login_Finished(newPayloadString, queue);
+                    Packet_Login_Finished packet_Login_ServerFinished = new Packet_Login_Finished(queue);
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Finished, packet_Login_ServerFinished.ToJson().ToPayload());
 
-                    //Console_WriteRooms();
+                    /// Notify All
+                    string newPayloadString = NetConfig.message_clientConnected(ClientsLoggedIn[tcpClient].login);
+                    for (int r = 0; r < Rooms.Count; r++) {
+                        for (int g = 0; g < Rooms[r].MemberGuids.Count; g++) {
+                            var tcpClientKV = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[g]);
+                            if (tcpClientKV.Key is null) continue;
+
+                            Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage(newPayloadString, Rooms[r].chatGuid);
+                            await SendMessage(tcpClientKV.Key, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
+                        }
+                    }
                 }
                 return;
 
@@ -280,8 +284,9 @@ internal sealed class NetServer : NetMember {
 
                         if (!allowed) {
                             LogWarning(NetConfig.message_passwordChangeRefusedFull(payloadString));
-                            Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage(NetConfig.message_passwordChangeRefused);
-                            await SendMessage(tcpClient, PacketTypes.Server_Message, packet_ServerMessage.ToJson());
+                            Packet_ServerMessage_Status packet_ServerMessage = 
+                                new Packet_ServerMessage_Status(NetConfig.message_passwordChangeRefused);
+                            await SendMessage(tcpClient, PacketTypes.Server_Message_Status, packet_ServerMessage.ToJson());
                             return;
                         }
 
@@ -358,7 +363,7 @@ internal sealed class NetServer : NetMember {
                     List<TcpClient> clientsNotify = new List<TcpClient>(clientsFile)!;
                     clientsNotify.Add(tcpClient);
                     Packet_ServerMessage packet_ServerMessage = 
-                        new Packet_ServerMessage(NetConfig.message_fileSent(clientInfo.login, packet_File.name));
+                        new Packet_ServerMessage(NetConfig.message_fileSent(clientInfo.login, packet_File.name), packet_File.chatGuid);
                     await SendMessage_List(clientsNotify, PacketTypes.Server_Message, 
                         packet_ServerMessage.ToJson().ToPayload());
 
@@ -463,10 +468,6 @@ internal sealed class NetServer : NetMember {
     }
     internal async Task ConnectClient (TcpClient tcpClient, ClientInfo clientInfo) {
         ClientsLoggedIn.Add(tcpClient, clientInfo);
-        /*Console.WriteLine($"ClientsLoggedIn:");
-        foreach (var itemKV in ClientsLoggedIn) {
-            Console.WriteLine($"{itemKV.Value.login} {itemKV.Value.guid}");
-        }*/
         RoomGeneral.MemberGuids.Add(clientInfo.guid);
         await SendMessage(tcpClient, PacketTypes.Login_Accept, []);
     }
@@ -481,17 +482,9 @@ internal sealed class NetServer : NetMember {
 
     internal List<TcpClient> clientsToSend (List<Guid> guids) {
         List<TcpClient> tcpClients = new List<TcpClient>();
-        //Console.WriteLine($"INFOS:");
-        //foreach (var item in ClientsLoggedIn) {
-        //    Console.WriteLine($"INFO {item.Value.guid}");
-        //}
-
-        //Console.WriteLine($"ROOM MEMBERS:");
         for (int g = 0; g < guids.Count; g++) {
-            //Console.WriteLine($"{guids[g]}");
             TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
             if (tcpClient is null) continue;
-            //Console.WriteLine($"{g} ADD {ClientsLoggedIn[tcpClient].login} {guids[g]}");
             tcpClients.Add(tcpClient);
         }
         return tcpClients;
@@ -565,8 +558,8 @@ internal sealed class NetServer : NetMember {
         for (int r = 0; r < Rooms.Count; r++) {
             if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) {
                 //Console.WriteLine($"MESSAGE {}");
-                Packet_Chat_Server packet_Message_Server = new Packet_Chat_Server(Rooms[r].chatGuid, Guid, payloadString);
-                string json = Json.ToJson(packet_Message_Server);
+                Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage(payloadString, Rooms[r].chatGuid);
+                string json = Json.ToJson(packet_ServerMessage);
                 for (int m = 0; m < Rooms[r].MemberGuids.Count; m++) {
                     TcpClient tcpClientTo = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[m]).Key;
                     if (tcpClientTo is null) continue;

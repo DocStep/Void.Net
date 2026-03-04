@@ -1,7 +1,6 @@
 ﻿using System.Text;
 using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 
 namespace VoidNet;
 
@@ -72,10 +71,15 @@ public static class NetConfig {
     }
 
 
-    internal static string ToLineFormat (Packet_Chat_Server messageCR, string name) {
-        DateTime dateTime = long_time(messageCR.timestamp);
+    internal static string ToLineFormat (Packet_Chat_Server packet_Chat_Server, string name) {
+        DateTime dateTime = long_time(packet_Chat_Server.timestamp);
         string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, messageCR.message));
+        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, packet_Chat_Server.message));
+    }
+    internal static string ToLineFormat (Packet_ServerMessage packet_ServerMessage, string name) {
+        DateTime dateTime = long_time(packet_ServerMessage.timestamp);
+        string dateTimeFormatted = dateTime.ToString(timeFormat);
+        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, packet_ServerMessage.message));
     }
 
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -88,9 +92,9 @@ public static class NetConfig {
 
 
 
-    internal static string message_serverStart () => 
+    internal static readonly string message_serverStart = 
         $"Start {Server.NetServer.Name}({guid}) at {IPAddress.Any}:{NetConfig.port}";
-    internal static string message_broadcasterStart () =>
+    internal static readonly string message_broadcasterStart = 
         $"Start {Server.NetServer.nameBroadcasterConsole}({guid}) at {IPAddress.Any}:{NetConfig.portBroadcaster}";
 
     internal static string message_connectionAttempt (int attempt) => $"Waiting for {Server.NetServer.Name}...{attempt}";
@@ -131,6 +135,7 @@ public static class NetConfig {
     internal static string message_downloading (string name) => $"Downloading {name}";
     internal static string message_downloaded (string name) => $"Downloaded {name}";
     
+
     internal static readonly string message_createRoom = "Create chat";
     internal static readonly string message_deleteRoom = "Delete chat";
 

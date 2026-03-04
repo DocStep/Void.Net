@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Net.Sockets;
-
-namespace VoidNet;
+﻿namespace VoidNet;
 
 internal enum RoomType {
     DM,
@@ -11,6 +6,7 @@ internal enum RoomType {
 }
 
 
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class Room {
     [Newtonsoft.Json.JsonConstructor]
     protected Room (Guid chatGuid) { this.chatGuid = chatGuid; }
@@ -24,15 +20,16 @@ internal class Room {
         MemberGuids = meta.MemberGuids;
     }
 
+    [Newtonsoft.Json.JsonIgnore] internal static readonly Guid message_roomDefaultGuid = Guid.Empty;
     [Newtonsoft.Json.JsonIgnore] internal const string nameDefault = "General";
 
-    public Guid chatGuid;
+    internal Guid chatGuid;
+    internal string name;
     //public RoomType type = RoomType.DM;
-    public string name;
 
-    public List<Guid> MemberGuids = new List<Guid>();
+    internal List<Guid> MemberGuids = new List<Guid>();
 
-    public List<Packet_Chat_Server> Messages = new List<Packet_Chat_Server>();
+    internal List<Packet_Chat_Server> Messages = new List<Packet_Chat_Server>();
     [Newtonsoft.Json.JsonIgnore]
     internal List<ChatMessage_Runtime> Messages_Runtime = new List<ChatMessage_Runtime>();
 

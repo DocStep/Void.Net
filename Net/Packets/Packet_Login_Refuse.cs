@@ -1,8 +1,12 @@
 ﻿namespace VoidNet;
 
+
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class Packet_Login_Refuse {
-    public Packet_Login_Refuse (string message) {
+    internal Packet_Login_Refuse (string message) {
         this.message = message;
     }
-    public string message;
+
+    internal string message;
+
 }

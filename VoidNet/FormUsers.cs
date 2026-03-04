@@ -25,9 +25,12 @@ internal partial class FormUsers : NetForm {
     void Reset () {
         UsersList.Items.Clear();
     }
-    /*new internal void Show () {
+    new internal void Show () {
         base.Show();
+
+        Text = Text + $" ({Program.Client.Config.config_nameV})";
     }
+    /*
     new internal void Hide () {
         base.Hide();
     }*/

@@ -77,8 +77,6 @@ internal partial class FormLogin : NetForm {
 
             Program.Client.LoginRequest();
         }
-
-        Console.WriteLine($"LogIn {Program.Client.Config.config_nameV} {name}");
     }
 
 

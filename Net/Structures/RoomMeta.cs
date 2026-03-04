@@ -1,10 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace VoidNet;
+﻿namespace VoidNet;
 
 
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class RoomMeta {
     [Newtonsoft.Json.JsonConstructor]
     protected RoomMeta () { }
@@ -19,9 +16,9 @@ internal class RoomMeta {
         MemberGuids = room.MemberGuids;
     }
 
-    public Guid roomGuid;
-    public string name;
+    internal Guid roomGuid;
+    internal string name;
 
-    public List<Guid> MemberGuids = new List<Guid>();
+    internal List<Guid> MemberGuids = new List<Guid>();
 
 }

@@ -1,18 +1,16 @@
-﻿using System;
-using System.Security.Cryptography;
-using System.Collections.Generic;
-using System.Text;
-
-namespace VoidNet;
+﻿namespace VoidNet;
 
 
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class ClientInfo_Client {
+    [Newtonsoft.Json.JsonConstructor]
+    internal ClientInfo_Client () { }
     protected ClientInfo_Client (ClientInfo clientInfo) {
         guid = clientInfo.guid;
         login = clientInfo.login;
     }
 
-    public Guid guid;
-    public string login;
+    internal Guid guid;
+    internal string login;
 
 }

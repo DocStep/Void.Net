@@ -213,7 +213,7 @@ internal class NetClient : NetMember {
         this.tcpClient.Dispose();
         this.tcpClient = new TcpClient();
 
-        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(NetConfig.message_serverLost, null);
+        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
         de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
 
         if (NetConfig.doRehost) {
@@ -236,8 +236,8 @@ internal class NetClient : NetMember {
         switch (type) {
             case PacketTypes.Login_Refuse: {
                     string payloadString = payload.ToPayloadString();
-                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
-                    de_Server_Message_Status?.Invoke(packet_ServerMessage.message);
+                    Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payloadString);
+                    de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
                 }
                 return;
 
@@ -281,12 +281,12 @@ internal class NetClient : NetMember {
                     queue = packet_Login_ServerFinished.queue;
                     
                     de_Login_Accepted?.Invoke();
-                    for (int r = 0; r < Rooms.Count; r++) {
+                    /*for (int r = 0; r < Rooms.Count; r++) {
                         ChatMessage_Runtime chatMessage_Runtime = 
                             new ChatMessage_Runtime(packet_Login_ServerFinished.message, Rooms[r].chatGuid);
                         Rooms[r].Messages_Runtime.Add(chatMessage_Runtime);
                         de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
-                    }
+                    }*/
                 }
                 return;
 
@@ -321,25 +321,21 @@ internal class NetClient : NetMember {
             case PacketTypes.Server_Message: {
                     string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
-                    /*Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_ServerMessage.chatGuid);
-                    if (room == null) return;
+                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_ServerMessage.chatGuid);
+                    if (room is null) return;
 
-                    ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(packet_ServerMessage.message, room.chatGuid);
+                    ChatMessage_Runtime chatMessage_Runtime = 
+                        new ChatMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.chatGuid);
                     room.Messages_Runtime.Add(chatMessage_Runtime);
                     de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
-*/
-                    for (int r = 0; r < Rooms.Count; r++) {
-                        ChatMessage_Runtime chatMessage_Runtime =
-                            new ChatMessage_Runtime(packet_ServerMessage.message, Rooms[r].chatGuid);
-                        Rooms[r].Messages_Runtime.Add(chatMessage_Runtime);
-                        de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
-                    }
                 }
                 return;
             case PacketTypes.Server_Message_Status: {
                     string payloadString = payload.ToPayloadString();
-                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
-                    de_Server_Message_Status?.Invoke(packet_ServerMessage.message);
+                    Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payloadString);
+                    de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
+
+                    LogError($"{PacketTypes.Server_Message_Status}");
                 }
                 return;
 

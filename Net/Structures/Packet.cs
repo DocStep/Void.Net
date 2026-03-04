@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace VoidNet;
+﻿namespace VoidNet;
 
 
 internal static class Packet {
@@ -8,7 +6,6 @@ internal static class Packet {
 
     internal static byte[] Build (PacketTypes type, byte[] payload) {
         byte[] packet = new byte[HeaderSize + payload.Length];
-
         packet[0] = (byte)type;
 
         /// Always write Little Endian explicitly

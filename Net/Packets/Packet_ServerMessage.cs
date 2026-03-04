@@ -1,11 +1,18 @@
 ﻿namespace VoidNet;
 
+
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class Packet_ServerMessage {
-    public Packet_ServerMessage (string message) {
+    [Newtonsoft.Json.JsonConstructor]
+    protected Packet_ServerMessage () { }
+    internal Packet_ServerMessage (string message, Guid chatGuid) {
+        this.chatGuid = chatGuid;
         this.message = message;
+        timestamp = NetConfig.currectTimeLong;
     }
 
-    public Guid chatGuid;
-    public string message;
+    internal Guid chatGuid;
+    internal string message;
+    internal long timestamp;
 
 }

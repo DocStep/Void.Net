@@ -1,14 +1,18 @@
 ﻿namespace VoidNet;
 
+
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class Packet_File {
-    public Packet_File (string name, byte[] payload, Guid chatGuid) {
+    [Newtonsoft.Json.JsonConstructor]
+    protected Packet_File () { }
+    internal Packet_File (string name, byte[] payload, Guid chatGuid) {
         this.name = name;
         this.payload = payload;
         this.chatGuid = chatGuid;
     }
 
-    public string name;
-    public byte[] payload;
-    public Guid chatGuid;
+    internal string name;
+    internal byte[] payload;
+    internal Guid chatGuid;
 
 }

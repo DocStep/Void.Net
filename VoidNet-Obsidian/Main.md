@@ -12,7 +12,7 @@ Console.WriteLine($"{}");
 - [x] client doubled in ClientsLoggedIn (doubling room.memeberguid)
 - [ ] load (available only) rooms
 - [ ] change users from online to all (registered)
-- [ ] doubled disconnect
+- [x] doubled disconnect
 
 
 

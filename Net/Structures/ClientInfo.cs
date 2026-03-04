@@ -1,22 +1,11 @@
-﻿using System;
-using System.Security.Cryptography;
-using System.Collections.Generic;
-using System.Text;
-
-namespace VoidNet;
+﻿namespace VoidNet;
 
 
+[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class ClientInfo {
     [Newtonsoft.Json.JsonConstructor]
     internal ClientInfo () { }
-    /*public ClientInfo (string login, string hash, string salt) {
-        guid = NetConfig.guid;
-        this.login = login;
-        this.hash = hash;
-        this.salt = salt;
-        timestampLastChange = NetConfig.currectTimeLong;
-    }*/
-    public ClientInfo (string login, byte[] hash, byte[] salt) {
+    internal ClientInfo (string login, byte[] hash, byte[] salt) {
         guid = NetConfig.guid;
         this.login = login;
         this.hash = Convert.ToBase64String(hash);
@@ -24,12 +13,11 @@ internal class ClientInfo {
         timestampLastChange = NetConfig.currectTimeLong;
     }
 
-    public Guid guid;
-    public string login;
-    public string hash;
-    public string salt;
-    //public string password;
-    public long timestampLastChange;
+    internal Guid guid;
+    internal string login;
+    internal string hash;
+    internal string salt;
+    internal long timestampLastChange;
 
 
     internal void ChangeName (string newName) {
