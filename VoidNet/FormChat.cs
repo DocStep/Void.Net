@@ -33,7 +33,7 @@ internal partial class FormChat : NetForm {
     new internal void Show () {
         base.Show();
 
-        Text = Text + $" ({Program.Client.Config.config_nameV})";
+        Text = $"{NetConfig.Name} ({Program.Client.Config.config_nameV})";
         StatusText.Text = string.Empty;
     }
     new internal void Hide () {
@@ -90,6 +90,9 @@ internal partial class FormChat : NetForm {
             switch (parts[0]) {
                 case "cls":
                     Console.Clear();
+                    break;
+                case "users":
+                    Program.Client.Console_WriteUsers();
                     break;
                 case "rooms":
                     Program.Client.Console_WriteRooms();

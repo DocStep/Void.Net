@@ -599,10 +599,22 @@ internal sealed class NetServer : NetMember {
         await SendMessage_All(PacketTypes.Sync_Client_Login, Json.ToJson(clientInfo));
     }*/
 
+    internal override void Console_WriteUsers () {
+        LogInfo($"Logins {ClientLogins.Count}:");
+        for (int r = 0; r < ClientLogins.Count; r++) {
+            LogInfo($"[{r}] {ClientLogins[r].login} ({ClientLogins[r].guid})");
+        }
+
+        LogInfo($"Users {ClientsLoggedIn.Count}:");
+        int u = 0;
+        foreach (var userKV in ClientsLoggedIn) {
+            LogInfo($"[{u}] {userKV.Value} ({userKV.Key})");
+        }
+    }
     internal override void Console_WriteRooms () {
-        Console.WriteLine($"Rooms {Rooms.Count}:");
+        LogInfo($"Rooms {Rooms.Count}:");
         for (int r = 0; r < Rooms.Count; r++) {
-            Console.WriteLine($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
+            LogInfo($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
         }
     }
 

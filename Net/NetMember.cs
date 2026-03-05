@@ -191,7 +191,9 @@ internal class NetMember {
     }
 
 
+    internal virtual void Console_WriteUsers () {
 
+    }
     internal virtual void Console_WriteRooms () {
 
     }

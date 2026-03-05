@@ -7,9 +7,6 @@ internal partial class FormUsers : NetForm {
     internal FormUsers () {
         InitializeComponent();
         ApplyTheme();
-        //AcceptButton = SendButton;
-
-        Text = Text + $" ({Program.Client.Config.config_nameV})";
 
         Program.Client.de_Server_Client_Connect += UserConnected;
         Program.Client.de_Server_Client_Connect_All += UserConnected_All;
@@ -29,7 +26,7 @@ internal partial class FormUsers : NetForm {
     new internal void Show () {
         base.Show();
 
-        Text = Text + $" ({Program.Client.Config.config_nameV})";
+        Text = $"{NetConfig.Name} ({Program.Client.Config.config_nameV})";
     }
     new internal void Hide () {
         base.Hide();

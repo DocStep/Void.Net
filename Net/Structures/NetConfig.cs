@@ -11,11 +11,16 @@ public static class NetConfig {
     internal static int portBroadcaster = 7778;
     internal static bool debugClient = false;
 
+    internal const int connectAttempts = 5;
+    internal const int connectDelay = 200;
+
     //internal static bool doRehost = true;
     internal static readonly int queueMax = 1;
 
     /// <summary> 1 byte type + 4 bytes length </summary>
-    internal static readonly int headerSize = 5;
+    internal const int headerSize = 5;
+
+    internal static readonly string Name = "Void.Net";
 
     internal static readonly string console_chat = "Chat";
 
@@ -84,7 +89,8 @@ public static class NetConfig {
 
     internal static readonly string message_alreadyConnected = $"Already connected";
     internal static readonly string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
-    internal static string message_connectingTo (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
+    internal static string message_connecting (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
+    internal static string message_connected (IPAddress ip, int port) => $"Connected";
     internal static string message_connectionFailed (Exception ex) => $"TCP connection failed: \n{ex}";
 
     internal static string message_clientConnected (string name) => $"{name} connected";

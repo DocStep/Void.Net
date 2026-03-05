@@ -10,7 +10,13 @@ internal partial class FormLogin : NetForm {
 
         ApplyConfig();
 
+        Text = NetConfig.Name;
         StatusText.Text = string.Empty;
+
+        Program.Client.de_ConnectionAttempt += StatusUpdate;
+        Program.Client.de_Connecting += StatusUpdate;
+        Program.Client.de_Connected += StatusUpdate;
+        Program.Client.de_NoServerBroadcaster += StatusUpdate;
 
         Program.Client.de_Login_Accepted += Login_Accepted;
         Program.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
@@ -90,6 +96,22 @@ internal partial class FormLogin : NetForm {
 
         StatusText.Text = message;
     }
+
+
+
+
+    private void StatusUpdate (string message) {
+        if (InvokeRequired) {
+            Invoke(() => {
+                if (IsDisposed) return;
+                StatusUpdate(message);
+            });
+            return;
+        }
+
+        StatusText.Text = message;
+    }
+
 
     private void Login_Accepted () {
         if (InvokeRequired) {

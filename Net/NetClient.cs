@@ -32,6 +32,11 @@ internal class NetClient : NetMember {
     internal Action de_Login_Accepted;
     internal Action de_PasswordChange_Accepted;
 
+    internal Action<string> de_ConnectionAttempt;
+    internal Action<string> de_Connecting;
+    internal Action<string> de_Connected;
+    internal Action<string> de_NoServerBroadcaster;
+
     internal Action<Packet_Chat_Server> de_Chat_Server;
     internal Action<Room> de_Sync_Rooms;
 
@@ -59,9 +64,6 @@ internal class NetClient : NetMember {
 
     internal Action de_Rehost;
     internal bool doRehost = true;
-
-    internal const int connectAttempts = 5;
-    internal const int connectDelay = 100;
 
     private int queue = -1;
 
@@ -111,6 +113,7 @@ internal class NetClient : NetMember {
     }
 
     public async Task<IPEndPoint> Discover (int port, int attemptsConnect, int delayMs) {
+        string message;
         using UdpClient udpClient = new UdpClient();
         udpClient.EnableBroadcast = true;
 
@@ -130,11 +133,14 @@ internal class NetClient : NetMember {
                 if (response.StartsWith(DISCOVER_MESSAGE_RESPONSE))
                     return result.RemoteEndPoint;
             }
-
-            Log(NetConfig.message_connectionAttempt(i+1));
+            message = NetConfig.message_connectionAttempt(i+1);
+            Log(message);
+            de_ConnectionAttempt?.Invoke(message);
         }
 
-        Log(NetConfig.message_noBroadcaster);
+        message = NetConfig.message_noBroadcaster;
+        Log(message);
+        de_NoServerBroadcaster?.Invoke(message);
         return null;
     }
 
@@ -143,14 +149,16 @@ internal class NetClient : NetMember {
 
     internal async Task TryConnect () {
         if (!await Connect()) {
-            if (Config.config_hostV) 
+            if (Config.config_hostV) {
                 await Server.NetServer.Start();
-            await Connect();
+
+            }
         }
+        while (!await Connect()) { };
     }
     internal async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
-        IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster, connectAttempts, connectDelay);
+        IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster, NetConfig.connectAttempts, NetConfig.connectDelay);
         if (serverEndPoint == null) return false;
 
         if (tcpClient.Connected) {
@@ -164,8 +172,12 @@ internal class NetClient : NetMember {
         }
 
         try {
-            LogInfo(NetConfig.message_connectingTo(serverEndPoint.Address, NetConfig.port));
+            string message = NetConfig.message_connecting(serverEndPoint.Address, NetConfig.port);
+            LogInfo(message);
+            de_Connecting?.Invoke(message);
             await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port);
+            message = NetConfig.message_connected(serverEndPoint.Address, NetConfig.port);
+            de_Connected?.Invoke(message);
         } catch (Exception ex) {
             LogError(NetConfig.message_connectionFailed(ex));
             await Task.Delay(1000);
@@ -432,10 +444,17 @@ internal class NetClient : NetMember {
 
 
 
+    internal override void Console_WriteUsers () {
+        LogInfo($"Users {UserNames.Count}:");
+        int u = 0;
+        foreach (var userKV in UserNames) {
+            LogInfo($"[{u}] {userKV.Value} ({userKV.Key})");
+        }
+    }
     internal override void Console_WriteRooms () {
-        Console.WriteLine($"Rooms {Rooms.Count}:");
+        LogInfo($"Rooms {Rooms.Count}:");
         for (int r = 0; r < Rooms.Count; r++) {
-            Console.WriteLine($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
+            LogInfo($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
         }
     }
 
