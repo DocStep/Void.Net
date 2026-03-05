@@ -33,7 +33,7 @@ internal partial class FormChat : NetForm {
     new internal void Show () {
         base.Show();
 
-        Text = $"{NetConfig.Name} ({Program.Client.Config.config_nameV})";
+        Text = $"{NetConfig.NameChat} ({Program.Client.Config.login})";
         StatusText.Text = string.Empty;
     }
     new internal void Hide () {

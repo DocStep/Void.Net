@@ -10,12 +10,12 @@ internal partial class FormLogin : NetForm {
 
         ApplyConfig();
 
-        Text = NetConfig.Name;
+        Text = NetConfig.NameLogin;
         StatusText.Text = string.Empty;
 
-        Program.Client.de_ConnectionAttempt += StatusUpdate;
+        Program.Client.de_ConnectionAttempt += ConnectionAttempt;
         Program.Client.de_Connecting += StatusUpdate;
-        Program.Client.de_Connected += StatusUpdate;
+        Program.Client.de_Connected += Connected;
         Program.Client.de_NoServerBroadcaster += StatusUpdate;
 
         Program.Client.de_Login_Accepted += Login_Accepted;
@@ -25,9 +25,10 @@ internal partial class FormLogin : NetForm {
         Program.Client.de_Close += DisconnectClose;
     }
     private void ApplyConfig () {
-        LoginTextField.Text = Program.Client.Config.config_nameV;
-        PasswordTextField.Text = Program.Client.Config.config_passwordV;
-        HostCheckBox.Checked = Program.Client.Config.config_hostV;
+        LoginTextField.Text = Program.Client.Config.login;
+        PasswordTextField.Text = Program.Client.Config.password;
+        HostCheckBox.Checked = Program.Client.Config.host;
+        AutoLoginCheckBox.Checked = Program.Client.Config.autoLogin;
     }
 
     private void FormLogin_FormClosing (object sender, FormClosingEventArgs e) {
@@ -66,39 +67,52 @@ internal partial class FormLogin : NetForm {
                 Log("Invalid new password");
                 return;
             }
-            //if (password == newPassword) return;
-
-            Program.Client.Config.config_nameV = name;
-            Program.Client.Config.config_passwordV = password;
-            Program.Client.Config.config_newPasswordV = newPassword;
-
             FormLock(false);
-
             Program.Client.ChangePassword();
         } else {
-            Program.Client.Config.config_nameV = name;
-            Program.Client.Config.config_passwordV = password;
-
-            FormLock(false);
-
-            Program.Client.LoginRequest();
+            LogInSend();
         }
+    }
+
+    private void LogInSend () {
+        FormLock(false);
+        Program.Client.LoginRequest();
     }
 
 
 
 
-    private void Server_Message (string message) {
+
+    private void ConnectionAttempt (string message) {
         if (InvokeRequired) {
-            Invoke(() => Server_Message(message));
+            Invoke(() => {
+                if (IsDisposed) return;
+                ConnectionAttempt(message);
+            });
             return;
         }
 
-        StatusText.Text = message;
+        if (!Program.Client.Config.autoLogin) {
+            StatusText.Text = message;
+            LoginButton.Enabled = false;
+        }
     }
+    private void Connected (string message) {
+        if (InvokeRequired) {
+            Invoke(() => {
+                if (IsDisposed) return;
+                Connected(message);
+            });
+            return;
+        }
 
-
-
+        if (Program.Client.Config.autoLogin) {
+            LogInSend();
+        } else {
+            StatusText.Text = message;
+            LoginButton.Enabled = true;
+        }
+    }
 
     private void StatusUpdate (string message) {
         if (InvokeRequired) {
@@ -119,11 +133,14 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        Config.Save(Program.Client.Config);
+        Program.Client.Config.login = LoginTextField.Text;
+        Program.Client.Config.password = PasswordTextField.Text;
+        Program.Client.Config.host = HostCheckBox.Checked;
+        Program.Client.Config.autoLogin = AutoLoginCheckBox.Checked;
+        Program.Client.Config.Save();
 
         Hide();
         Program.FormChat.Show();
-        //Program.FormSwitcher.Switch(Program.FormChat);
     }
     private void Server_Message_Status_Refuse (string message) {
         if (InvokeRequired) {
@@ -142,10 +159,13 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        PasswordTextField.Text = NewPasswordTextField.Text;
+        Program.Client.Config.login = LoginTextField.Text;
+        Program.Client.Config.password = NewPasswordTextField.Text;
+        Program.Client.Config.config_newPassword = string.Empty;
+        Program.Client.Config.Save();
+
+        PasswordTextField.Text = Program.Client.Config.password;
         NewPasswordTextField.Text = string.Empty;
-        Program.Client.Config.ChangePassword();
-        Config.Save(Program.Client.Config);
 
         StatusText.Text = "Password changed";
     }
@@ -172,36 +192,34 @@ internal partial class FormLogin : NetForm {
 
 
     private void FormLock (bool locked) {
-        if (locked) {
-            LoginTextField.Enabled = false;
-            PasswordTextField.Enabled = false;
-            LoginButton.Enabled = false;
-            NewPasswordTextField.Enabled = false;
-            StatusText.Text = $"Waiting {Server.NetServer.Name} response...";
-        } else {
-            LoginTextField.Enabled = true;
-            PasswordTextField.Enabled = true;
-            LoginButton.Enabled = true;
-            NewPasswordTextField.Enabled = true;
+        bool enabled = !locked;
+
+        LoginTextField.Enabled = enabled;
+        PasswordTextField.Enabled = enabled;
+        NewPasswordTextField.Enabled = enabled;
+        AutoLoginCheckBox.Enabled = enabled;
+        HostCheckBox.Enabled = enabled;
+        LoginButton.Enabled = enabled;
+
+        if (enabled) {
             StatusText.Text = string.Empty;
+        } else {
+            StatusText.Text = $"Waiting {Server.NetServer.Name} response...";
         }
     }
 
 
 
 
-
-
-
-    private void LoginTextField_TextChanged (object sender, EventArgs e) {
+    /*private void LoginTextField_TextChanged (object sender, EventArgs e) {
         StatusText.Text = string.Empty;
-    }
-    private void PasswordTextField_TextChanged (object sender, EventArgs e) {
-        StatusText.Text = string.Empty;
-    }
-    private void NewPasswordTextField_TextChanged (object sender, EventArgs e) {
-        StatusText.Text = string.Empty;
-    }
+    }*/
+    //private void PasswordTextField_TextChanged (object sender, EventArgs e) {
+    //    StatusText.Text = string.Empty;
+    //}
+    //private void NewPasswordTextField_TextChanged (object sender, EventArgs e) {
+    //    StatusText.Text = string.Empty;
+    //}
 
 
 

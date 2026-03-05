@@ -21,6 +21,9 @@ public static class NetConfig {
     internal const int headerSize = 5;
 
     internal static readonly string Name = "Void.Net";
+    internal static readonly string NameLogin = "Void.Net/Login";
+    internal static readonly string NameChat = "Void.Net";
+    internal static readonly string NameUsers = "Void.Net/Users";
 
     internal static readonly string console_chat = "Chat";
 
@@ -78,9 +81,9 @@ public static class NetConfig {
 
 
     internal static readonly string message_serverStart = 
-        $"Start {Server.NetServer.Name}({guid}) at {IPAddress.Any}:{NetConfig.port}";
+        $"Start {Server.NetServer.Name} ({guid}) at {IPAddress.Any}:{NetConfig.port}";
     internal static readonly string message_broadcasterStart = 
-        $"Start {Server.NetServer.nameBroadcasterConsole}({guid}) at {IPAddress.Any}:{NetConfig.portBroadcaster}";
+        $"Start {Server.NetServer.nameBroadcasterConsole} ({guid}) at {IPAddress.Any}:{NetConfig.portBroadcaster}";
 
     internal static string message_connectionAttempt (int attempt) => $"Waiting for {Server.NetServer.Name}...{attempt}";
     internal static readonly string message_noBroadcaster = $"No {Server.NetServer.nameBroadcasterConsole}...";

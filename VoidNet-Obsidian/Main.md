@@ -13,7 +13,7 @@ Console.WriteLine($"{}");
 - [x] load (available only) rooms
 - [ ] change users from online to all (registered)
 - [x] doubled disconnect
-- [ ] config add disable hosting
+- [x] config add disable hosting
 
 
 

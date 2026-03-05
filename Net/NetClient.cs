@@ -149,7 +149,7 @@ internal class NetClient : NetMember {
 
     internal async Task TryConnect () {
         if (!await Connect()) {
-            if (Config.config_hostV) {
+            if (Config.host) {
                 await Server.NetServer.Start();
 
             }
@@ -190,12 +190,12 @@ internal class NetClient : NetMember {
 
     internal async void LoginRequest () {
         Packet_Login_Request packet_Login_ClientRequest = 
-            new Packet_Login_Request(Config.config_nameV, Config.config_passwordV, Config.config_hostV);
+            new Packet_Login_Request(Config.login, Config.password, Config.host);
         await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
     internal async void ChangePassword () {
-        Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.config_nameV, 
-            Config.config_passwordV, Config.config_newPasswordV);
+        Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login, 
+            Config.password, Config.config_newPassword);
         await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
     }
 
@@ -206,7 +206,7 @@ internal class NetClient : NetMember {
 
 
     protected override void ListenerRead0 (string debugPrefix, bool debug = true) {
-        if (debug) LogWarning(NetConfig.message_clientDisconnected(Config.config_nameV));
+        if (debug) LogWarning(NetConfig.message_clientDisconnected(Config.login));
     }
 
 
@@ -231,7 +231,7 @@ internal class NetClient : NetMember {
         ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
         de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
 
-        if (Config.doReshost && Config.config_hostV) {
+        if (Config.doReshost && Config.host) {
             LogWarning(NetConfig.message_rehostQueue(queue));
             if (0 <= queue) {
                 LogWarning(NetConfig.message_rehostTry(name));

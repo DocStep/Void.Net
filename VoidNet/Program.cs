@@ -34,21 +34,16 @@ internal static class Program {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            //FormSwitcher = new FormSwitcher();
             FormLogin = new FormLogin();
             FormUsers = new FormUsers();
             FormChat = new FormChat();
-            //FormSwitcher.Switch(FormLogin);
             Application.Run(FormLogin);
-            /*if (FormLogin.ShowDialog() == DialogResult.OK) {
-                Application.Run(new FormChat());
-            }*/
-            if (Program.Client.tcpClient.Connected)
-                Program.Client.tcpClient.Close();
+
         } catch (Exception ex) {
             CrashHandlers.WriteCrashLog(ex, "Main.Catch");
         } finally {
-            
+            if (Program.Client.tcpClient.Connected)
+                Program.Client.tcpClient.Close();
         }
 
         Console.WriteLine($"Program End");

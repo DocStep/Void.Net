@@ -36,7 +36,8 @@ internal class NetMember {
                     debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
-                    tcpClient.Close();
+                    /// <> <?>
+                    //tcpClient.Close();
                     break;
                 }
 

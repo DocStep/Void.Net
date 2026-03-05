@@ -26,7 +26,7 @@ internal partial class FormUsers : NetForm {
     new internal void Show () {
         base.Show();
 
-        Text = $"{NetConfig.Name} ({Program.Client.Config.config_nameV})";
+        Text = $"{NetConfig.NameUsers} ({Program.Client.Config.login})";
     }
     new internal void Hide () {
         base.Hide();

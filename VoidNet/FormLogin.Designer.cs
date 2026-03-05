@@ -34,6 +34,7 @@ partial class FormLogin {
         NewPasswordText = new Label();
         NewPasswordTextField = new TextBox();
         HostCheckBox = new CheckBox();
+        AutoLoginCheckBox = new CheckBox();
         SuspendLayout();
         // 
         // LoginTextField
@@ -48,7 +49,6 @@ partial class FormLogin {
         LoginTextField.Name = "LoginTextField";
         LoginTextField.Size = new Size(358, 19);
         LoginTextField.TabIndex = 0;
-        LoginTextField.TextChanged += LoginTextField_TextChanged;
         LoginTextField.KeyDown += LoginTextField_KeyDown;
         // 
         // LoginButton
@@ -119,7 +119,7 @@ partial class FormLogin {
         PasswordTextField.Name = "PasswordTextField";
         PasswordTextField.Size = new Size(358, 19);
         PasswordTextField.TabIndex = 10;
-        PasswordTextField.TextChanged += PasswordTextField_TextChanged;
+        PasswordTextField.UseSystemPasswordChar = true;
         // 
         // NewPasswordText
         // 
@@ -145,7 +145,7 @@ partial class FormLogin {
         NewPasswordTextField.Name = "NewPasswordTextField";
         NewPasswordTextField.Size = new Size(358, 19);
         NewPasswordTextField.TabIndex = 12;
-        NewPasswordTextField.TextChanged += NewPasswordTextField_TextChanged;
+        NewPasswordTextField.UseSystemPasswordChar = true;
         // 
         // HostCheckBox
         // 
@@ -153,12 +153,24 @@ partial class FormLogin {
         HostCheckBox.Checked = true;
         HostCheckBox.CheckState = CheckState.Checked;
         HostCheckBox.FlatStyle = FlatStyle.Flat;
-        HostCheckBox.Location = new Point(13, 150);
+        HostCheckBox.Location = new Point(310, 150);
         HostCheckBox.Name = "HostCheckBox";
         HostCheckBox.Size = new Size(61, 23);
         HostCheckBox.TabIndex = 13;
         HostCheckBox.Text = "Host";
         HostCheckBox.UseVisualStyleBackColor = true;
+        // 
+        // AutoLoginCheckBox
+        // 
+        AutoLoginCheckBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        AutoLoginCheckBox.AutoSize = true;
+        AutoLoginCheckBox.FlatStyle = FlatStyle.Flat;
+        AutoLoginCheckBox.Location = new Point(13, 150);
+        AutoLoginCheckBox.Name = "AutoLoginCheckBox";
+        AutoLoginCheckBox.Size = new Size(115, 23);
+        AutoLoginCheckBox.TabIndex = 14;
+        AutoLoginCheckBox.Text = "Auto login";
+        AutoLoginCheckBox.UseVisualStyleBackColor = true;
         // 
         // FormLogin
         // 
@@ -167,6 +179,7 @@ partial class FormLogin {
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
         ClientSize = new Size(384, 221);
+        Controls.Add(AutoLoginCheckBox);
         Controls.Add(HostCheckBox);
         Controls.Add(NewPasswordTextField);
         Controls.Add(NewPasswordText);
@@ -201,4 +214,5 @@ partial class FormLogin {
     private Label NewPasswordText;
     private TextBox NewPasswordTextField;
     private CheckBox HostCheckBox;
+    private CheckBox AutoLoginCheckBox;
 }
