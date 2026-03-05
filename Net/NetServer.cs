@@ -19,15 +19,11 @@ internal sealed class NetServer : NetMember {
         colorLogError = ConsoleColor.Red;
 
         guid = NetConfig.guid;
-        uuid = NetConfig.uuid;
-        id = NetConfig.id;
     }
 
     //private static readonly Guid Guid = default;
 
     private Guid guid;
-    private string uuid;
-    private long id;
     internal const string Name = "Server";
     internal const string nameBroadcasterConsole = "ServerBroadcaster";
 

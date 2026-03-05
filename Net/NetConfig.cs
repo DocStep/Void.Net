@@ -14,7 +14,6 @@ public static class NetConfig {
     internal const int connectAttempts = 5;
     internal const int connectDelay = 200;
 
-    //internal static bool doRehost = true;
     internal static readonly int queueMax = 1;
 
     /// <summary> 1 byte type + 4 bytes length </summary>
