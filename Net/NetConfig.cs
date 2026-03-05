@@ -100,8 +100,9 @@ public static class NetConfig {
 
     internal static string message_resgistered (string login) => $"Registered: {login}";
     internal static string message_notRegistered (string login) => $"Not registered: {login}";
-    internal static readonly string message_wrongPassword = "Wrong password";
     internal static readonly string message_invalidPassword = "Invalid password";
+    internal static readonly string message_invalidNewPassword = "Invalid new password";
+    internal static readonly string message_wrongPassword = "Wrong password";
     internal static readonly string message_refused = "Refused";
     internal static readonly string message_passwordChangeRefused = $"Password change refused";
     internal static string message_passwordChangeRefusedFull (string passwordNew) => $"{message_passwordChangeRefused}: {passwordNew}";

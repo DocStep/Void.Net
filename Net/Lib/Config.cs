@@ -17,10 +17,10 @@ internal class Config {
     [JsonProperty("autoLogin")] internal bool autoLogin = false;
 
     /// Temp
-    [JsonIgnore] internal string config_newPassword = string.Empty;
+    [JsonIgnore] internal string newPassword = string.Empty;
     internal void ChangePassword () {
-        password = config_newPassword;
-        config_newPassword = string.Empty;
+        password = newPassword;
+        newPassword = string.Empty;
         Save();
     }
 

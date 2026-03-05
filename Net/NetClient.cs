@@ -195,7 +195,7 @@ internal class NetClient : NetMember {
     }
     internal async void ChangePassword () {
         Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login, 
-            Config.password, Config.config_newPassword);
+            Config.password, Config.newPassword);
         await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
     }
 
@@ -378,10 +378,11 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
                     de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
-                    Dirs.DirectoryExists(Dirs.filesFolder);
+
+                    Dirs.DirectoryExists(Dirs.chatFileFolderPath(packet_File.chatGuid.ToString()));
                     string path = Path.Combine(Dirs.filesFolder, packet_File.name);
-                    await File.WriteAllBytesAsync(path, Crypt.Decrypt(packet_File.cypher));
-                    de_File_Server_Finished?.Invoke(packet_File.name);
+                    await File.WriteAllBytesAsync(Dirs.chatFilePath(packet_File.chatGuid.ToString()), Crypt.Decrypt(packet_File.cypher));
+                    de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
                 }
                 return;
 

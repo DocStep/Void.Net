@@ -55,30 +55,36 @@ internal partial class FormLogin : NetForm {
         string name = LoginTextField.Text;
         if (string.IsNullOrEmpty(name)) return;
 
-        string password = PasswordTextField.Text;
-        if (!NetConfig.isValidPassword(password)) {
-            Log("Invalid password");
+        if (!NetConfig.isValidPassword(PasswordTextField.Text)) {
+            Log(NetConfig.message_invalidPassword);
             return;
         }
 
-        string newPassword = NewPasswordTextField.Text;
-        if (!string.IsNullOrEmpty(newPassword)) {
-            if (!NetConfig.isValidPassword(newPassword)) {
-                Log("Invalid new password");
-                return;
-            }
-            FormLock(false);
-            Program.Client.ChangePassword();
+        if (!string.IsNullOrEmpty(NewPasswordTextField.Text)) {
+            ChangePassword_Send();
         } else {
-            LogInSend();
+            LogIn_Send();
         }
     }
-
-    private void LogInSend () {
-        FormLock(false);
+    private void LogIn_Send () {
+        LockElement(false);
+        Program.Client.Config.login = LoginTextField.Text;
+        Program.Client.Config.password = PasswordTextField.Text;
+        Program.Client.Config.autoLogin = AutoLoginCheckBox.Checked;
+        Program.Client.Config.host = HostCheckBox.Checked;
         Program.Client.LoginRequest();
     }
-
+    private void ChangePassword_Send () {
+        if (!NetConfig.isValidPassword(NewPasswordTextField.Text)) {
+            Log(NetConfig.message_invalidNewPassword);
+            return;
+        }
+        LockElement(false);
+        Program.Client.Config.login = LoginTextField.Text;
+        Program.Client.Config.password = PasswordTextField.Text;
+        Program.Client.Config.newPassword = NewPasswordTextField.Text;
+        Program.Client.ChangePassword();
+    }
 
 
 
@@ -92,10 +98,11 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        if (!Program.Client.Config.autoLogin) {
+        LockElement(true);
+        /*if (!Program.Client.Config.autoLogin) {
             StatusText.Text = message;
             LoginButton.Enabled = false;
-        }
+        }*/
     }
     private void Connected (string message) {
         if (InvokeRequired) {
@@ -107,7 +114,7 @@ internal partial class FormLogin : NetForm {
         }
 
         if (Program.Client.Config.autoLogin) {
-            LogInSend();
+            LogIn_Send();
         } else {
             StatusText.Text = message;
             LoginButton.Enabled = true;
@@ -148,7 +155,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        FormLock(false);
+        LockElement(false);
         
         StatusText.Text = message;
     }
@@ -161,7 +168,7 @@ internal partial class FormLogin : NetForm {
 
         Program.Client.Config.login = LoginTextField.Text;
         Program.Client.Config.password = NewPasswordTextField.Text;
-        Program.Client.Config.config_newPassword = string.Empty;
+        Program.Client.Config.newPassword = string.Empty;
         Program.Client.Config.Save();
 
         PasswordTextField.Text = Program.Client.Config.password;
@@ -191,7 +198,7 @@ internal partial class FormLogin : NetForm {
 
 
 
-    private void FormLock (bool locked) {
+    private void LockElement (bool locked) {
         bool enabled = !locked;
 
         LoginTextField.Enabled = enabled;

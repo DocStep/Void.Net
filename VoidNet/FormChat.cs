@@ -8,21 +8,21 @@ internal partial class FormChat : NetForm {
         InitializeComponent();
         ApplyTheme();
 
-        Program.Client.de_Chat_Server += Chat_Message_Server_Received;
-        Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
+        Program.Client.de_Rehost += Reset;
 
-        Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
-        Program.Client.de_Server_Message_Status += Server_Status_Received;
+        Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
 
         Program.Client.de_Server_Room_Add += Room_Add;
         Program.Client.de_Server_Room_All += Room_All;
         Program.Client.de_Server_Room_Remove += Room_Remove;
 
+        Program.Client.de_Chat_Server += Chat_Message_Server_Received;
+        Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
+
+        Program.Client.de_Server_Message_Status += Server_Status_Received;
 
         Program.Client.de_File_Server += Server_Status_Received;
-        Program.Client.de_File_Server_Finished += File_Download_Finished;
-
-        Program.Client.de_Rehost += Reset;
+        Program.Client.de_File_Server_Finished += Server_Status_Received;
 
 
         ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_deleteRoom);
@@ -97,15 +97,18 @@ internal partial class FormChat : NetForm {
                 case "rooms":
                     Program.Client.Console_WriteRooms();
                     break;
-                case "file":
-                    if (parts.Length < 2) return;
+                case "file": {
+                        if (parts.Length < 2) return;
 
-                    string path = command.Substring("file".Length+1);
-                    if (!File.Exists(path)) return;
+                        string path = command.Substring("file".Length+1);
+                        if (!File.Exists(path)) return;
 
-                    TextField.Text = string.Empty; {
-                        Dirs.DirectoryExists(Dirs.filesFolder);
-                        string pathNew = Path.Combine(Dirs.fileFolderPath, Path.GetFileName(path));
+                        TextField.Text = string.Empty;
+                    
+                        Guid guidTarget = getSelectedChatGuid();
+                        string guidTargetString = guidTarget.ToString();
+                        Dirs.DirectoryExists(Dirs.chatFileFolderPath(guidTargetString));
+                        string pathNew = Path.Combine(Dirs.chatFileFolderPath(guidTargetString), Path.GetFileName(path));
 
                         if (!File.Exists(pathNew))
                             File.Copy(path, pathNew, false);
@@ -114,12 +117,12 @@ internal partial class FormChat : NetForm {
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
 
-                        Guid guidTarget = getSelectedChatGuid();
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
                         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
                         StatusText.Text = string.Empty;
+
+                        return;
                     }
-                    return;
                 default:
                     return;
             }
@@ -194,14 +197,18 @@ internal partial class FormChat : NetForm {
         AddMessage(chatMessage_Runtime);
     }
 
-    internal void Server_Status_Received (string message) {
+    internal async void Server_Status_Received (string message) {
         if (InvokeRequired) {
             Invoke(() => Server_Status_Received(message));
             return;
         }
 
         StatusText.Text = message;
+
+        await Task.Delay(5000);
+        StatusText.Text = string.Empty;
     }
+
 
 
     internal void Room_Add (string name) {
@@ -243,16 +250,6 @@ internal partial class FormChat : NetForm {
         RoomMessagesResolve(Program.Client.Rooms[idx]);
     }
 
-
-    internal void File_Download_Finished (string message) {
-        if (InvokeRequired) {
-            Invoke(() => File_Download_Finished(message));
-            return;
-        }
-
-        StatusText.Text = string.Empty;
-        AddMessage(NetConfig.message_downloaded(message), NetConfig.currectTimeLong);
-    }
 
 
     private void UsersButton_Click (object sender, EventArgs e) {
