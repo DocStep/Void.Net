@@ -7,12 +7,12 @@ internal class Packet_File {
     protected Packet_File () { }
     internal Packet_File (string name, byte[] payload, Guid chatGuid) {
         this.name = name;
-        this.payload = payload;
+        this.cypher = Crypt.Encrypt(payload);
         this.chatGuid = chatGuid;
     }
 
     internal string name;
-    internal byte[] payload;
+    internal byte[] cypher;
     internal Guid chatGuid;
 
 }

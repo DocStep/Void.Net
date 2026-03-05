@@ -359,8 +359,8 @@ internal sealed class NetServer : NetMember {
                     packet_Message_Server.chatGuid = room.chatGuid;
                     room.Messages.Add(packet_Message_Server);
                     var list = clientsInRoom(room);
-                    await SendMessage_List(list, PacketTypes.Chat_Server, 
-                        packet_Message_Server.ToJson().ToPayload());
+                    string message = packet_Message_Server.ToJson();
+                    await SendMessage_List(list, PacketTypes.Chat_Server, packet_Message_Server.ToJson().ToPayload(), true);
                 }
                 return;
             case PacketTypes.File_Client: {
@@ -375,8 +375,7 @@ internal sealed class NetServer : NetMember {
                     clientsNotify.Add(tcpClient);
                     Packet_ServerMessage packet_ServerMessage = 
                         new Packet_ServerMessage(NetConfig.message_fileSent(clientInfo.login, packet_File.name), packet_File.chatGuid);
-                    await SendMessage_List(clientsNotify, PacketTypes.Server_Message, 
-                        packet_ServerMessage.ToJson().ToPayload());
+                    await SendMessage_List(clientsNotify, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
 
                     await SendMessage_List(clientsFile, PacketTypes.File_Server, payload);
                 }

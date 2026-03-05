@@ -11,7 +11,7 @@ internal static class Crypt {
     internal const string password = "blocked";
 
 
-    internal static string Encrypt (string plainText, string password) {
+    /*internal static string Encrypt (string plainText, string password) {
         byte[] salt = RandomNumberGenerator.GetBytes(16);
 
         using var key = new Rfc2898DeriveBytes(password, salt, 100_000, HashAlgorithmName.SHA256);
@@ -52,22 +52,24 @@ internal static class Crypt {
         byte[] plainBytes = decryptor.TransformFinalBlock(cipherText, 0, cipherText.Length);
 
         return Encoding.UTF8.GetString(plainBytes);
-    }
+    }*/
 
 
-    internal static byte[] Encrypt (byte[] data) {
-        byte[] hash = SHA256.HashData(data);
+    private static readonly byte[] Mask = Encoding.UTF8.GetBytes("cZX\\%[%!9^/~K^h#,j)hA3|gEnA|ejnZ=4pZFj^kqax_&K.:H_cHaG'alK./ujm:");
+
+    public static byte[] Encrypt (byte[] data) {
         byte[] result = new byte[data.Length];
         for (int i = 0; i < data.Length; i++)
-            result[i] = (byte)(data[i] ^ hash[i % hash.Length]);
+            result[i] = (byte)(data[i] ^ Mask[i % Mask.Length]);
         return result;
     }
-    public static byte[] Encrypt (string message) => Encrypt(Encoding.UTF8.GetBytes(message));
+    public static byte[] EncryptString (string text) => Encrypt(Encoding.UTF8.GetBytes(text));
+    public static string EncryptToString (string text) => Convert.ToBase64String(EncryptString(text));
 
-    public static byte[] Decrypt (byte[] cipher) {
-        return Encrypt(cipher);
-    }
-    public static string DecryptToString (byte[] cipher) => Encoding.UTF8.GetString(Decrypt(cipher));
+
+    public static byte[] Decrypt (byte[] cipher) => Encrypt(cipher);
+    public static string DecryptToString (byte[] cipher) => Encoding.UTF8.GetString(Encrypt(cipher));
+    public static string DecryptFromString (string base64) => DecryptToString(Convert.FromBase64String(base64));
 
 
 }

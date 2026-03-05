@@ -7,12 +7,16 @@ internal class Packet_Chat_Client {
     protected Packet_Chat_Client () { }
     internal Packet_Chat_Client (string message, Guid guidTarget) {
         guid = NetConfig.guid;
-        this.message = message;
-        this.chatGuid = guidTarget;
+        cipher = Crypt.EncryptString(message);
+        chatGuid = guidTarget;
     }
-    
+    internal Packet_Chat_Client (byte[] cipher, Guid guidTarget) {
+        guid = NetConfig.guid;
+        this.cipher = cipher;
+        chatGuid = guidTarget;
+    }
+
     internal Guid guid;
     internal Guid chatGuid;
-    internal string message;
-
+    internal byte[] cipher;
 }

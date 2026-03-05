@@ -29,6 +29,7 @@ internal static class Program {
 
             Client = new NetClient();
 
+            
             ApplicationConfiguration.Initialize();
 
             Application.EnableVisualStyles();
@@ -40,7 +41,7 @@ internal static class Program {
             Application.Run(FormLogin);
 
         } catch (Exception ex) {
-            CrashHandlers.WriteCrashLog(ex, "Main.Catch");
+            CrashHandlers.WriteCrashLog(ex, $"{nameof(Program)}.{nameof(Main)}");
         } finally {
             if (Program.Client.tcpClient.Connected)
                 Program.Client.tcpClient.Close();

@@ -380,7 +380,7 @@ internal class NetClient : NetMember {
                     de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
                     Dirs.DirectoryExists(Dirs.filesFolder);
                     string path = Path.Combine(Dirs.filesFolder, packet_File.name);
-                    await File.WriteAllBytesAsync(path, packet_File.payload);
+                    await File.WriteAllBytesAsync(path, Crypt.Decrypt(packet_File.cypher));
                     de_File_Server_Finished?.Invoke(packet_File.name);
                 }
                 return;

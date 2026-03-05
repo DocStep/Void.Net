@@ -9,27 +9,27 @@ internal class Packet_Chat_Server {
         guid = NetConfig.guid;
         this.chatGuid = chatGuid;
         this.userGuid = userGuid;
-        this.message = message;
+        this.cipher = Crypt.EncryptString(message);
         timestamp = NetConfig.currectTimeLong;
     }
     internal Packet_Chat_Server (Packet_Chat_Client packet_Message_Client, Guid userGuid) {
         guid = NetConfig.guid;
-        chatGuid = packet_Message_Client.chatGuid;
         this.userGuid = userGuid;
-        message = packet_Message_Client.message;
+        chatGuid = packet_Message_Client.chatGuid;
+        cipher = packet_Message_Client.cipher;
         timestamp = NetConfig.currectTimeLong;
     }
 
 
     internal Guid guid;
-    internal Guid chatGuid;
     internal Guid userGuid;
-    internal string message;
+    internal Guid chatGuid;
+    internal byte[] cipher;
     internal long timestamp;
 
 
     internal Packet_Chat_Client To_Packet_Message_Client () {
-        return new Packet_Chat_Client(message, chatGuid);
+        return new Packet_Chat_Client(cipher, chatGuid);
     }
 
 }
