@@ -27,4 +27,11 @@ internal class libf {
         DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ref color, sizeof(int));
     }
 
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetWindowTheme (IntPtr hWnd, string pszSubAppName, string pszSubIdList);
+
+    internal static void Apply (IntPtr handle) {
+        SetWindowTheme(handle, "DarkMode_Explorer", null);
+    }
+
 }

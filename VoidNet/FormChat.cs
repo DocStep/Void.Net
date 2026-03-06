@@ -8,6 +8,7 @@ internal partial class FormChat : NetForm {
         InitializeComponent();
         ApplyTheme();
 
+        Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
         Program.Client.de_Rehost += Reset;
 
         Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
@@ -104,7 +105,7 @@ internal partial class FormChat : NetForm {
                         if (!File.Exists(path)) return;
 
                         TextField.Text = string.Empty;
-                    
+
                         Guid guidTarget = getSelectedChatGuid();
                         string guidTargetString = guidTarget.ToString();
                         Dirs.DirectoryExists(Dirs.chatFileFolderPath(guidTargetString));
@@ -342,5 +343,10 @@ internal partial class FormChat : NetForm {
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
     }
 
+    private void FormChat_ResizeEnd (object sender, EventArgs e) {
+        Program.Client.Config.width = Size.Width;
+        Program.Client.Config.height = Size.Height;
+        Program.Client.Config.Save();
+    }
 
 }
