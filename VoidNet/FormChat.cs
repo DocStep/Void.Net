@@ -343,7 +343,14 @@ internal partial class FormChat : NetForm {
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
     }
 
+    private Size size;
+
+    private void FormChat_ResizeBegin (object sender, EventArgs e) {
+        size = Size;
+    }
     private void FormChat_ResizeEnd (object sender, EventArgs e) {
+        if (size == Size) return;
+
         Program.Client.Config.width = Size.Width;
         Program.Client.Config.height = Size.Height;
         Program.Client.Config.Save();

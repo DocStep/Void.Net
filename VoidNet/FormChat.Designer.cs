@@ -151,6 +151,7 @@ partial class FormChat {
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Void.Net";
         FormClosing += FormChat_FormClosing;
+        ResizeBegin += FormChat_ResizeBegin;
         ResizeEnd += FormChat_ResizeEnd;
         DragDrop += FormChat_DragDrop;
         DragEnter += FormChat_DragEnter;
