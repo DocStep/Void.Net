@@ -116,10 +116,9 @@ internal class NetClient : NetMember {
         string message;
         using UdpClient udpClient = new UdpClient();
         udpClient.EnableBroadcast = true;
-
-        byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
         IPEndPoint broadcast = new IPEndPoint(IPAddress.Broadcast, port);
 
+        byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
         for (int i = 0; i < attemptsConnect; i++) {
             await udpClient.SendAsync(data, data.Length, broadcast);
             var receiveTask = udpClient.ReceiveAsync();
@@ -190,7 +189,7 @@ internal class NetClient : NetMember {
 
     internal async void LoginRequest () {
         Packet_Login_Request packet_Login_ClientRequest = 
-            new Packet_Login_Request(Config.login, Config.password, Config.host);
+            new Packet_Login_Request(NetConfig.version, Config.login, Config.password, Config.host);
         await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
     internal async void ChangePassword () {

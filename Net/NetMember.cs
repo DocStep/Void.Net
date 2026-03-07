@@ -10,8 +10,10 @@ namespace VoidNet;
 internal class NetMember {
     internal NetMember (string name) {
         this.name = name;
+        guid = NetConfig.guid;
     }
     internal readonly string name = string.Empty;
+    protected Guid guid;
 
 
     protected const string DISCOVER_MESSAGE = "DISCOVER_VOID_SERVER";
@@ -25,7 +27,7 @@ internal class NetMember {
 
 
     protected async Task HandleClient (TcpClient tcpClient, bool debug) {
-        LogInfo("Handle Receiving Start");
+        LogInfo($"Handle Receiving Start at {guid}");
         try {
             while (true) {
                 if (!tcpClient.Connected) {
@@ -52,7 +54,7 @@ internal class NetMember {
             LogError($"Unexpected error:\n{ex}");
         } finally {
             tcpClient.Close();
-            LogInfo("Handle Receiving ended");
+            LogInfo($"Handle Receiving ended at {guid}");
             await HandleConnectionLost(tcpClient);
         }
     }
