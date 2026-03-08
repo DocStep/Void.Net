@@ -41,7 +41,10 @@ internal static class Program {
             Application.Run(FormLogin);
 
         } catch (Exception ex) {
-            CrashHandlers.WriteCrashLog(ex, $"{nameof(Program)}.{nameof(Main)}");
+            string src = $"{nameof(Program)}.{nameof(Main)}";
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Error: {src}");
+            CrashHandlers.WriteCrashLog(ex, src);
         } finally {
             if (Program.Client.tcpClient.Connected)
                 Program.Client.tcpClient.Close();

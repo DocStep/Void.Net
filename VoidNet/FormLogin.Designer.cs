@@ -156,19 +156,18 @@ partial class FormLogin {
         HostCheckBox.Location = new Point(310, 150);
         HostCheckBox.Name = "HostCheckBox";
         HostCheckBox.Size = new Size(61, 23);
-        HostCheckBox.TabIndex = 13;
+        HostCheckBox.TabIndex = 15;
         HostCheckBox.Text = "Host";
         HostCheckBox.UseVisualStyleBackColor = true;
         // 
         // AutoLoginCheckBox
         // 
-        AutoLoginCheckBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         AutoLoginCheckBox.AutoSize = true;
         AutoLoginCheckBox.FlatStyle = FlatStyle.Flat;
         AutoLoginCheckBox.Location = new Point(13, 150);
         AutoLoginCheckBox.Name = "AutoLoginCheckBox";
         AutoLoginCheckBox.Size = new Size(115, 23);
-        AutoLoginCheckBox.TabIndex = 14;
+        AutoLoginCheckBox.TabIndex = 16;
         AutoLoginCheckBox.Text = "Auto login";
         AutoLoginCheckBox.UseVisualStyleBackColor = true;
         // 

@@ -344,7 +344,6 @@ internal partial class FormChat : NetForm {
     }
 
     private Size size;
-
     private void FormChat_ResizeBegin (object sender, EventArgs e) {
         size = Size;
     }

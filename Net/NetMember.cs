@@ -10,8 +10,10 @@ namespace VoidNet;
 internal class NetMember {
     internal NetMember (string name) {
         this.name = name;
+        guid = NetConfig.guid;
     }
     internal readonly string name = string.Empty;
+    protected Guid guid;
 
 
     protected const string DISCOVER_MESSAGE = "DISCOVER_VOID_SERVER";
@@ -25,7 +27,7 @@ internal class NetMember {
 
 
     protected async Task HandleClient (TcpClient tcpClient, bool debug) {
-        LogInfo("Handle Receiving Start");
+        LogInfo($"Handle Receiving Start at {guid}");
         try {
             while (true) {
                 if (!tcpClient.Connected) {
@@ -38,6 +40,7 @@ internal class NetMember {
                 if (payload == null) {
                     /// <> <?>
                     //tcpClient.Close();
+                    LogWarning("payload == null");
                     break;
                 }
 
@@ -45,14 +48,14 @@ internal class NetMember {
                 HandleMessage(tcpClient, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
-            LogError("Server connection reset (unexpected disconnect)");
+            LogError("Error: Server connection reset (unexpected disconnect)");
         } catch (IOException) {
-            LogWarning("Server disconnected gracefully");
+            LogWarning("Error: Server disconnected gracefully");
         } catch (Exception ex) {
-            LogError($"Unexpected error:\n{ex}");
+            LogError($"Error: Unexpected:\n{ex}");
         } finally {
             tcpClient.Close();
-            LogInfo("Handle Receiving ended");
+            LogWarning($"Handle Receiving ended at {guid}");
             await HandleConnectionLost(tcpClient);
         }
     }
@@ -93,6 +96,7 @@ internal class NetMember {
         
     }
     protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {
+        LogWarning("ListenerRead0");
         if (debug) LogWarning(NetConfig.message_clientDisconnected(debugPrefix));
     }
 
@@ -112,7 +116,9 @@ internal class NetMember {
             LogError("Stream closes");
         } catch (SocketException) {
             /// Socket exception
-            LogError("Socket exception");
+            LogError("Send Error: Socket exception");
+        } catch (Exception) {
+            LogError("Send Error");
         }
     }
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {

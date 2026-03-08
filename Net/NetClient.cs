@@ -100,6 +100,7 @@ internal class NetClient : NetMember {
 
 
     internal async void Start (bool startHandler) {
+        LogInfo(NetConfig.message_clientStart(guid));
         if (tcpClient != null) {
             tcpClient.Close();
             tcpClient.Dispose();
@@ -116,10 +117,9 @@ internal class NetClient : NetMember {
         string message;
         using UdpClient udpClient = new UdpClient();
         udpClient.EnableBroadcast = true;
-
-        byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
         IPEndPoint broadcast = new IPEndPoint(IPAddress.Broadcast, port);
 
+        byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
         for (int i = 0; i < attemptsConnect; i++) {
             await udpClient.SendAsync(data, data.Length, broadcast);
             var receiveTask = udpClient.ReceiveAsync();
@@ -149,12 +149,16 @@ internal class NetClient : NetMember {
 
     internal async Task TryConnect () {
         if (!await Connect()) {
+            if (Config.host)
+                await Server.NetServer.Start();
+            await Connect();
+        }
+        /*if (!await Connect()) {
             if (Config.host) {
                 await Server.NetServer.Start();
-
             }
         }
-        while (!await Connect()) { };
+        while (!await Connect()) { };*/
     }
     internal async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
@@ -190,7 +194,7 @@ internal class NetClient : NetMember {
 
     internal async void LoginRequest () {
         Packet_Login_Request packet_Login_ClientRequest = 
-            new Packet_Login_Request(Config.login, Config.password, Config.host);
+            new Packet_Login_Request(NetConfig.version, Config.login, Config.password, Config.host);
         await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
     internal async void ChangePassword () {

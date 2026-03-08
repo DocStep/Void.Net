@@ -14,9 +14,9 @@ internal partial class FormLogin : NetForm {
         StatusText.Text = string.Empty;
 
         Program.Client.de_ConnectionAttempt += ConnectionAttempt;
-        Program.Client.de_Connecting += StatusUpdate;
+        Program.Client.de_Connecting += ServerStatus_Received;
         Program.Client.de_Connected += Connected;
-        Program.Client.de_NoServerBroadcaster += StatusUpdate;
+        Program.Client.de_NoServerBroadcaster += ServerStatus_Received;
 
         Program.Client.de_Login_Accepted += Login_Accepted;
         Program.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
@@ -79,6 +79,7 @@ internal partial class FormLogin : NetForm {
             Log(NetConfig.message_invalidNewPassword);
             return;
         }
+
         LockElement(false);
         Program.Client.Config.login = LoginTextField.Text;
         Program.Client.Config.password = PasswordTextField.Text;
@@ -98,7 +99,8 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        LockElement(true);
+        if (!Program.Client.Config.autoLogin)
+            LockElement(true);
         /*if (!Program.Client.Config.autoLogin) {
             StatusText.Text = message;
             LoginButton.Enabled = false;
@@ -113,6 +115,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
+        LockElement(false);
         if (Program.Client.Config.autoLogin) {
             LogIn_Send();
         } else {
@@ -121,11 +124,11 @@ internal partial class FormLogin : NetForm {
         }
     }
 
-    private void StatusUpdate (string message) {
+    private void ServerStatus_Received (string message) {
         if (InvokeRequired) {
             Invoke(() => {
                 if (IsDisposed) return;
-                StatusUpdate(message);
+                ServerStatus_Received(message);
             });
             return;
         }
@@ -199,18 +202,23 @@ internal partial class FormLogin : NetForm {
 
 
     private void LockElement (bool locked) {
+        //return;
         bool enabled = !locked;
 
         LoginTextField.Enabled = enabled;
         PasswordTextField.Enabled = enabled;
         NewPasswordTextField.Enabled = enabled;
-        AutoLoginCheckBox.Enabled = enabled;
         HostCheckBox.Enabled = enabled;
+        AutoLoginCheckBox.Enabled = enabled;
         LoginButton.Enabled = enabled;
 
         if (enabled) {
             StatusText.Text = string.Empty;
+            HostCheckBox.FlatStyle = FlatStyle.Flat;
+            AutoLoginCheckBox.FlatStyle = FlatStyle.Flat;
         } else {
+            HostCheckBox.FlatStyle = FlatStyle.System;
+            AutoLoginCheckBox.FlatStyle = FlatStyle.System;
             StatusText.Text = $"Waiting {Server.NetServer.Name} response...";
         }
     }

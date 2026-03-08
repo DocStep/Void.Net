@@ -9,4 +9,7 @@ internal enum LoginCodes {
     AlreadyConnected = 3,
 
     InvalidPassword = 5,
+
+    Version_Warning = 10,
+    Version_Incompatible = 11,
 }

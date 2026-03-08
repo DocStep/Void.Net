@@ -17,13 +17,10 @@ internal sealed class NetServer : NetMember {
         colorLogInfo = ConsoleColor.White;
         colorLogWarning = ConsoleColor.Yellow;
         colorLogError = ConsoleColor.Red;
-
-        guid = NetConfig.guid;
     }
 
     //private static readonly Guid Guid = default;
-
-    private Guid guid;
+    
     internal const string Name = "Server";
     internal const string nameBroadcasterConsole = "ServerBroadcaster";
 
@@ -52,7 +49,7 @@ internal sealed class NetServer : NetMember {
     }
 
     private async Task StartServer () {
-        LogInfo(NetConfig.message_serverStart);
+        LogInfo(NetConfig.message_serverStart(guid));
 
         List<ClientInfo> clientInfos = await LoginsAll_Load(debug: true);
         ClientLogins.AddRange(clientInfos);
@@ -72,7 +69,7 @@ internal sealed class NetServer : NetMember {
     }
 
     private async Task StartBroadcaster (int port) {
-        LogInfo(NetConfig.message_broadcasterStart);
+        LogInfo(NetConfig.message_broadcasterStart(guid));
         UdpClient udpClient = new UdpClient(port);
         udpClient.EnableBroadcast = true;
 
@@ -106,7 +103,7 @@ internal sealed class NetServer : NetMember {
                     ClientInfo clientInfo = login_info(message_Login_Request.login);
 
                     Packet_ServerMessage_Status packet_ServerMessage_Status = null;
-                    switch (CanConnectClient(tcpClient, message_Login_Request.login, message_Login_Request.password, clientInfo)) {
+                    switch (CanConnectClient(tcpClient, message_Login_Request, clientInfo)) {
                         case LoginCodes.Accepted:
                             if (clientInfo.hostable != message_Login_Request.hostable) {
                                 clientInfo.hostable = message_Login_Request.hostable;
@@ -115,6 +112,9 @@ internal sealed class NetServer : NetMember {
                             await ConnectClient(tcpClient, clientInfo);
                             return;
 
+                        case LoginCodes.Version_Incompatible:
+                            packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_versionIncompatible);
+                            break;
                         case LoginCodes.WrongPassword:
                             packet_ServerMessage_Status = new Packet_ServerMessage_Status(NetConfig.message_wrongPassword);
                             break;
@@ -458,16 +458,20 @@ internal sealed class NetServer : NetMember {
 
 
 
-    internal LoginCodes CanConnectClient (TcpClient tcpClient, string login, string password, ClientInfo clientInfo) {
-        if (!NetConfig.isValidPassword(password)) return LoginCodes.InvalidPassword;
+    internal LoginCodes CanConnectClient (TcpClient tcpClient, Packet_Login_Request message_Login_Request, ClientInfo clientInfo) {
+        if (!NetConfig.isValidVersion(message_Login_Request.netVersion, NetConfig.versionMin, NetConfig.versionMax)) 
+            return LoginCodes.Version_Incompatible;
+        
+        if (!NetConfig.isValidPassword(message_Login_Request.password)) 
+            return LoginCodes.InvalidPassword;
 
         if (clientInfo != null) {
             /// Registered
-            ClientInfo clientConnectedInfo = login_clientInfoKV(login).Value;
+            ClientInfo clientConnectedInfo = login_clientInfoKV(message_Login_Request.login).Value;
             if (clientConnectedInfo != null)
                 return LoginCodes.AlreadyConnected;
 
-            if (!PasswordHasher.Verify(password, clientInfo)) 
+            if (!PasswordHasher.Verify(message_Login_Request.password, clientInfo)) 
                 return LoginCodes.WrongPassword;
         } else {
             /// Not registered

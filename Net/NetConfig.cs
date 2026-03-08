@@ -7,6 +7,10 @@ namespace VoidNet;
 
 public static class NetConfig {
 
+    internal const string version = "0.2.0.0";
+    internal const string versionMin = "0.2.0.0";
+    internal const string versionMax = "0.3.0.0";
+
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
     internal static bool debugClient = false;
@@ -79,10 +83,12 @@ public static class NetConfig {
 
 
 
-    internal static readonly string message_serverStart = 
+    internal static string message_serverStart (Guid guid) => 
         $"Start {Server.NetServer.Name} ({guid}) at {IPAddress.Any}:{NetConfig.port}";
-    internal static readonly string message_broadcasterStart = 
+    internal static string message_broadcasterStart (Guid guid) => 
         $"Start {Server.NetServer.nameBroadcasterConsole} ({guid}) at {IPAddress.Any}:{NetConfig.portBroadcaster}";
+    internal static string message_clientStart (Guid guid) =>
+        $"Start {NetClient.Name} ({guid})";
 
     internal static string message_connectionAttempt (int attempt) => $"Waiting for {Server.NetServer.Name}...{attempt}";
     internal static readonly string message_noBroadcaster = $"No {Server.NetServer.nameBroadcasterConsole}...";
@@ -107,6 +113,8 @@ public static class NetConfig {
     internal static readonly string message_passwordChangeRefused = $"Password change refused";
     internal static string message_passwordChangeRefusedFull (string passwordNew) => $"{message_passwordChangeRefused}: {passwordNew}";
     internal static string message_passwordChangeAccepted (string login) => $"Password change accepted for: {login}";
+    internal static readonly string message_versionIncompatible = $"Incompatible version";
+    //internal static string message_versionWarning () => $"";
     
     internal static string message_roomName (string login1, string login2) => $"{login1}, {login2}";
     internal static string message_noTargetRoom (Guid chatGuid) => $"No target Room for: {chatGuid}";
@@ -145,12 +153,19 @@ public static class NetConfig {
         ' ', '|', ':', 
     };
 
+    internal static bool isValidVersion (string version, string versionMinInclude, string versionMaxExclude) {
+        if (!Version.TryParse(version, out Version ver)) return false;
+        if (!Version.TryParse(versionMinInclude, out Version verMin)) return false;
+        if (!Version.TryParse(versionMaxExclude, out Version verMax)) return false;
+
+        return verMin <= ver && ver < verMax;
+    }
+
     internal static bool isValidPassword (string input) {
         if (string.IsNullOrEmpty(input)) return false;
         if (input.Length < 4) return false;
-        for (int i = 0; i < invalidPasswordCharacters.Count; i++) {
+        for (int i = 0; i < invalidPasswordCharacters.Count; i++) 
             if (input.Contains(invalidPasswordCharacters[i])) return false;
-        }
 
         return true;
     }
