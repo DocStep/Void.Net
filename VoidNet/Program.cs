@@ -15,6 +15,12 @@ internal static class Program {
             bool enableConsole = args.Contains("-console");
             if (enableConsole) libn.ConsoleStart();
 
+            bool enableConsoleClient = args.Contains("-client");
+            if (enableConsoleClient) {
+                libn.ConsoleStart();
+                NetConfig.debugClient = enableConsoleClient;
+            }
+
             for (int i = 0; i < args.Length; i++) {
                 if (args[i] == "-port" && i+1 < args.Length) {
                     if (int.TryParse(args[i+1], out int port))
@@ -24,7 +30,6 @@ internal static class Program {
                     if (int.TryParse(args[i+1], out int port))
                         NetConfig.portBroadcaster = port;
                 }
-                if (enableConsole) NetConfig.debugClient = args.Contains("+client");
             }
 
             Client = new NetClient();

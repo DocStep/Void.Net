@@ -33,6 +33,15 @@ internal static class Dirs {
     internal static string chatFileFolderPath (string guidString) => Path.Combine(roomFolderPath(guidString), filesFolder);
 
 
+    internal static void Write (string path, string text, bool append) {
+        if (append) File.AppendAllText(path, text);
+        else File.WriteAllText(path, text);
+    }
+    internal static async void WriteAsync (string path, string text, bool append) {
+        if (append) await File.AppendAllTextAsync(path, text);
+        else await File.WriteAllTextAsync(path, text);
+    }
+
 
     internal static void DirectoryExists (string path) {
         if (!Directory.Exists(path)) Directory.CreateDirectory(path);

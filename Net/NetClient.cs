@@ -50,8 +50,8 @@ internal class NetClient : NetMember {
     internal Action<List<ClientInfo>> de_Sync_Login_All;
 
 
-    internal Action<string> de_Server_Client_Connect;
-    internal Action<List<string>> de_Server_Client_Connect_All;
+    internal Action<ClientInfo> de_Server_Client_Connect;
+    internal Action<List<ClientInfo>> de_Server_Client_Connect_All;
     internal Action<int> de_Server_Client_Disconnect;
 
     internal Action<string> de_Server_Room_Add;
@@ -69,9 +69,11 @@ internal class NetClient : NetMember {
     private int queue = -1;
 
 
-    internal Dictionary<Guid, string> UserNames = new Dictionary<Guid, string>();
+    internal List<ClientInfo> UsersOnline = new List<ClientInfo>();
+    internal List<ClientInfo> UsersAll = new List<ClientInfo>();
     internal void UsersReset () {
-        UserNames.Clear();
+        UsersOnline.Clear();
+        UsersAll.Clear();
     }
 
     internal List<Room> Rooms = new List<Room>();
@@ -267,6 +269,8 @@ internal class NetClient : NetMember {
             case PacketTypes.Sync_Server_Logins: {
                     string payloadString = payload.ToPayloadString();
                     List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payloadString);
+                    UsersAll.Clear();
+                    UsersAll.AddRange(clientInfos);
                     LoginsAll_Save(clientInfos);
                     de_Sync_Login_All?.Invoke(clientInfos);
                 }
@@ -306,26 +310,25 @@ internal class NetClient : NetMember {
                 return;
 
             case PacketTypes.Sync_Server_User_Connected: {
-                    KeyValuePair<Guid, string> guid = Json.ToObj<KeyValuePair<Guid, string>>(payload.ToPayloadString());
-                    de_Server_Client_Connect?.Invoke(guid.Value);
-                    UserNames.Add(guid.Key, guid.Value);
+                    ClientInfo info = Json.ToObj<ClientInfo>(payload.ToPayloadString());
+                    de_Server_Client_Connect?.Invoke(info);
+                    UsersOnline.Add(info);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Connected_All: {
-                    Dictionary<Guid, string> clientsLoggedIn =  Json.ToObj<Dictionary<Guid, string>>(payload.ToPayloadString());
-                    UsersReset();
-                    foreach (var kv in clientsLoggedIn) {
-                        UserNames.Add(kv.Key, kv.Value);
-                    }
-                    List<string> list = clientsLoggedIn.Values.ToList();
-                    de_Server_Client_Connect_All?.Invoke(list);
+                    List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload.ToPayloadString());
+                    //UsersReset();
+                    UsersOnline.Clear();
+                    UsersOnline.AddRange(clientsLoggedIn);
+                    de_Server_Client_Connect_All?.Invoke(UsersOnline);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Disconnected: {
                     Guid guid = Guid.Parse(payload.ToPayloadString());
-                    int idx = libn.DictIdx(UserNames, guid);
+                    ClientInfo info = UsersOnline.First(x => x.guid == guid);
 
-                    UserNames.Remove(guid);
+                    int idx = UsersOnline.IndexOf(info);
+                    UsersOnline.RemoveAt(idx);
                     de_Server_Client_Disconnect?.Invoke(idx);
                 }
                 return;
@@ -371,7 +374,8 @@ internal class NetClient : NetMember {
                     room.Messages.Add(packet_Message_Server);
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
-                    Log(NetConfig.ToLineFormat(packet_Message_Server, UserNames[packet_Message_Server.userGuid]), NetConfig.console_chat);
+                    ClientInfo info = UsersOnline.First(x => x.guid == packet_Message_Server.userGuid);
+                    Log(NetConfig.ToLineFormat(packet_Message_Server, info.login), NetConfig.console_chat);
                 }
                 return;
             case PacketTypes.File_Server: {
@@ -411,11 +415,11 @@ internal class NetClient : NetMember {
     
     private async void LoginsAll_Save (List<ClientInfo> clientInfos) {
         string path = Dirs.loginsFilePath;
-        string s = string.Empty;
+        string text = string.Empty;
         for (int l = 0; l < clientInfos.Count; l++) {
-            s += Json.ToJson(clientInfos[l]) + Environment.NewLine;
+            text += Json.ToJson(clientInfos[l]) + Environment.NewLine;
         }
-        await File.WriteAllTextAsync(path, s);
+        await File.WriteAllTextAsync(path, text);
     }
     /*private async void Login_Save (ClientInfo clientInfo) {
         string path = Dirs.loginsFilePath;
@@ -430,11 +434,11 @@ internal class NetClient : NetMember {
         RoomMeta meta = new RoomMeta(room);
         await File.WriteAllTextAsync(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
 
-        string s = string.Empty;
+        string text = string.Empty;
         for (int i = 0; i < room.Messages.Count; i++) {
-            s += Json.ToJson(room.Messages[i]) + Environment.NewLine;
+            text += Json.ToJson(room.Messages[i]) + Environment.NewLine;
         }
-        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), s);
+        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text);
     }
     private async void Message_Save (Packet_Chat_Server packet_Message_Server) {
         Dirs.DirectoryExists(Dirs.roomsFolderPath);
@@ -446,10 +450,9 @@ internal class NetClient : NetMember {
 
 
     internal override void Console_WriteUsers () {
-        LogInfo($"Users {UserNames.Count}:");
-        int u = 0;
-        foreach (var userKV in UserNames) {
-            LogInfo($"[{u}] {userKV.Value} ({userKV.Key})");
+        LogInfo($"Users {UsersOnline.Count}:");
+        for (int u = 0; u < UsersOnline.Count; u++) {
+            LogInfo($"[{u}] {UsersOnline[u].login} ({UsersOnline[u].guid})");
         }
     }
     internal override void Console_WriteRooms () {

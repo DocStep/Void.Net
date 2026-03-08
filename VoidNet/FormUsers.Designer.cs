@@ -33,7 +33,6 @@ partial class FormUsers {
         // 
         // UsersOnlineList
         // 
-        UsersOnlineList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         UsersOnlineList.BackColor = Color.FromArgb(16, 16, 16);
         UsersOnlineList.BorderStyle = BorderStyle.None;
         UsersOnlineList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
@@ -46,6 +45,7 @@ partial class FormUsers {
         UsersOnlineList.Name = "UsersOnlineList";
         UsersOnlineList.Size = new Size(214, 435);
         UsersOnlineList.TabIndex = 12;
+        UsersOnlineList.SelectedIndexChanged += UsersOnlineList_SelectedIndexChanged;
         UsersOnlineList.MouseDown += UsersOnlineList_MouseDown;
         // 
         // UsersOnlineText
@@ -66,13 +66,15 @@ partial class FormUsers {
         UsersAllList.ForeColor = Color.FromArgb(227, 208, 255);
         UsersAllList.FormattingEnabled = true;
         UsersAllList.HorizontalScrollbar = true;
+        UsersAllList.ImeMode = ImeMode.NoControl;
         UsersAllList.IntegralHeight = false;
         UsersAllList.Location = new Point(235, 26);
         UsersAllList.Margin = new Padding(4);
         UsersAllList.Name = "UsersAllList";
-        UsersAllList.SelectionMode = SelectionMode.None;
         UsersAllList.Size = new Size(214, 435);
         UsersAllList.TabIndex = 14;
+        UsersAllList.SelectedIndexChanged += UsersAllList_SelectedIndexChanged;
+        UsersAllList.MouseDown += UsersAllList_MouseDown;
         // 
         // UsersAllText
         // 

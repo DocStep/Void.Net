@@ -165,14 +165,11 @@ internal sealed class NetServer : NetMember {
 
 
                     /// Users
-                    Dictionary<Guid, string> clientsLoggedIn = new Dictionary<Guid, string>();
-                    foreach (var itemKV in ClientsLoggedIn) 
-                        clientsLoggedIn.Add(itemKV.Value.guid, itemKV.Value.login);
-                    await SendMessage(tcpClient, PacketTypes.Sync_Server_User_Connected_All, clientsLoggedIn.ToJson());
+                    var payloadNew = ClientsLoggedIn.Values.ToList().ToJson().ToPayload();
+                    await SendMessage(tcpClient, PacketTypes.Sync_Server_User_Connected_All, payloadNew);
 
                     clientInfo = ClientsLoggedIn[tcpClient];
-                    KeyValuePair<Guid, string> clientLoggedIn = new KeyValuePair<Guid, string>(clientInfo.guid, clientInfo.login);
-                    await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Connected, clientLoggedIn.ToJson().ToPayload());
+                    await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Connected, clientInfo.ToJson().ToPayload());
 
 
                     /// Rooms

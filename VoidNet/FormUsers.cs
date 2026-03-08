@@ -16,10 +16,9 @@ internal partial class FormUsers : NetForm {
 
         Program.Client.de_Rehost += Reset;
 
-        ToolStripMenuItem startRoomItem = new ToolStripMenuItem(NetConfig.message_createRoom);
-        startRoomItem.Click += RoomStart;
-        userContextMenu.Items.Add(startRoomItem);
-
+        ToolStripMenuItem item_startRoom = new ToolStripMenuItem(NetConfig.message_createRoom);
+        item_startRoom.Click += RoomStart;
+        userContextMenu.Items.Add(item_startRoom);
     }
     internal void Reset () {
         UsersOnlineList.Items.Clear();
@@ -55,21 +54,21 @@ internal partial class FormUsers : NetForm {
         UsersAllList.Items.AddRange(logins.ToArray());
     }
 
-    private void UserConnected (string name) {
+    private void UserConnected (ClientInfo info) {
         if (InvokeRequired) {
-            Invoke(() => UserConnected(name));
+            Invoke(() => UserConnected(info));
             return;
         }
 
-        UsersOnlineList.Items.Add(name);
+        UsersOnlineList.Items.Add(info);
     }
-    private void UserConnected_All (List<string> names) {
+    private void UserConnected_All (List<ClientInfo> infos) {
         if (InvokeRequired) {
-            Invoke(() => UserConnected_All(names));
+            Invoke(() => UserConnected_All(infos));
             return;
         }
 
-        UsersOnlineList.Items.AddRange(names.ToArray());
+        UsersOnlineList.Items.AddRange(infos.ToArray());
     }
     private void UserDisconnected (int idx) {
         if (InvokeRequired) {
@@ -88,12 +87,43 @@ internal partial class FormUsers : NetForm {
             else UsersOnlineList.SelectedIndex = -1;
             if (UsersOnlineList.SelectedIndex < 0) return;
 
+            //UsersAllList.SelectedIndex = -1;
+            toUserOnline = true;
             userContextMenu.Show(UsersOnlineList, e.Location);
         }
     }
+    private void UsersAllList_MouseDown (object sender, MouseEventArgs e) {
+        if (e.Button == MouseButtons.Right) {
+            int idx = UsersAllList.IndexFromPoint(e.Location);
+            if (idx != ListBox.NoMatches) UsersAllList.SelectedIndex = idx;
+            else UsersAllList.SelectedIndex = -1;
+            if (UsersAllList.SelectedIndex < 0) return;
 
+            //UsersOnlineList.SelectedIndex = -1;
+            toUserOnline = false;
+            userContextMenu.Show(UsersAllList, e.Location);
+        }
+    }
+
+    private void UsersOnlineList_SelectedIndexChanged (object sender, EventArgs e) {
+        if (0 <= UsersOnlineList.SelectedIndex) 
+            UsersAllList.SelectedIndex = -1;
+    }
+    private void UsersAllList_SelectedIndexChanged (object sender, EventArgs e) {
+        if (0 <= UsersAllList.SelectedIndex) 
+            UsersOnlineList.SelectedIndex = -1;
+    }
+
+
+    private bool toUserOnline;
     private async void RoomStart (object sender, EventArgs e) {
-        Guid userGuid = Program.Client.UserNames.ElementAt(UsersOnlineList.SelectedIndex).Key;
+        Guid userGuid;
+        if (toUserOnline) {
+            userGuid = Program.Client.UsersOnline.ElementAt(UsersOnlineList.SelectedIndex).guid;
+        } else {
+            userGuid = Program.Client.UsersAll.ElementAt(UsersAllList.SelectedIndex).guid;
+        }
+
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
 
         Hide();

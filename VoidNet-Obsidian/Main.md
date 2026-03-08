@@ -1,6 +1,9 @@
 
 Console.WriteLine($"{}");
 
+
+-  Don't open multiple instances from same path
+
 # Issues
 
 - [x] sending status messages to main form as chat

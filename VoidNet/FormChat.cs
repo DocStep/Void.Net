@@ -261,7 +261,10 @@ internal partial class FormChat : NetForm {
     internal void AddMessage (Packet_Chat_Server packet_Message_Server) {
         if (packet_Message_Server.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        if (!Program.Client.UserNames.TryGetValue(packet_Message_Server.userGuid, out string name)) name = Server.NetServer.Name;
+        ClientInfo info = Program.Client.UsersOnline.FirstOrDefault(x => x.guid == packet_Message_Server.userGuid);
+        string name;
+        if (info is null) name = Server.NetServer.Name;
+        else name = info.login;
 
         AddMessage(NetConfig.ToLineFormat(packet_Message_Server, name), packet_Message_Server.timestamp);
     }
