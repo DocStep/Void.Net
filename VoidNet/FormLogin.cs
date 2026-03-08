@@ -99,7 +99,8 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        LockElement(true);
+        if (!Program.Client.Config.autoLogin)
+            LockElement(true);
         /*if (!Program.Client.Config.autoLogin) {
             StatusText.Text = message;
             LoginButton.Enabled = false;

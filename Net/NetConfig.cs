@@ -87,6 +87,8 @@ public static class NetConfig {
         $"Start {Server.NetServer.Name} ({guid}) at {IPAddress.Any}:{NetConfig.port}";
     internal static string message_broadcasterStart (Guid guid) => 
         $"Start {Server.NetServer.nameBroadcasterConsole} ({guid}) at {IPAddress.Any}:{NetConfig.portBroadcaster}";
+    internal static string message_clientStart (Guid guid) =>
+        $"Start {NetClient.Name} ({guid})";
 
     internal static string message_connectionAttempt (int attempt) => $"Waiting for {Server.NetServer.Name}...{attempt}";
     internal static readonly string message_noBroadcaster = $"No {Server.NetServer.nameBroadcasterConsole}...";

@@ -100,6 +100,7 @@ internal class NetClient : NetMember {
 
 
     internal async void Start (bool startHandler) {
+        LogInfo(NetConfig.message_clientStart(guid));
         if (tcpClient != null) {
             tcpClient.Close();
             tcpClient.Dispose();

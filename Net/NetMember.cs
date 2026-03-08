@@ -40,6 +40,7 @@ internal class NetMember {
                 if (payload == null) {
                     /// <> <?>
                     //tcpClient.Close();
+                    LogWarning("payload == null");
                     break;
                 }
 
@@ -47,11 +48,11 @@ internal class NetMember {
                 HandleMessage(tcpClient, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
-            LogError("Server connection reset (unexpected disconnect)");
+            LogError("Error: Server connection reset (unexpected disconnect)");
         } catch (IOException) {
-            LogWarning("Server disconnected gracefully");
+            LogWarning("Error: Server disconnected gracefully");
         } catch (Exception ex) {
-            LogError($"Unexpected error:\n{ex}");
+            LogError($"Error: Unexpected:\n{ex}");
         } finally {
             tcpClient.Close();
             LogWarning($"Handle Receiving ended at {guid}");
@@ -95,6 +96,7 @@ internal class NetMember {
         
     }
     protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {
+        LogWarning("ListenerRead0");
         if (debug) LogWarning(NetConfig.message_clientDisconnected(debugPrefix));
     }
 
@@ -115,6 +117,8 @@ internal class NetMember {
         } catch (SocketException) {
             /// Socket exception
             LogError("Send Error: Socket exception");
+        } catch (Exception) {
+            LogError("Send Error");
         }
     }
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {
