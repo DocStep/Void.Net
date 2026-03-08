@@ -149,12 +149,16 @@ internal class NetClient : NetMember {
 
     internal async Task TryConnect () {
         if (!await Connect()) {
+            if (Config.host)
+                await Server.NetServer.Start();
+            await Connect();
+        }
+        /*if (!await Connect()) {
             if (Config.host) {
                 await Server.NetServer.Start();
-
             }
         }
-        while (!await Connect()) { };
+        while (!await Connect()) { };*/
     }
     internal async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
