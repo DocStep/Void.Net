@@ -54,7 +54,7 @@ internal class NetMember {
             LogError($"Unexpected error:\n{ex}");
         } finally {
             tcpClient.Close();
-            LogInfo($"Handle Receiving ended at {guid}");
+            LogWarning($"Handle Receiving ended at {guid}");
             await HandleConnectionLost(tcpClient);
         }
     }
@@ -114,7 +114,7 @@ internal class NetMember {
             LogError("Stream closes");
         } catch (SocketException) {
             /// Socket exception
-            LogError("Socket exception");
+            LogError("Send Error: Socket exception");
         }
     }
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {

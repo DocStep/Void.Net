@@ -79,6 +79,7 @@ internal partial class FormLogin : NetForm {
             Log(NetConfig.message_invalidNewPassword);
             return;
         }
+
         LockElement(false);
         Program.Client.Config.login = LoginTextField.Text;
         Program.Client.Config.password = PasswordTextField.Text;
@@ -113,6 +114,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
+        LockElement(false);
         if (Program.Client.Config.autoLogin) {
             LogIn_Send();
         } else {
@@ -199,18 +201,23 @@ internal partial class FormLogin : NetForm {
 
 
     private void LockElement (bool locked) {
+        //return;
         bool enabled = !locked;
 
         LoginTextField.Enabled = enabled;
         PasswordTextField.Enabled = enabled;
         NewPasswordTextField.Enabled = enabled;
-        AutoLoginCheckBox.Enabled = enabled;
         HostCheckBox.Enabled = enabled;
+        AutoLoginCheckBox.Enabled = enabled;
         LoginButton.Enabled = enabled;
 
         if (enabled) {
             StatusText.Text = string.Empty;
+            HostCheckBox.FlatStyle = FlatStyle.Flat;
+            AutoLoginCheckBox.FlatStyle = FlatStyle.Flat;
         } else {
+            HostCheckBox.FlatStyle = FlatStyle.System;
+            AutoLoginCheckBox.FlatStyle = FlatStyle.System;
             StatusText.Text = $"Waiting {Server.NetServer.Name} response...";
         }
     }
