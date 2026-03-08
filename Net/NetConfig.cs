@@ -67,7 +67,7 @@ public static class NetConfig {
         string dateTimeFormatted = dateTime.ToString(timeFormat);
         return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, Crypt.DecryptToString(packet_Chat_Server.cipher)));
     }
-    internal static string ToLineFormat (Packet_ServerMessage packet_ServerMessage, string name) {
+    internal static string ToLineFormat (Packet_ServerMessage_Runtime packet_ServerMessage, string name) {
         DateTime dateTime = long_time(packet_ServerMessage.timestamp);
         string dateTimeFormatted = dateTime.ToString(timeFormat);
         return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, packet_ServerMessage.message));

@@ -27,6 +27,23 @@ internal class libf {
         DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ref color, sizeof(int));
     }
 
+
+    const int DWMWA_TEXT_COLOR = 36;
+    internal static void SetTitleTextColor (IntPtr handle, Color color) {
+        int value = color.ToArgb();
+        DwmSetWindowAttribute(handle, DWMWA_TEXT_COLOR, ref value, sizeof(int));
+    }
+    internal static void SetTitleBarColors (IntPtr handle) {
+        int caption = Color.Black.ToArgb();
+        int text = Color.Red.ToArgb();
+
+        DwmSetWindowAttribute(handle, DWMWA_CAPTION_COLOR, ref caption, sizeof(int));
+        DwmSetWindowAttribute(handle, DWMWA_TEXT_COLOR, ref text, sizeof(int));
+    }
+
+
+
+
     [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
     private static extern int SetWindowTheme (IntPtr hWnd, string pszSubAppName, string pszSubIdList);
 

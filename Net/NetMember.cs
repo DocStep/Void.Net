@@ -96,7 +96,6 @@ internal class NetMember {
         
     }
     protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {
-        LogWarning("ListenerRead0");
         if (debug) LogWarning(NetConfig.message_clientDisconnected(debugPrefix));
     }
 
@@ -117,8 +116,8 @@ internal class NetMember {
         } catch (SocketException) {
             /// Socket exception
             LogError("Send Error: Socket exception");
-        } catch (Exception) {
-            LogError("Send Error");
+        } catch (Exception ex) {
+            LogError($"Send Error:\n{ex}");
         }
     }
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {
@@ -166,10 +165,8 @@ internal class NetMember {
         Dirs.DirectoryExists(roomsFolderPath);
         string json;
         string[] roomPaths = Directory.GetDirectories(roomsFolderPath);
-        //Log($"{roomPaths.Length} {roomsFolderPath}");
         for (int r = 0; r < roomPaths.Length; r++) {
             string guidString = Dirs.FolderName(roomPaths[r]);
-            //Log($"{r} {guidString} {roomPaths[r]}");
             if (!Path.Exists(Dirs.metaFilePath(guidString))) continue;
 
             json = File.ReadAllText(Dirs.metaFilePath(guidString));
@@ -180,11 +177,9 @@ internal class NetMember {
             string chatFilePath = Dirs.chatFilePath(guidString);
             if (!File.Exists(chatFilePath)) continue;
 
-            //List<Packet_Message_Server> messagesAll = new List<Packet_Message_Server>();
             string[] lines = File.ReadAllLines(chatFilePath);
             for (int i = 0; i < lines.Length; i++) {
                 json = lines[i];
-                //Log($"{r} message: {json}");
                 Packet_Chat_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
                 room.Messages.Add(packet_Message_Server);
             }
@@ -193,7 +188,6 @@ internal class NetMember {
         }
 
         if (debug) LogInfo($"Rooms loaded: {rooms.Count} entries");
-
         return rooms;
     }
 

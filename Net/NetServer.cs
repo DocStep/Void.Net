@@ -261,7 +261,7 @@ internal sealed class NetServer : NetMember {
                             var tcpClientKV = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[g]);
                             if (tcpClientKV.Key is null) continue;
 
-                            Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage(newPayloadString, Rooms[r].chatGuid);
+                            Packet_ServerMessage_Runtime packet_ServerMessage = new Packet_ServerMessage_Runtime(newPayloadString, Rooms[r].chatGuid);
                             await SendMessage(tcpClientKV.Key, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
                         }
                     }
@@ -373,8 +373,8 @@ internal sealed class NetServer : NetMember {
                     List<TcpClient> clientsFile = clientsToSend_Except(room.MemberGuids, clientInfo.guid)!;
                     List<TcpClient> clientsNotify = new List<TcpClient>(clientsFile)!;
                     clientsNotify.Add(tcpClient);
-                    Packet_ServerMessage packet_ServerMessage = 
-                        new Packet_ServerMessage(NetConfig.message_fileSent(clientInfo.login, packet_File.name), packet_File.chatGuid);
+                    Packet_ServerMessage_Runtime packet_ServerMessage = 
+                        new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.login, packet_File.name), packet_File.chatGuid);
                     await SendMessage_List(clientsNotify, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload());
 
                     await SendMessage_List(clientsFile, PacketTypes.File_Server, payload);
@@ -594,7 +594,7 @@ internal sealed class NetServer : NetMember {
         for (int r = 0; r < Rooms.Count; r++) {
             if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) {
                 //Console.WriteLine($"MESSAGE {}");
-                Packet_ServerMessage packet_ServerMessage = new Packet_ServerMessage(payloadString, Rooms[r].chatGuid);
+                Packet_ServerMessage_Runtime packet_ServerMessage = new Packet_ServerMessage_Runtime(payloadString, Rooms[r].chatGuid);
                 string json = Json.ToJson(packet_ServerMessage);
                 for (int m = 0; m < Rooms[r].MemberGuids.Count; m++) {
                     TcpClient tcpClientTo = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[m]).Key;

@@ -151,14 +151,8 @@ internal class NetClient : NetMember {
         if (!await Connect()) {
             if (Config.host)
                 await Server.NetServer.Start();
-            await Connect();
+            while (!await Connect()) { }
         }
-        /*if (!await Connect()) {
-            if (Config.host) {
-                await Server.NetServer.Start();
-            }
-        }
-        while (!await Connect()) { };*/
     }
     internal async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
@@ -339,7 +333,7 @@ internal class NetClient : NetMember {
                 return;
             case PacketTypes.Server_Message: {
                     string payloadString = payload.ToPayloadString();
-                    Packet_ServerMessage packet_ServerMessage = Json.ToObj<Packet_ServerMessage>(payloadString);
+                    Packet_ServerMessage_Runtime packet_ServerMessage = Json.ToObj<Packet_ServerMessage_Runtime>(payloadString);
                     Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_ServerMessage.chatGuid);
                     if (room is null) return;
 

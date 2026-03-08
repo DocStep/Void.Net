@@ -38,10 +38,10 @@ partial class FormUsers {
         UsersList.FormattingEnabled = true;
         UsersList.HorizontalScrollbar = true;
         UsersList.IntegralHeight = false;
-        UsersList.Location = new Point(0, 0);
+        UsersList.Location = new Point(13, 0);
         UsersList.Margin = new Padding(4);
         UsersList.Name = "UsersList";
-        UsersList.Size = new Size(284, 460);
+        UsersList.Size = new Size(258, 448);
         UsersList.TabIndex = 12;
         UsersList.MouseDown += UsersList_MouseDown;
         // 
