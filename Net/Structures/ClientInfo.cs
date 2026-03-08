@@ -30,4 +30,8 @@ internal class ClientInfo {
         timestampLastChange = NetConfig.currectTimeLong;
     }
 
+    public override string ToString () {
+        return login;
+    }
+
 }

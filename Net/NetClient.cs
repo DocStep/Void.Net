@@ -40,13 +40,14 @@ internal class NetClient : NetMember {
     internal Action<Packet_Chat_Server> de_Chat_Server;
     internal Action<Room> de_Sync_Rooms;
 
-    internal Action<ChatMessage_Runtime> de_Chat_ServerMessage;
+    internal Action<Packet_ServerMessage_Runtime> de_Chat_ServerMessage;
     internal Action<string> de_Server_Message_Status;
 
     internal Action<string> de_File_Server;
     internal Action<string> de_File_Server_Finished;
 
     internal Action<ClientInfo> de_Sync_Login;
+    internal Action<List<ClientInfo>> de_Sync_Login_All;
 
 
     internal Action<string> de_Server_Client_Connect;
@@ -226,8 +227,8 @@ internal class NetClient : NetMember {
         this.tcpClient.Dispose();
         this.tcpClient = new TcpClient();
 
-        ChatMessage_Runtime chatMessage_Runtime = new ChatMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
-        de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
+        Packet_ServerMessage_Runtime message_Runtime = new Packet_ServerMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
+        de_Chat_ServerMessage?.Invoke(message_Runtime);
 
         if (Config.doReshost && Config.host) {
             LogWarning(NetConfig.message_rehostQueue(queue));
@@ -267,6 +268,7 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payloadString);
                     LoginsAll_Save(clientInfos);
+                    de_Sync_Login_All?.Invoke(clientInfos);
                 }
                 return;
             /*case PacketTypes.Sync_Server_Login: {
@@ -337,8 +339,8 @@ internal class NetClient : NetMember {
                     Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_ServerMessage.chatGuid);
                     if (room is null) return;
 
-                    ChatMessage_Runtime chatMessage_Runtime = 
-                        new ChatMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.chatGuid);
+                    Packet_ServerMessage_Runtime chatMessage_Runtime = 
+                        new Packet_ServerMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.chatGuid);
                     room.Messages_Runtime.Add(chatMessage_Runtime);
                     de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
                 }

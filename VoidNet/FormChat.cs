@@ -189,13 +189,13 @@ internal partial class FormChat : NetForm {
     }
 
 
-    internal void Chat_ServerMessage_Received (ChatMessage_Runtime chatMessage_Runtime) {
+    internal void Chat_ServerMessage_Received (Packet_ServerMessage_Runtime message_Runtime) {
         if (InvokeRequired) {
-            Invoke(() => Chat_ServerMessage_Received(chatMessage_Runtime));
+            Invoke(() => Chat_ServerMessage_Received(message_Runtime));
             return;
         }
 
-        AddMessage(chatMessage_Runtime);
+        AddMessage(message_Runtime);
     }
 
     internal async void Server_Status_Received (string message) {
@@ -265,10 +265,10 @@ internal partial class FormChat : NetForm {
 
         AddMessage(NetConfig.ToLineFormat(packet_Message_Server, name), packet_Message_Server.timestamp);
     }
-    internal void AddMessage (ChatMessage_Runtime chatMessage_Runtime) {
-        if (chatMessage_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
+    internal void AddMessage (Packet_ServerMessage_Runtime message_Runtime) {
+        if (message_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.ToLineFormat(Server.NetServer.Name, chatMessage_Runtime), chatMessage_Runtime.timestamp);
+        AddMessage(NetConfig.ToLineFormat(message_Runtime, Server.NetServer.Name), message_Runtime.timestamp);
     }
     internal void AddMessageDate (long timestamp) {
         DateTime date = NetConfig.long_time(timestamp);

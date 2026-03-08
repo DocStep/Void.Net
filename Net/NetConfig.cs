@@ -70,7 +70,7 @@ public static class NetConfig {
     internal static string ToLineFormat (Packet_ServerMessage_Runtime packet_ServerMessage, string name) {
         DateTime dateTime = long_time(packet_ServerMessage.timestamp);
         string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, packet_ServerMessage.message));
+        return string.Concat(dateTimeFormatted, ' ', ToLineFormatSystem(name, packet_ServerMessage.message));
     }
 
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

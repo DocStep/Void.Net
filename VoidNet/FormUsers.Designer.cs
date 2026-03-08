@@ -25,25 +25,63 @@ partial class FormUsers {
     /// </summary>
     private void InitializeComponent () {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormUsers));
-        UsersList = new ListBox();
+        UsersOnlineList = new ListBox();
+        UsersOnlineText = new Label();
+        UsersAllList = new ListBox();
+        UsersAllText = new Label();
         SuspendLayout();
         // 
-        // UsersList
+        // UsersOnlineList
         // 
-        UsersList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-        UsersList.BackColor = Color.FromArgb(16, 16, 16);
-        UsersList.BorderStyle = BorderStyle.None;
-        UsersList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        UsersList.ForeColor = Color.FromArgb(227, 208, 255);
-        UsersList.FormattingEnabled = true;
-        UsersList.HorizontalScrollbar = true;
-        UsersList.IntegralHeight = false;
-        UsersList.Location = new Point(13, 0);
-        UsersList.Margin = new Padding(4);
-        UsersList.Name = "UsersList";
-        UsersList.Size = new Size(258, 448);
-        UsersList.TabIndex = 12;
-        UsersList.MouseDown += UsersList_MouseDown;
+        UsersOnlineList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        UsersOnlineList.BackColor = Color.FromArgb(16, 16, 16);
+        UsersOnlineList.BorderStyle = BorderStyle.None;
+        UsersOnlineList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        UsersOnlineList.ForeColor = Color.FromArgb(227, 208, 255);
+        UsersOnlineList.FormattingEnabled = true;
+        UsersOnlineList.HorizontalScrollbar = true;
+        UsersOnlineList.IntegralHeight = false;
+        UsersOnlineList.Location = new Point(13, 26);
+        UsersOnlineList.Margin = new Padding(4);
+        UsersOnlineList.Name = "UsersOnlineList";
+        UsersOnlineList.Size = new Size(214, 435);
+        UsersOnlineList.TabIndex = 12;
+        UsersOnlineList.MouseDown += UsersOnlineList_MouseDown;
+        // 
+        // UsersOnlineText
+        // 
+        UsersOnlineText.AutoSize = true;
+        UsersOnlineText.Location = new Point(13, 3);
+        UsersOnlineText.Name = "UsersOnlineText";
+        UsersOnlineText.Size = new Size(63, 19);
+        UsersOnlineText.TabIndex = 13;
+        UsersOnlineText.Text = "Online";
+        // 
+        // UsersAllList
+        // 
+        UsersAllList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        UsersAllList.BackColor = Color.FromArgb(16, 16, 16);
+        UsersAllList.BorderStyle = BorderStyle.None;
+        UsersAllList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        UsersAllList.ForeColor = Color.FromArgb(227, 208, 255);
+        UsersAllList.FormattingEnabled = true;
+        UsersAllList.HorizontalScrollbar = true;
+        UsersAllList.IntegralHeight = false;
+        UsersAllList.Location = new Point(235, 26);
+        UsersAllList.Margin = new Padding(4);
+        UsersAllList.Name = "UsersAllList";
+        UsersAllList.SelectionMode = SelectionMode.None;
+        UsersAllList.Size = new Size(214, 435);
+        UsersAllList.TabIndex = 14;
+        // 
+        // UsersAllText
+        // 
+        UsersAllText.AutoSize = true;
+        UsersAllText.Location = new Point(235, 3);
+        UsersAllText.Name = "UsersAllText";
+        UsersAllText.Size = new Size(36, 19);
+        UsersAllText.TabIndex = 15;
+        UsersAllText.Text = "All";
         // 
         // FormUsers
         // 
@@ -52,8 +90,11 @@ partial class FormUsers {
         AutoScaleMode = AutoScaleMode.Font;
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
-        ClientSize = new Size(284, 461);
-        Controls.Add(UsersList);
+        ClientSize = new Size(462, 461);
+        Controls.Add(UsersAllText);
+        Controls.Add(UsersAllList);
+        Controls.Add(UsersOnlineText);
+        Controls.Add(UsersOnlineList);
         Font = new Font("Consolas", 12F);
         ForeColor = Color.FromArgb(227, 208, 255);
         Icon = (Icon)resources.GetObject("$this.Icon");
@@ -63,8 +104,12 @@ partial class FormUsers {
         Text = "Void.Net";
         FormClosing += FormUsers_FormClosing;
         ResumeLayout(false);
+        PerformLayout();
     }
 
     #endregion
-    private ListBox UsersList;
+    private ListBox UsersOnlineList;
+    private Label UsersOnlineText;
+    private ListBox UsersAllList;
+    private Label UsersAllText;
 }

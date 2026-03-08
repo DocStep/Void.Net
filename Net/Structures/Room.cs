@@ -31,6 +31,6 @@ internal class Room {
 
     internal List<Packet_Chat_Server> Messages = new List<Packet_Chat_Server>();
     [Newtonsoft.Json.JsonIgnore]
-    internal List<ChatMessage_Runtime> Messages_Runtime = new List<ChatMessage_Runtime>();
+    internal List<Packet_ServerMessage_Runtime> Messages_Runtime = new List<Packet_ServerMessage_Runtime>();
 
 }
