@@ -22,7 +22,6 @@ internal sealed class FormSwitcher : ApplicationContext {
     }
 
     private void OnFormClosed (object sender, FormClosedEventArgs e) {
-
         /// Only exit if this form is still the active main form
         if (sender == _current)
             ExitThread();

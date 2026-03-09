@@ -189,7 +189,9 @@ internal partial class FormChat : NetForm {
             }
         }
     }
-
+    private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
+        MessagesList.TopIndex = MessagesList.Items.Count - 1;
+    }
 
     internal void Chat_ServerMessage_Received (Packet_ServerMessage_Runtime message_Runtime) {
         if (InvokeRequired) {

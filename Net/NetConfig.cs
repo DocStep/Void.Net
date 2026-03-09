@@ -65,16 +65,16 @@ public static class NetConfig {
     internal static string ToLineFormat (Packet_Chat_Server packet_Chat_Server, string name) {
         DateTime dateTime = long_time(packet_Chat_Server.timestamp);
         string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ' ', ToLineFormatClient(name, Crypt.DecryptToString(packet_Chat_Server.cipher)));
+        return string.Concat(dateTimeFormatted, ToLineFormatClient(name, Crypt.DecryptToString(packet_Chat_Server.cipher)));
     }
     internal static string ToLineFormat (Packet_ServerMessage_Runtime packet_ServerMessage, string name) {
         DateTime dateTime = long_time(packet_ServerMessage.timestamp);
         string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ' ', ToLineFormatSystem(name, packet_ServerMessage.message));
+        return string.Concat(dateTimeFormatted, ToLineFormatSystem(name, packet_ServerMessage.message));
     }
 
     internal static readonly string dateFormat = "-- dd/MM/yy --";
-    internal static readonly string timeFormat = "HH:mm";
+    internal static readonly string timeFormat = "HH:mm ";
 
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     internal static DateTime currectTime => DateTimeOffset.FromUnixTimeMilliseconds(currectTimeLong).UtcDateTime;

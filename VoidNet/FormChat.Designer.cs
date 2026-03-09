@@ -27,9 +27,9 @@ partial class FormChat {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormChat));
         TextField = new TextBox();
         SendButton = new Button();
-        MessagesList = new ListBox();
+        MessagesList = new ListBox_InstantScroll();
         StatusText = new Label();
-        RoomsList = new ListBox();
+        RoomsList = new ListBox_InstantScroll();
         UsersButton = new Button();
         SuspendLayout();
         // 
@@ -84,6 +84,7 @@ partial class FormChat {
         MessagesList.TabIndex = 12;
         MessagesList.DrawItem += MessagesList_DrawItem;
         MessagesList.MeasureItem += MessagesList_MeasureItem;
+        MessagesList.MouseWheel += MessagesList_MouseWheel;
         // 
         // StatusText
         // 
@@ -167,8 +168,8 @@ partial class FormChat {
 
     private TextBox TextField;
     private Button SendButton;
-    private ListBox MessagesList;
+    private ListBox_InstantScroll MessagesList;
     private Label StatusText;
-    private ListBox RoomsList;
+    private ListBox_InstantScroll RoomsList;
     private Button UsersButton;
 }

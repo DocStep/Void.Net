@@ -11,6 +11,9 @@
     <Compile Update="FormChat.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="Items\ListBox_InstantScroll.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="NetForm.cs">
       <SubType>Form</SubType>
     </Compile>

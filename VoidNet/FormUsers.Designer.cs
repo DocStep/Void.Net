@@ -25,9 +25,9 @@ partial class FormUsers {
     /// </summary>
     private void InitializeComponent () {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormUsers));
-        UsersOnlineList = new ListBox();
+        UsersOnlineList = new ListBox_InstantScroll();
         UsersOnlineText = new Label();
-        UsersAllList = new ListBox();
+        UsersAllList = new ListBox_InstantScroll();
         UsersAllText = new Label();
         SuspendLayout();
         // 
@@ -114,8 +114,8 @@ partial class FormUsers {
     }
 
     #endregion
-    private ListBox UsersOnlineList;
+    private ListBox_InstantScroll UsersOnlineList;
     private Label UsersOnlineText;
-    private ListBox UsersAllList;
+    private ListBox_InstantScroll UsersAllList;
     private Label UsersAllText;
 }
