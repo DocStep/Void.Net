@@ -338,6 +338,10 @@ internal partial class FormChat : NetForm {
 
     private ContextMenuStrip roomContextMenu;
     private void RoomsList_MouseDown (object sender, MouseEventArgs e) {
+        if (e.Button == MouseButtons.Left) {
+            
+        }
+
         if (e.Button == MouseButtons.Right) {
             ListBox listBox = RoomsList;
             if (!listBoxClickOnItem(listBox, e)) return;
@@ -345,20 +349,21 @@ internal partial class FormChat : NetForm {
             roomContextMenu.Show(listBox, e.Location);
         }
     }
+    private void MessagesList_MouseDown (object sender, MouseEventArgs e) {
+        ListBox listBox = MessagesList;
+        if (e.Button == MouseButtons.Left) {
+            int index = listBox.IndexFromPoint(e.Location);
 
+            /// clicked empty area
+            if (index == ListBox.NoMatches) {
+                listBox.ClearSelected();
+            }
+        }
+    }
 
 
     private void RoomsList_DrawItem (object sender, DrawItemEventArgs e) {
-        if (e.Index < 0) return;
-
-        e.DrawBackground();
-
-        bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-        using (SolidBrush textBrush = new SolidBrush(MessagesList.ForeColor)) {
-            StringFormat sf = new StringFormat();
-            sf.LineAlignment = StringAlignment.Center;
-            e.Graphics.DrawString(RoomsList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds, sf);
-        }
+        ListBox_ItemDraw(sender, e);
     }
     private void RoomsList_MeasureItem (object sender, MeasureItemEventArgs e) {
         if (e.Index < 0) return;
@@ -370,13 +375,7 @@ internal partial class FormChat : NetForm {
     }
 
     private void MessagesList_DrawItem (object sender, DrawItemEventArgs e) {
-        if (e.Index < 0) return;
-
-        using (SolidBrush bgBrush = new SolidBrush(MessagesList.BackColor))
-            e.Graphics.FillRectangle(bgBrush, e.Bounds);
-
-        using (SolidBrush textBrush = new SolidBrush(MessagesList.ForeColor))
-            e.Graphics.DrawString(MessagesList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds);
+        ListBox_ItemDraw(sender, e);
     }
     private void MessagesList_MeasureItem (object sender, MeasureItemEventArgs e) {
         if (e.Index < 0) return;

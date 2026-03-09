@@ -99,8 +99,32 @@ internal class NetForm : Form {
         Rectangle rect = listBox.GetItemRectangle(idx);
         if (rect.Bottom < e.Y || e.Y < rect.Top) return false;
 
-        listBox.SelectedIndex = idx;
+        if (listBox.SelectionMode != SelectionMode.None) listBox.SelectedIndex = idx;
         return true;
+    }
+
+    protected void ListBox_ItemDraw (object sender, DrawItemEventArgs e) {
+        ListBox listBox = (ListBox)sender;
+        bool isSelected;
+        if (listBox.SelectionMode != SelectionMode.None) {
+            DrawItemState isSelectedMask = DrawItemState.Selected;
+            isSelected = (e.State & isSelectedMask) == isSelectedMask;
+        } else {
+            isSelected = false;
+        }
+
+        if (0 <= e.Index) {
+            Color backColor = isSelected ? listBox.ForeColor : listBox.BackColor;
+            using (SolidBrush backBrush = new SolidBrush(backColor)) 
+                e.Graphics.FillRectangle(backBrush, e.Bounds);
+        }
+
+        Color foreColor = isSelected ? listBox.BackColor : listBox.ForeColor;
+        using (SolidBrush textBrush = new SolidBrush(foreColor)) {
+            StringFormat sf = new StringFormat();
+            sf.LineAlignment = StringAlignment.Center;
+            e.Graphics.DrawString(listBox.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds, sf);
+        }
     }
 
 

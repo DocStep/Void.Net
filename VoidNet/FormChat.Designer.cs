@@ -84,6 +84,7 @@ partial class FormChat {
         MessagesList.TabIndex = 12;
         MessagesList.DrawItem += MessagesList_DrawItem;
         MessagesList.MeasureItem += MessagesList_MeasureItem;
+        MessagesList.MouseDown += MessagesList_MouseDown;
         // 
         // StatusText
         // 
