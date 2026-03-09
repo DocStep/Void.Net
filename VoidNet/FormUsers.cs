@@ -139,6 +139,15 @@ internal partial class FormUsers : NetForm {
         Brush textBrush = isSelected ? SystemBrushes.HighlightText : new SolidBrush(e.ForeColor);
         e.Graphics.DrawString(UsersOnlineList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds);
     }
+    private void UsersOnlineList_MeasureItem (object sender, MeasureItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        ListBox listBox = UsersOnlineList;
+        string text = listBox.Items[e.Index].ToString();
+        SizeF size = e.Graphics.MeasureString(text, listBox.Font, listBox.Width);
+        e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Message_Height_Add);
+    }
+
     private void UsersAllList_DrawItem (object sender, DrawItemEventArgs e) {
         if (e.Index < 0) return;
 
@@ -147,6 +156,14 @@ internal partial class FormUsers : NetForm {
         bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
         Brush textBrush = isSelected ? SystemBrushes.HighlightText : new SolidBrush(e.ForeColor);
         e.Graphics.DrawString(UsersAllList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds);
+    }
+    private void UsersAllList_MeasureItem (object sender, MeasureItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        ListBox listBox = UsersAllList;
+        string text = listBox.Items[e.Index].ToString();
+        SizeF size = e.Graphics.MeasureString(text, listBox.Font, listBox.Width);
+        e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Message_Height_Add);
     }
 
 }

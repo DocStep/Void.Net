@@ -35,7 +35,7 @@ partial class FormUsers {
         // 
         UsersOnlineList.BackColor = Color.FromArgb(16, 16, 16);
         UsersOnlineList.BorderStyle = BorderStyle.None;
-        UsersOnlineList.DrawMode = DrawMode.OwnerDrawFixed;
+        UsersOnlineList.DrawMode = DrawMode.OwnerDrawVariable;
         UsersOnlineList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         UsersOnlineList.ForeColor = Color.FromArgb(227, 208, 255);
         UsersOnlineList.FormattingEnabled = true;
@@ -47,6 +47,7 @@ partial class FormUsers {
         UsersOnlineList.Size = new Size(214, 435);
         UsersOnlineList.TabIndex = 12;
         UsersOnlineList.DrawItem += UsersOnlineList_DrawItem;
+        UsersOnlineList.MeasureItem += UsersOnlineList_MeasureItem;
         UsersOnlineList.SelectedIndexChanged += UsersOnlineList_SelectedIndexChanged;
         UsersOnlineList.MouseDown += UsersOnlineList_MouseDown;
         // 
@@ -64,7 +65,7 @@ partial class FormUsers {
         UsersAllList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         UsersAllList.BackColor = Color.FromArgb(16, 16, 16);
         UsersAllList.BorderStyle = BorderStyle.None;
-        UsersAllList.DrawMode = DrawMode.OwnerDrawFixed;
+        UsersAllList.DrawMode = DrawMode.OwnerDrawVariable;
         UsersAllList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         UsersAllList.ForeColor = Color.FromArgb(227, 208, 255);
         UsersAllList.FormattingEnabled = true;
@@ -77,6 +78,7 @@ partial class FormUsers {
         UsersAllList.Size = new Size(214, 435);
         UsersAllList.TabIndex = 14;
         UsersAllList.DrawItem += UsersAllList_DrawItem;
+        UsersAllList.MeasureItem += UsersAllList_MeasureItem;
         UsersAllList.SelectedIndexChanged += UsersAllList_SelectedIndexChanged;
         UsersAllList.MouseDown += UsersAllList_MouseDown;
         // 

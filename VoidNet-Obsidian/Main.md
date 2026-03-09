@@ -17,6 +17,7 @@ Console.WriteLine($"{}");
 - [ ] change users from online to all (registered)
 - [x] doubled disconnect
 - [x] config add disable hosting
+- [ ] double register
 
 
 

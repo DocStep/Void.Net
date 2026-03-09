@@ -361,6 +361,7 @@ internal sealed class NetServer : NetMember {
                 }
                 return;
             case PacketTypes.File_Client: {
+                    LogWarning($"File_Server received: {payload.Length}");
                     string payloadString = payload.ToPayloadString();
                     ClientInfo clientInfo = ClientsLoggedIn[tcpClient];
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);

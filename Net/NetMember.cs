@@ -40,7 +40,7 @@ internal class NetMember {
                 if (payload == null) {
                     /// <> <?>
                     //tcpClient.Close();
-                    LogWarning("payload == null");
+                    //LogWarning("payload == null");
                     break;
                 }
 
@@ -219,7 +219,7 @@ internal class NetMember {
 
     internal string nameResolve(string name) => name = name != null ? name : this.name;
     internal virtual void Log (string text, string name = null) {
-        if (nameResolve(name) == NetClient.Name && !NetConfig.debugClient) return;
+        if (nameResolve(name) == NetClient.Name && !NetConfig.consoleClient) return;
 
         Console.ForegroundColor = colorLog;
         LogSimple(text, name);

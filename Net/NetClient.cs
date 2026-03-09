@@ -111,7 +111,7 @@ internal class NetClient : NetMember {
 
         tcpClient = new TcpClient();
         if (startHandler)
-            _ = HandleClient(tcpClient, debug: NetConfig.debugClient);
+            _ = HandleClient(tcpClient, debug: NetConfig.consoleClient);
 
         await TryConnect();
     }
@@ -259,7 +259,7 @@ internal class NetClient : NetMember {
 
             case PacketTypes.Login_Accept: {
                     List<ClientInfo> logins = await LoginsAll_Load(debug: true);
-                    List<Room> roomChats = await RoomAll_Load(NetConfig.debugClient);
+                    List<Room> roomChats = await RoomAll_Load(NetConfig.consoleClient);
                     Packet_Sync_Data_Client packet_Sync_Data_Client = new Packet_Sync_Data_Client(logins, roomChats);
 
                     await SendMessage_Shared(tcpClient, PacketTypes.Sync_Data, packet_Sync_Data_Client.ToJson().ToPayload());
@@ -379,6 +379,7 @@ internal class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.File_Server: {
+                    LogWarning($"File_Server received: {payload.Length}");
                     string payloadString = payload.ToPayloadString();
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
                     de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
@@ -401,14 +402,14 @@ internal class NetClient : NetMember {
 
 
     internal async Task SendMessage_Shared (TcpClient tcpClient, PacketTypes type, byte[] payload) {
-        await SendMessage(tcpClient, type, payload, !NetConfig.debugClient);
+        await SendMessage(tcpClient, type, payload, !NetConfig.consoleClient);
     }
 
     internal async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         byte[] data = await File.ReadAllBytesAsync(path);
         Packet_File packet_File = new Packet_File(name, data, guidTarget);
-        await SendMessage(tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload(), !NetConfig.debugClient);
+        await SendMessage(tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload(), !NetConfig.consoleClient);
     }
 
 

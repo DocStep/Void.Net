@@ -13,7 +13,9 @@ public static class NetConfig {
 
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
-    internal static bool debugClient = false;
+    internal static bool console = true;
+    internal static bool consoleFull = false;
+    internal static bool consoleClient = false;
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 200;
@@ -29,6 +31,35 @@ public static class NetConfig {
     internal static readonly string NameUsers = "Void.Net/Users";
 
     internal static readonly string console_chat = "Chat";
+
+
+    public static void Params (string[] args) {
+        bool console = args.Contains("-console");
+        if (console) libn.ConsoleStart();
+
+        bool consoleFull = args.Contains("-consoleFull");
+        if (consoleFull) {
+            consoleClient = true;
+            libn.ConsoleStart();
+        }
+
+        bool enableConsoleClient = args.Contains("-client");
+        if (enableConsoleClient) {
+            consoleClient = true;
+            libn.ConsoleStart();
+        }
+
+        for (int i = 0; i < args.Length; i++) {
+            if (args[i] == "-port" && i+1 < args.Length) {
+                if (int.TryParse(args[i+1], out int portI))
+                    port = portI;
+            }
+            if (args[i] == "-portBroadcaster" && i+1 < args.Length) {
+                if (int.TryParse(args[i+1], out int portI))
+                    portBroadcaster = portI;
+            }
+        }
+    }
 
 
 

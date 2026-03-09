@@ -12,31 +12,11 @@ internal static class Program {
         CrashHandlers.SetupCrashHandlers();
 
         try {
-            bool enableConsole = args.Contains("-console");
-            if (enableConsole) libn.ConsoleStart();
-
-            bool enableConsoleClient = args.Contains("-client");
-            if (enableConsoleClient) {
-                libn.ConsoleStart();
-                NetConfig.debugClient = enableConsoleClient;
-            }
-
-            for (int i = 0; i < args.Length; i++) {
-                if (args[i] == "-port" && i+1 < args.Length) {
-                    if (int.TryParse(args[i+1], out int port))
-                        NetConfig.port = port;
-                }
-                if (args[i] == "-portBroadcaster" && i+1 < args.Length) {
-                    if (int.TryParse(args[i+1], out int port))
-                        NetConfig.portBroadcaster = port;
-                }
-            }
+            NetConfig.Params(args);
 
             Client = new NetClient();
 
-            
             ApplicationConfiguration.Initialize();
-
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 

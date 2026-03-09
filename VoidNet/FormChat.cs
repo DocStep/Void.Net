@@ -189,9 +189,9 @@ internal partial class FormChat : NetForm {
             }
         }
     }
-    private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
+    /*private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
         MessagesList.TopIndex = MessagesList.Items.Count - 1;
-    }
+    }*/
 
     internal void Chat_ServerMessage_Received (Packet_ServerMessage_Runtime message_Runtime) {
         if (InvokeRequired) {
@@ -347,8 +347,9 @@ internal partial class FormChat : NetForm {
     private void RoomsList_MeasureItem (object sender, MeasureItemEventArgs e) {
         if (e.Index < 0) return;
 
-        string text = RoomsList.Items[e.Index].ToString();
-        SizeF size = e.Graphics.MeasureString(text, RoomsList.Font, RoomsList.Width);
+        ListBox listBox = RoomsList;
+        string text = listBox.Items[e.Index].ToString();
+        SizeF size = e.Graphics.MeasureString(text, listBox.Font, listBox.Width);
         e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Height_Add);
     }
 
@@ -364,8 +365,9 @@ internal partial class FormChat : NetForm {
     private void MessagesList_MeasureItem (object sender, MeasureItemEventArgs e) {
         if (e.Index < 0) return;
 
-        string text = MessagesList.Items[e.Index].ToString();
-        SizeF size = e.Graphics.MeasureString(text, MessagesList.Font, MessagesList.Width);
+        ListBox listBox = MessagesList;
+        string text = listBox.Items[e.Index].ToString();
+        SizeF size = e.Graphics.MeasureString(text, listBox.Font, listBox.Width);
         e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Message_Height_Add);
     }
 
