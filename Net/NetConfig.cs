@@ -7,13 +7,13 @@ namespace VoidNet;
 
 public static class NetConfig {
 
-    internal const string version = "0.2.0.0";
-    internal const string versionMin = "0.2.0.0";
-    internal const string versionMax = "0.3.0.0";
+    internal const string version = "0.3.0.0";
+    internal const string versionMin = "0.3.0.0";
+    internal const string versionMax = "0.4.0.0";
 
     internal static int port = 7777;
     internal static int portBroadcaster = 7778;
-    internal static bool console = true;
+    internal static bool console = false;
     internal static bool consoleFull = false;
     internal static bool consoleClient = false;
 
@@ -34,17 +34,24 @@ public static class NetConfig {
 
 
     public static void Params (string[] args) {
-        bool console = args.Contains("-console");
-        if (console) libn.ConsoleStart();
-
-        bool consoleFull = args.Contains("-consoleFull");
-        if (consoleFull) {
-            consoleClient = true;
+        if (args.Contains("-console")) {
+            console = true;
+            libn.ConsoleStart();
+        }
+        if (args.Contains("+console")) {
+            console = true;
+            consoleFull = true;
             libn.ConsoleStart();
         }
 
-        bool enableConsoleClient = args.Contains("-client");
-        if (enableConsoleClient) {
+        if (args.Contains("-client")) {
+            console = true;
+            consoleClient = true;
+            libn.ConsoleStart();
+        }
+        if (args.Contains("+client")) {
+            console = true;
+            consoleFull = true;
             consoleClient = true;
             libn.ConsoleStart();
         }

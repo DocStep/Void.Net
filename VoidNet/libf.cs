@@ -46,6 +46,14 @@ internal class libf {
 
 
 
+    internal static ContextMenuStrip ContextMenuStripDark (Color color) {
+        ContextMenuStrip roomContextMenu = new ContextMenuStrip();
+        roomContextMenu.Renderer = new ToolStripProfessionalRenderer(new DarkColorTable());
+        roomContextMenu.ForeColor = color;
+        return roomContextMenu;
+
+    }
+
 
     [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
     private static extern int SetWindowTheme (IntPtr hWnd, string pszSubAppName, string pszSubIdList);

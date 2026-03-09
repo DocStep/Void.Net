@@ -1,15 +1,23 @@
 {
-  "profiles": {
-    "VoidNet": {
-      "commandName": "Project"
-    },
-    "VoidNet -debug": {
-      "commandName": "Project",
-      "commandLineArgs": "-console"
-    },
-    "VoidNet +client": {
-      "commandName": "Project",
-      "commandLineArgs": "-console +client"
+    "profiles": {
+        "VoidNet": {
+            "commandName": "Project"
+        },
+        "VoidNet -console": {
+            "commandName": "Project",
+            "commandLineArgs": "-console\r\n"
+        },
+        "VoidNet +console": {
+            "commandName": "Project",
+            "commandLineArgs": "+console\r\n"
+        },
+        "VoidNet -client": {
+            "commandName": "Project",
+            "commandLineArgs": "-client"
+        },
+        "VoidNet +client": {
+            "commandName": "Project",
+            "commandLineArgs": "+client"
+        }
     }
-  }
 }

@@ -92,6 +92,17 @@ internal class NetForm : Form {
     }
 
 
+    protected bool listBoxClickOnItem (ListBox listBox, MouseEventArgs e) {
+        int idx = listBox.IndexFromPoint(e.Location);
+        if (idx < 0) return false;
+
+        Rectangle rect = listBox.GetItemRectangle(idx);
+        if (rect.Bottom < e.Y || e.Y < rect.Top) return false;
+
+        listBox.SelectedIndex = idx;
+        return true;
+    }
+
 
     internal static void Exit () {
         Program.Client.Disconnect();

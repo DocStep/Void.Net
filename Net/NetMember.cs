@@ -99,11 +99,11 @@ internal class NetMember {
         if (debug) LogWarning(NetConfig.message_clientDisconnected(debugPrefix));
     }
 
-    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug = false) {
+    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
 
-        Log($"Send: {type}");
+        if (debug) Log($"Send: {type}:{payload.Length}");
         byte[] packet = Packet.Build(type, payload);
         try {
             await stream.WriteAsync(packet, 0, packet.Length);
@@ -120,11 +120,14 @@ internal class NetMember {
             LogError($"Send Error:\n{ex}");
         }
     }
-    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS, bool debug = false) {
+    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
 
-        if (debug) Log($"Send: {type}:{payloadS}");
+        if (NetConfig.console) {
+            if (NetConfig.consoleFull) Log($"Send: {type}:{payloadS}");
+            else Log($"Send: {type}:{payloadS.Length}");
+        }
         byte[] payload = NetConfig.ToPayload(payloadS);
         await SendMessage(tcpClient, type, payload, false);
     }

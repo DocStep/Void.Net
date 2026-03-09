@@ -26,6 +26,8 @@ internal partial class FormChat : NetForm {
         Program.Client.de_File_Server_Finished += Server_Status_Received;
 
 
+        roomContextMenu = libf.ContextMenuStripDark(ForeColor);
+
         ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_deleteRoom);
         item_deleteRoom.Click += RoomDelete;
         roomContextMenu.Items.Add(item_deleteRoom);
@@ -332,6 +334,20 @@ internal partial class FormChat : NetForm {
     }
 
 
+
+
+    private ContextMenuStrip roomContextMenu;
+    private void RoomsList_MouseDown (object sender, MouseEventArgs e) {
+        if (e.Button == MouseButtons.Right) {
+            ListBox listBox = RoomsList;
+            if (!listBoxClickOnItem(listBox, e)) return;
+
+            roomContextMenu.Show(listBox, e.Location);
+        }
+    }
+
+
+
     private void RoomsList_DrawItem (object sender, DrawItemEventArgs e) {
         if (e.Index < 0) return;
 
@@ -371,18 +387,6 @@ internal partial class FormChat : NetForm {
         e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Message_Height_Add);
     }
 
-
-    private ContextMenuStrip roomContextMenu = new ContextMenuStrip();
-    private void RoomsList_MouseDown (object sender, MouseEventArgs e) {
-        if (e.Button == MouseButtons.Right) {
-            int idx = RoomsList.IndexFromPoint(e.Location);
-            if (idx != ListBox.NoMatches) RoomsList.SelectedIndex = idx;
-            else RoomsList.SelectedIndex = -1;
-            if (RoomsList.SelectedIndex < 0) return;
-
-            roomContextMenu.Show(RoomsList, e.Location);
-        }
-    }
 
 
 

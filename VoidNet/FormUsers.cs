@@ -16,6 +16,8 @@ internal partial class FormUsers : NetForm {
 
         Program.Client.de_Rehost += Reset;
 
+        userContextMenu = libf.ContextMenuStripDark(ForeColor);
+
         ToolStripMenuItem item_startRoom = new ToolStripMenuItem(NetConfig.message_createRoom);
         item_startRoom.Click += RoomStart;
         userContextMenu.Items.Add(item_startRoom);
@@ -79,29 +81,23 @@ internal partial class FormUsers : NetForm {
         UsersOnlineList.Items.RemoveAt(idx);
     }
 
-    private ContextMenuStrip userContextMenu = new ContextMenuStrip();
+    private ContextMenuStrip userContextMenu;
     private void UsersOnlineList_MouseDown (object sender, MouseEventArgs e) {
         if (e.Button == MouseButtons.Right) {
-            int idx = UsersOnlineList.IndexFromPoint(e.Location);
-            if (idx != ListBox.NoMatches) UsersOnlineList.SelectedIndex = idx;
-            else UsersOnlineList.SelectedIndex = -1;
-            if (UsersOnlineList.SelectedIndex < 0) return;
+            ListBox listBox = UsersOnlineList;
+            if (!listBoxClickOnItem(listBox, e)) return;
 
-            //UsersAllList.SelectedIndex = -1;
             toUserOnline = true;
-            userContextMenu.Show(UsersOnlineList, e.Location);
+            userContextMenu.Show(listBox, e.Location);
         }
     }
     private void UsersAllList_MouseDown (object sender, MouseEventArgs e) {
         if (e.Button == MouseButtons.Right) {
-            int idx = UsersAllList.IndexFromPoint(e.Location);
-            if (idx != ListBox.NoMatches) UsersAllList.SelectedIndex = idx;
-            else UsersAllList.SelectedIndex = -1;
-            if (UsersAllList.SelectedIndex < 0) return;
+            ListBox listBox = UsersAllList;
+            if (!listBoxClickOnItem(listBox, e)) return;
 
-            //UsersOnlineList.SelectedIndex = -1;
             toUserOnline = false;
-            userContextMenu.Show(UsersAllList, e.Location);
+            userContextMenu.Show(listBox, e.Location);
         }
     }
 
