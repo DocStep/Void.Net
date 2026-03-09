@@ -71,10 +71,10 @@ partial class FormChat {
         MessagesList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         MessagesList.BackColor = Color.FromArgb(16, 16, 16);
         MessagesList.BorderStyle = BorderStyle.None;
+        MessagesList.DrawMode = DrawMode.OwnerDrawVariable;
         MessagesList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         MessagesList.ForeColor = Color.FromArgb(227, 208, 255);
         MessagesList.FormattingEnabled = true;
-        MessagesList.HorizontalScrollbar = true;
         MessagesList.IntegralHeight = false;
         MessagesList.Location = new Point(181, 0);
         MessagesList.Margin = new Padding(4);
@@ -82,6 +82,8 @@ partial class FormChat {
         MessagesList.SelectionMode = SelectionMode.None;
         MessagesList.Size = new Size(690, 502);
         MessagesList.TabIndex = 12;
+        MessagesList.DrawItem += MessagesList_DrawItem;
+        MessagesList.MeasureItem += MessagesList_MeasureItem;
         // 
         // StatusText
         // 
@@ -98,16 +100,18 @@ partial class FormChat {
         RoomsList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
         RoomsList.BackColor = Color.FromArgb(16, 16, 16);
         RoomsList.BorderStyle = BorderStyle.None;
+        RoomsList.DrawMode = DrawMode.OwnerDrawVariable;
         RoomsList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         RoomsList.ForeColor = Color.FromArgb(227, 208, 255);
         RoomsList.FormattingEnabled = true;
-        RoomsList.HorizontalScrollbar = true;
         RoomsList.IntegralHeight = false;
         RoomsList.Location = new Point(0, 38);
         RoomsList.Margin = new Padding(4);
         RoomsList.Name = "RoomsList";
         RoomsList.Size = new Size(173, 510);
         RoomsList.TabIndex = 14;
+        RoomsList.DrawItem += RoomsList_DrawItem;
+        RoomsList.MeasureItem += RoomsList_MeasureItem;
         RoomsList.SelectedIndexChanged += RoomsList_SelectedIndexChanged;
         RoomsList.MouseDown += RoomsList_MouseDown;
         // 

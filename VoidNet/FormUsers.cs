@@ -106,11 +106,11 @@ internal partial class FormUsers : NetForm {
     }
 
     private void UsersOnlineList_SelectedIndexChanged (object sender, EventArgs e) {
-        if (0 <= UsersOnlineList.SelectedIndex) 
+        if (0 <= UsersOnlineList.SelectedIndex)
             UsersAllList.SelectedIndex = -1;
     }
     private void UsersAllList_SelectedIndexChanged (object sender, EventArgs e) {
-        if (0 <= UsersAllList.SelectedIndex) 
+        if (0 <= UsersAllList.SelectedIndex)
             UsersOnlineList.SelectedIndex = -1;
     }
 
@@ -127,6 +127,26 @@ internal partial class FormUsers : NetForm {
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
 
         Hide();
+    }
+
+
+    private void UsersOnlineList_DrawItem (object sender, DrawItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        e.DrawBackground();
+
+        bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+        Brush textBrush = isSelected ? SystemBrushes.HighlightText : new SolidBrush(e.ForeColor);
+        e.Graphics.DrawString(UsersOnlineList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds);
+    }
+    private void UsersAllList_DrawItem (object sender, DrawItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        e.DrawBackground();
+
+        bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+        Brush textBrush = isSelected ? SystemBrushes.HighlightText : new SolidBrush(e.ForeColor);
+        e.Graphics.DrawString(UsersAllList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds);
     }
 
 }

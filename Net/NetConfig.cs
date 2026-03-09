@@ -73,13 +73,12 @@ public static class NetConfig {
         return string.Concat(dateTimeFormatted, ' ', ToLineFormatSystem(name, packet_ServerMessage.message));
     }
 
+    internal static readonly string dateFormat = "-- dd/MM/yy --";
+    internal static readonly string timeFormat = "HH:mm";
+
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     internal static DateTime currectTime => DateTimeOffset.FromUnixTimeMilliseconds(currectTimeLong).UtcDateTime;
     internal static DateTime long_time (long timestamp) => DateTimeOffset.FromUnixTimeMilliseconds(timestamp).UtcDateTime;
-
-
-    internal static readonly string dateFormat = "yy/MM/dd";
-    internal static readonly string timeFormat = "HH:mm";
 
 
 

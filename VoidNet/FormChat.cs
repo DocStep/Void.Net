@@ -167,6 +167,8 @@ internal partial class FormChat : NetForm {
         lastDate = new DateTime();
         int messagesI = 0;
         int messagesRuntimeI = 0;
+
+
         while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
             if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages_Runtime.Count) {
                 if (room.Messages[messagesI].timestamp < room.Messages_Runtime[messagesRuntimeI].timestamp) {
@@ -328,6 +330,43 @@ internal partial class FormChat : NetForm {
     }
 
 
+    private void RoomsList_DrawItem (object sender, DrawItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        e.DrawBackground();
+
+        bool isSelected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+        using (SolidBrush textBrush = new SolidBrush(MessagesList.ForeColor)) {
+            StringFormat sf = new StringFormat();
+            sf.LineAlignment = StringAlignment.Center;
+            e.Graphics.DrawString(RoomsList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds, sf);
+        }
+    }
+    private void RoomsList_MeasureItem (object sender, MeasureItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        string text = RoomsList.Items[e.Index].ToString();
+        SizeF size = e.Graphics.MeasureString(text, RoomsList.Font, RoomsList.Width);
+        e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Height_Add);
+    }
+
+    private void MessagesList_DrawItem (object sender, DrawItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        using (SolidBrush bgBrush = new SolidBrush(MessagesList.BackColor))
+            e.Graphics.FillRectangle(bgBrush, e.Bounds);
+
+        using (SolidBrush textBrush = new SolidBrush(MessagesList.ForeColor))
+            e.Graphics.DrawString(MessagesList.Items[e.Index].ToString(), e.Font, textBrush, e.Bounds);
+    }
+    private void MessagesList_MeasureItem (object sender, MeasureItemEventArgs e) {
+        if (e.Index < 0) return;
+
+        string text = MessagesList.Items[e.Index].ToString();
+        SizeF size = e.Graphics.MeasureString(text, MessagesList.Font, MessagesList.Width);
+        e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Message_Height_Add);
+    }
+
 
     private ContextMenuStrip roomContextMenu = new ContextMenuStrip();
     private void RoomsList_MouseDown (object sender, MouseEventArgs e) {
@@ -335,11 +374,14 @@ internal partial class FormChat : NetForm {
             int idx = RoomsList.IndexFromPoint(e.Location);
             if (idx != ListBox.NoMatches) RoomsList.SelectedIndex = idx;
             else RoomsList.SelectedIndex = -1;
-
             if (RoomsList.SelectedIndex < 0) return;
+
             roomContextMenu.Show(RoomsList, e.Location);
         }
     }
+
+
+
 
     private async void RoomDelete (object sender, EventArgs e) {
         Guid roomGuid = Program.Client.Rooms[RoomsList.SelectedIndex].chatGuid;

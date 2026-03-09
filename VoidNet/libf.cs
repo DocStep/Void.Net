@@ -10,6 +10,9 @@ namespace VoidNet;
 
 internal class libf {
 
+    internal const int listItem_Height_Add = 10;
+    internal const int listItem_Message_Height_Add = -2;
+
     /// Win10 Dark Frame
     const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     [DllImport("dwmapi.dll")]
