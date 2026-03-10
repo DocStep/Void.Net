@@ -341,12 +341,10 @@ internal partial class FormChat : NetForm {
         if (e.Button == MouseButtons.Left) {
             
         }
-
         if (e.Button == MouseButtons.Right) {
-            ListBox listBox = RoomsList;
-            if (!listBoxClickOnItem(listBox, e)) return;
+            if (!listBoxClickOnItem(sender, e)) return;
 
-            roomContextMenu.Show(listBox, e.Location);
+            roomContextMenu.Show((Control)sender, e.Location);
         }
     }
     private void MessagesList_MouseDown (object sender, MouseEventArgs e) {

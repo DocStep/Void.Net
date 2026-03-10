@@ -84,20 +84,18 @@ internal partial class FormUsers : NetForm {
     private ContextMenuStrip userContextMenu;
     private void UsersOnlineList_MouseDown (object sender, MouseEventArgs e) {
         if (e.Button == MouseButtons.Right) {
-            ListBox listBox = UsersOnlineList;
-            if (!listBoxClickOnItem(listBox, e)) return;
+            if (!listBoxClickOnItem(sender, e)) return;
 
             toUserOnline = true;
-            userContextMenu.Show(listBox, e.Location);
+            userContextMenu.Show((Control)sender, e.Location);
         }
     }
     private void UsersAllList_MouseDown (object sender, MouseEventArgs e) {
         if (e.Button == MouseButtons.Right) {
-            ListBox listBox = UsersAllList;
-            if (!listBoxClickOnItem(listBox, e)) return;
+            if (!listBoxClickOnItem(sender, e)) return;
 
             toUserOnline = false;
-            userContextMenu.Show(listBox, e.Location);
+            userContextMenu.Show((Control)sender, e.Location);
         }
     }
 

@@ -10,11 +10,11 @@ internal static class Json {
 
 
 
-    public static readonly JsonSerializerSettings JsonSettings = new JsonSerializerSettings {
+    internal static readonly JsonSerializerSettings JsonSettings = new JsonSerializerSettings {
         TypeNameHandling = TypeNameHandling.Auto,
         ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
     };
-    public static readonly JsonSerializerSettings JsonSettingsPretty = new JsonSerializerSettings {
+    internal static readonly JsonSerializerSettings JsonSettingsPretty = new JsonSerializerSettings {
         TypeNameHandling = TypeNameHandling.Auto,
         ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
         Formatting = Formatting.Indented,
@@ -29,15 +29,15 @@ internal static class Json {
         return JsonConvert.DeserializeObject<ClientInfo>(json, JsonSettings);
     }
 
-    internal static T ToObj<T> (string json) {
+    internal static T ToObj<T> (string json) where T : new() {
         try {
             return JsonConvert.DeserializeObject<T>(json, JsonSettings);
         } catch (Exception) {
             Console.WriteLine($"JSON ERROR ON: {json}:\n");
-            return JsonConvert.DeserializeObject<T>(json, JsonSettings);
+            return new T();
         }
     }
-    internal static T ToObj<T> (byte[] payload) {
+    internal static T ToObj<T> (byte[] payload) where T : new() {
         return ToObj<T>(payload.ToPayloadString());
     }
 

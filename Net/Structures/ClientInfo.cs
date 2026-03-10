@@ -4,7 +4,7 @@
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class ClientInfo {
     [Newtonsoft.Json.JsonConstructor]
-    internal ClientInfo () { }
+    public ClientInfo () { }
     internal ClientInfo (string login, byte[] hash, byte[] salt) {
         guid = NetConfig.guid;
         this.login = login;

@@ -4,7 +4,7 @@
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class Packet_Sync_Data_Client {
     [Newtonsoft.Json.JsonConstructor]
-    internal Packet_Sync_Data_Client () { }
+    public Packet_Sync_Data_Client () { }
     internal Packet_Sync_Data_Client (List<ClientInfo> Logins, List<Room> Rooms) {
         this.Logins = Logins;
         this.Rooms = Rooms;

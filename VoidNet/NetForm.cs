@@ -13,24 +13,34 @@ internal class NetForm : Form {
 
         //CreateTitleBar();
 
+        ForeColor = Program.Style.ForeColor;
+        BackColor = Program.Style.FormBackColor;
+
         for (int c = 0; c < Controls.Count; c++) {
-            Control ctrl = Controls[c];
-            switch (ctrl) {
-                case ListBox listBox: {
-                        libf.Apply(listBox.Handle);
-                        break;
-                    }
-                case TextBox textBox: {
+            Control control = Controls[c];
+            switch (control) {
+                case Label label:
+                    control.ForeColor = Program.Style.ForeColor;
+                    break;
+                case ListBox listBox:
+                    libf.Apply(listBox.Handle);
+                    ApplyColors();
+                    break;
+                case CheckBox checkBox:
+                    control.ForeColor = Program.Style.ForeColor;
+                    break;
+                default:
+                    ApplyColors();
+                    break;
+            }
 
-                        break;
-                    }
-                case Button button: {
-
-                        break;
-                    }
+            void ApplyColors () {
+                control.ForeColor = Program.Style.ForeColor;
+                control.BackColor = Program.Style.BackColor;
             }
         }
     }
+
 
     Panel TitleBar;
     Label TitleText;
@@ -92,7 +102,8 @@ internal class NetForm : Form {
     }
 
 
-    protected bool listBoxClickOnItem (ListBox listBox, MouseEventArgs e) {
+    protected bool listBoxClickOnItem (object sender, MouseEventArgs e) {
+        ListBox listBox = (ListBox)sender;
         int idx = listBox.IndexFromPoint(e.Location);
         if (idx < 0) return false;
 
@@ -108,15 +119,16 @@ internal class NetForm : Form {
         bool isSelected;
         if (listBox.SelectionMode != SelectionMode.None) {
             DrawItemState isSelectedMask = DrawItemState.Selected;
-            isSelected = (e.State & isSelectedMask) == isSelectedMask;
+            isSelected = (e.State & isSelectedMask) == isSelectedMask; 
         } else {
             isSelected = false;
         }
 
         if (0 <= e.Index) {
             Color backColor = isSelected ? listBox.ForeColor : listBox.BackColor;
-            using (SolidBrush backBrush = new SolidBrush(backColor)) 
+            using (SolidBrush backBrush = new SolidBrush(backColor)) {
                 e.Graphics.FillRectangle(backBrush, e.Bounds);
+            }
         }
 
         Color foreColor = isSelected ? listBox.BackColor : listBox.ForeColor;

@@ -4,7 +4,7 @@
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class RoomMeta {
     [Newtonsoft.Json.JsonConstructor]
-    protected RoomMeta () { }
+    public RoomMeta () { }
     internal RoomMeta (Guid chatGuid, string name, List<Guid> MemberGuids) {
         this.roomGuid = chatGuid;
         this.name = name;

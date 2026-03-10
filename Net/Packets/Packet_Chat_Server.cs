@@ -4,7 +4,7 @@
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
 internal class Packet_Chat_Server {
     [Newtonsoft.Json.JsonConstructor]
-    protected Packet_Chat_Server () { }
+    public Packet_Chat_Server () { }
     internal Packet_Chat_Server (string message, Guid userGuid, Guid chatGuid) {
         guid = NetConfig.guid;
         this.chatGuid = chatGuid;

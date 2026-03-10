@@ -6,7 +6,7 @@ namespace VoidNet;
 [JsonObject(MemberSerialization.Fields)]
 internal class Config {
     [JsonConstructor]
-    internal Config () { }
+    public Config () { }
 
     [JsonIgnore] internal const bool doReshost = true;
 

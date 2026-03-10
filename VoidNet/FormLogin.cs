@@ -92,6 +92,7 @@ internal partial class FormLogin : NetForm {
 
     private void ConnectionAttempt (string message) {
         if (InvokeRequired) {
+            /// <> <!> error disposed
             Invoke(() => {
                 if (IsDisposed) return;
                 ConnectionAttempt(message);

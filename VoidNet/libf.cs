@@ -8,7 +8,7 @@ using System.Net.Sockets;
 namespace VoidNet;
 
 
-internal class libf {
+internal static class libf {
 
     internal const int listItem_Height_Add = 10;
     internal const int listItem_Message_Height_Add = -2;
@@ -60,6 +60,15 @@ internal class libf {
 
     internal static void Apply (IntPtr handle) {
         SetWindowTheme(handle, "DarkMode_Explorer", null);
+    }
+
+
+    internal static string ToHex (this Color color) {
+        return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+    }
+
+    internal static Color Hex_Color (string hex) {
+        return ColorTranslator.FromHtml(hex);
     }
 
 }
