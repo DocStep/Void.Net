@@ -39,7 +39,7 @@ partial class FormChat {
         TextField.BackColor = Color.FromArgb(16, 16, 16);
         TextField.BorderStyle = BorderStyle.None;
         TextField.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        TextField.ForeColor = Color.FromArgb(227, 208, 255);
+        TextField.ForeColor = Color.FromArgb(230, 230, 230);
         TextField.Location = new Point(181, 529);
         TextField.Margin = new Padding(4);
         TextField.Name = "TextField";
@@ -55,7 +55,7 @@ partial class FormChat {
         SendButton.FlatAppearance.BorderSize = 0;
         SendButton.FlatStyle = FlatStyle.Flat;
         SendButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        SendButton.ForeColor = Color.FromArgb(227, 208, 255);
+        SendButton.ForeColor = Color.FromArgb(230, 230, 230);
         SendButton.Location = new Point(796, 529);
         SendButton.Margin = new Padding(4);
         SendButton.Name = "SendButton";
@@ -73,7 +73,7 @@ partial class FormChat {
         MessagesList.BorderStyle = BorderStyle.None;
         MessagesList.DrawMode = DrawMode.OwnerDrawVariable;
         MessagesList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        MessagesList.ForeColor = Color.FromArgb(227, 208, 255);
+        MessagesList.ForeColor = Color.FromArgb(230, 230, 230);
         MessagesList.FormattingEnabled = true;
         MessagesList.IntegralHeight = false;
         MessagesList.Location = new Point(181, 0);
@@ -103,7 +103,7 @@ partial class FormChat {
         RoomsList.BorderStyle = BorderStyle.None;
         RoomsList.DrawMode = DrawMode.OwnerDrawVariable;
         RoomsList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        RoomsList.ForeColor = Color.FromArgb(227, 208, 255);
+        RoomsList.ForeColor = Color.FromArgb(230, 230, 230);
         RoomsList.FormattingEnabled = true;
         RoomsList.IntegralHeight = false;
         RoomsList.Location = new Point(0, 38);
@@ -123,7 +123,7 @@ partial class FormChat {
         UsersButton.FlatAppearance.BorderSize = 0;
         UsersButton.FlatStyle = FlatStyle.Flat;
         UsersButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        UsersButton.ForeColor = Color.FromArgb(227, 208, 255);
+        UsersButton.ForeColor = Color.FromArgb(230, 230, 230);
         UsersButton.Location = new Point(0, 0);
         UsersButton.Margin = new Padding(4);
         UsersButton.Name = "UsersButton";
@@ -149,7 +149,7 @@ partial class FormChat {
         Controls.Add(SendButton);
         Controls.Add(TextField);
         Font = new Font("Consolas", 12F);
-        ForeColor = Color.FromArgb(227, 208, 255);
+        ForeColor = Color.FromArgb(230, 230, 230);
         Icon = (Icon)resources.GetObject("$this.Icon");
         Margin = new Padding(4);
         Name = "FormChat";

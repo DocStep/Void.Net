@@ -7,7 +7,7 @@ internal class FormStyle {
     public FormStyle () { }
 
 
-    internal Color ForeColor = libf.Hex_Color("#EBEBEB");
+    internal Color ForeColor = libf.Hex_Color("#C7C3A7");
     internal Color BackColor = libf.Hex_Color("#1C1C1C");
     internal Color FormBackColor = libf.Hex_Color("#121212");
 
@@ -18,9 +18,6 @@ internal class FormStyle {
         formStyle.Save();
         return formStyle;
     }
-    [Newtonsoft.Json.JsonIgnore] internal const string fileName = "style.json";
-    [Newtonsoft.Json.JsonIgnore] internal static readonly string filePath = 
-        Path.Combine(Directory.GetCurrentDirectory(), fileName);
     internal static FormStyle Load () {
         if (!File.Exists(filePath)) return null;
 
@@ -41,5 +38,11 @@ internal class FormStyle {
         File.WriteAllText(filePath, json);
         return this;
     }
+
+
+    [Newtonsoft.Json.JsonIgnore] internal const string fileName = "style.json";
+    [Newtonsoft.Json.JsonIgnore]
+    internal static readonly string filePath =
+        Path.Combine(Directory.GetCurrentDirectory(), fileName);
 
 }

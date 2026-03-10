@@ -59,7 +59,7 @@ partial class FormLogin {
         LoginButton.FlatAppearance.BorderSize = 0;
         LoginButton.FlatStyle = FlatStyle.Flat;
         LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        LoginButton.ForeColor = Color.FromArgb(227, 208, 255);
+        LoginButton.ForeColor = Color.FromArgb(230, 230, 230);
         LoginButton.Location = new Point(13, 185);
         LoginButton.Margin = new Padding(4);
         LoginButton.Name = "LoginButton";
@@ -75,7 +75,7 @@ partial class FormLogin {
         StatusText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         StatusText.AutoSize = true;
         StatusText.Font = new Font("Consolas", 12F);
-        StatusText.ForeColor = Color.FromArgb(227, 208, 255);
+        StatusText.ForeColor = Color.FromArgb(230, 230, 230);
         StatusText.Location = new Point(96, 187);
         StatusText.Margin = new Padding(4, 0, 4, 0);
         StatusText.Name = "StatusText";
@@ -87,7 +87,7 @@ partial class FormLogin {
         // 
         LoginText.AutoSize = true;
         LoginText.Font = new Font("Consolas", 12F);
-        LoginText.ForeColor = Color.FromArgb(227, 208, 255);
+        LoginText.ForeColor = Color.FromArgb(230, 230, 230);
         LoginText.Location = new Point(13, 9);
         LoginText.Margin = new Padding(4, 0, 4, 0);
         LoginText.Name = "LoginText";
@@ -99,7 +99,7 @@ partial class FormLogin {
         // 
         PasswordText.AutoSize = true;
         PasswordText.Font = new Font("Consolas", 12F);
-        PasswordText.ForeColor = Color.FromArgb(227, 208, 255);
+        PasswordText.ForeColor = Color.FromArgb(230, 230, 230);
         PasswordText.Location = new Point(13, 55);
         PasswordText.Margin = new Padding(4, 0, 4, 0);
         PasswordText.Name = "PasswordText";
@@ -125,7 +125,7 @@ partial class FormLogin {
         // 
         NewPasswordText.AutoSize = true;
         NewPasswordText.Font = new Font("Consolas", 12F);
-        NewPasswordText.ForeColor = Color.FromArgb(227, 208, 255);
+        NewPasswordText.ForeColor = Color.FromArgb(230, 230, 230);
         NewPasswordText.Location = new Point(13, 101);
         NewPasswordText.Margin = new Padding(4, 0, 4, 0);
         NewPasswordText.Name = "NewPasswordText";
@@ -189,7 +189,7 @@ partial class FormLogin {
         Controls.Add(LoginButton);
         Controls.Add(LoginTextField);
         Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        ForeColor = Color.FromArgb(227, 208, 255);
+        ForeColor = Color.FromArgb(230, 230, 230);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         Icon = (Icon)resources.GetObject("$this.Icon");
         Margin = new Padding(4);

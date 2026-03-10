@@ -37,7 +37,7 @@ partial class FormUsers {
         UsersOnlineList.BorderStyle = BorderStyle.None;
         UsersOnlineList.DrawMode = DrawMode.OwnerDrawVariable;
         UsersOnlineList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        UsersOnlineList.ForeColor = Color.FromArgb(227, 208, 255);
+        UsersOnlineList.ForeColor = Color.FromArgb(230, 230, 230);
         UsersOnlineList.FormattingEnabled = true;
         UsersOnlineList.HorizontalScrollbar = true;
         UsersOnlineList.IntegralHeight = false;
@@ -54,6 +54,7 @@ partial class FormUsers {
         // UsersOnlineText
         // 
         UsersOnlineText.AutoSize = true;
+        UsersOnlineText.ForeColor = Color.FromArgb(230, 230, 230);
         UsersOnlineText.Location = new Point(13, 3);
         UsersOnlineText.Name = "UsersOnlineText";
         UsersOnlineText.Size = new Size(63, 19);
@@ -67,7 +68,7 @@ partial class FormUsers {
         UsersAllList.BorderStyle = BorderStyle.None;
         UsersAllList.DrawMode = DrawMode.OwnerDrawVariable;
         UsersAllList.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        UsersAllList.ForeColor = Color.FromArgb(227, 208, 255);
+        UsersAllList.ForeColor = Color.FromArgb(230, 230, 230);
         UsersAllList.FormattingEnabled = true;
         UsersAllList.HorizontalScrollbar = true;
         UsersAllList.ImeMode = ImeMode.NoControl;
@@ -85,6 +86,7 @@ partial class FormUsers {
         // UsersAllText
         // 
         UsersAllText.AutoSize = true;
+        UsersAllText.ForeColor = Color.FromArgb(230, 230, 230);
         UsersAllText.Location = new Point(235, 3);
         UsersAllText.Name = "UsersAllText";
         UsersAllText.Size = new Size(36, 19);
