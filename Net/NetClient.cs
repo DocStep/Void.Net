@@ -181,7 +181,7 @@ internal class NetClient : NetMember {
             de_Connected?.Invoke(message);
         } catch (Exception ex) {
             LogError(NetConfig.message_connectionFailed(ex));
-            await Task.Delay(1000);
+            await Task.Delay(NetConfig.connectionFailedDelay);
             return false;
         }
 

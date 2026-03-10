@@ -20,7 +20,7 @@ internal static class Program {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            //Json.JsonSettings.Converters = new List<Newtonsoft.Json.JsonConverter>() { new ConverterColor() };
+            Json.JsonSettings.Converters = new List<Newtonsoft.Json.JsonConverter>() { new ConverterColor() };
             Json.JsonSettingsPretty.Converters = new List<Newtonsoft.Json.JsonConverter>() { new ConverterColor() };
 
             Style = FormStyle.Init();
@@ -36,13 +36,11 @@ internal static class Program {
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine($"Error: {src}");
             CrashHandlers.WriteCrashLog(ex, src);
+            //Environment.FailFast("Error");
         } finally {
-            if (Program.Client.tcpClient.Connected)
-                Program.Client.tcpClient.Close();
+            /*if (Program.Client.tcpClient.Connected)
+                Program.Client.tcpClient.Close();*/
         }
-
-        Console.WriteLine($"Program End");
-
     }
 
 

@@ -16,7 +16,8 @@ internal class ConverterColor : JsonConverter {
 
     public override object ReadJson (JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer) {
         string hex = (string)reader.Value;
-        return libf.Hex_Color(hex);
+        Color color = FormConfig.Hex_ColorRGBA(hex);
+        return color;
     }
 
 

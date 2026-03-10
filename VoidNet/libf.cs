@@ -62,13 +62,4 @@ internal static class libf {
         SetWindowTheme(handle, "DarkMode_Explorer", null);
     }
 
-
-    internal static string ToHex (this Color color) {
-        return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-    }
-
-    internal static Color Hex_Color (string hex) {
-        return ColorTranslator.FromHtml(hex);
-    }
-
 }

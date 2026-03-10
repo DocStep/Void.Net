@@ -19,6 +19,7 @@ public static class NetConfig {
 
     internal const int connectAttempts = 5;
     internal const int connectDelay = 200;
+    internal const int connectionFailedDelay = 1000;
 
     internal static readonly int queueMax = 1;
 

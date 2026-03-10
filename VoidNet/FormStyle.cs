@@ -6,10 +6,9 @@ internal class FormStyle {
     [Newtonsoft.Json.JsonConstructor]
     public FormStyle () { }
 
-
-    internal Color ForeColor = libf.Hex_Color("#C7C3A7");
-    internal Color BackColor = libf.Hex_Color("#1C1C1C");
-    internal Color FormBackColor = libf.Hex_Color("#121212");
+    internal Color ForeColor = FormConfig.Hex_ColorRGBA("#C7C3A7FF");
+    internal Color BackColor = FormConfig.Hex_ColorRGBA("#1C1C1CFF");
+    internal Color FormBackColor = FormConfig.Hex_ColorRGBA("#101010FF");
 
 
     internal static FormStyle Init () {
@@ -23,19 +22,19 @@ internal class FormStyle {
 
         string json = File.ReadAllText(filePath);
         FormStyle formStyle = Json.ToObj<FormStyle>(json);
+        Console.WriteLine($"Style loaded");
 
         return formStyle;
     }
     internal static FormStyle Create () {
         FormStyle formStyle = new FormStyle();
-        Color color = Color.FromArgb(255, 227, 208, 255);
-        int argb = color.ToArgb();
         //formStyle.Save();
         return formStyle;
     }
     internal FormStyle Save () {
         string json = this.ToJson(pretty: true);
         File.WriteAllText(filePath, json);
+        Console.WriteLine($"Style saved");
         return this;
     }
 
