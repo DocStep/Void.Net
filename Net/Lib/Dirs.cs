@@ -29,7 +29,6 @@ internal static class Dirs {
 
 
     internal const string filesFolder = @"Files";
-    //internal static string fileFolderPath => Path.Combine(Directory.GetCurrentDirectory(), filesFolder);
     internal static string chatFileFolderPath (string guidString) => Path.Combine(roomFolderPath(guidString), filesFolder);
 
 
