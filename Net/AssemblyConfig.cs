@@ -1,6 +1,9 @@
 ﻿using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("VoidNet")]
 [assembly: InternalsVisibleTo("Net")]
+[assembly: InternalsVisibleTo("MaUI")]
+[assembly: InternalsVisibleTo("WinUI")]
+[assembly: InternalsVisibleTo("WPFUI")]
+[assembly: InternalsVisibleTo("WinFormUI")]
 
 [assembly: InternalsVisibleTo("Newtonsoft.Json")]
