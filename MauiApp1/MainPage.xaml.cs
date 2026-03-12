@@ -1,5 +1,4 @@
-﻿namespace MAUI;
-
+﻿namespace MauiApp1;
 
 public partial class MainPage : ContentPage {
     int count = 0;

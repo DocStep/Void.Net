@@ -7,8 +7,8 @@
     Title="MAUI">
 
     <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+        ContentTemplate="{DataTemplate local:PageLogin}"
+        Route="PageLogin"
+        Shell.NavBarIsVisible="False" />
 
 </Shell>

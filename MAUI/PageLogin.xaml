@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="MAUI.PageLogin"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    BackgroundColor="#000000">
+
+    <Border
+        Padding="20"
+        BackgroundColor="#202020"
+        HeightRequest="350"
+        HorizontalOptions="Center"
+        StrokeShape="RoundRectangle 8"
+        StrokeThickness="0"
+        VerticalOptions="Center"
+        WidthRequest="500">
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Login" VerticalOptions="Center" />
+            <Entry />
+
+            <Label Text="Password" VerticalOptions="Center" />
+            <Entry IsPassword="True" />
+
+            <HorizontalStackLayout Spacing="50">
+                <HorizontalStackLayout Spacing="-5">
+                    <CheckBox
+                        x:Name="AutoLoginSwitch"
+                        IsChecked="True"
+                        Color="MediumPurple" />
+                    <Label Text="Auto login" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <HorizontalStackLayout Spacing="-5">
+                    <CheckBox
+                        x:Name="HostSwitch"
+                        IsChecked="True"
+                        Color="MediumPurple" />
+                    <Label Text="Host" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </HorizontalStackLayout>
+
+            <Button
+                x:Name="LoginButton"
+                Clicked="OnLoginClicked"
+                Text="Login"
+                WidthRequest="200" />
+        </VerticalStackLayout>
+    </Border>
+
+</ContentPage>

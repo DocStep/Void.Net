@@ -75,4 +75,16 @@
 	  <ProjectReference Include="..\WinLib\WinLib.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Compile Update="PageLogin.xaml.cs">
+	    <DependentUpon>PageLogin.xaml</DependentUpon>
+	  </Compile>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiXaml Update="PageChat.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	</ItemGroup>
+
 </Project>

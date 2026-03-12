@@ -4,7 +4,7 @@
     <Platform Project="?" />
     <Build Project="false" />
   </Project>
-  <Project Path="MaUI/MaUI.csproj" Id="8f7fd6f6-a015-44a2-bf34-c836b3a8f396">
+  <Project Path="MaUI/MaUI.csproj" DisplayName="MAUI" Id="8f7fd6f6-a015-44a2-bf34-c836b3a8f396">
     <Deploy Solution="Debug|*" />
   </Project>
   <Project Path="Net/Net.csproj" Id="7656b25b-837c-43fe-befb-99152c0da233" />

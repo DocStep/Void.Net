@@ -8,7 +8,7 @@ namespace VoidNet;
 internal class NetForm : Form {
 
     protected void ApplyTheme () {
-        Win.EnableDarkMode(Handle);
+        WinLib.EnableDarkMode(Handle);
         //Win.SetTitleBarColors(Handle);
 
         //CreateTitleBar();
@@ -23,7 +23,7 @@ internal class NetForm : Form {
                     control.ForeColor = Program.Style.ForeColor;
                     break;
                 case ListBox listBox:
-                    Win.Apply(listBox.Handle);
+                    WinLib.Apply(listBox.Handle);
                     ApplyColors();
                     break;
                 case CheckBox checkBox:

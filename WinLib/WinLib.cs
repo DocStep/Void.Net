@@ -3,7 +3,7 @@
 namespace VoidNet;
 
 
-public static class Win {
+public static class WinLib {
 
     /// Win10 Dark Frame
     const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;

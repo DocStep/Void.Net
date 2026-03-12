@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="MAUI.PageChat"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="PageChat"
+    BackgroundColor="#000000">
+
+    <Grid Margin="5">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="LeftColumn" Width="200" />
+            <ColumnDefinition x:Name="MidleColumn" Width="5" />
+            <ColumnDefinition x:Name="RightColumn" Width="1*" />
+        </Grid.ColumnDefinitions>
+
+        <!--  Left content  -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="TopRow" Height="40" />
+                <RowDefinition x:Name="MidleRow" Height="5" />
+                <RowDefinition x:Name="BottomRow" Height="1*" />
+            </Grid.RowDefinitions>
+
+            <Button
+                Grid.Row="0"
+                BackgroundColor="#202020"
+                Clicked="Users_OnClicked"
+                CornerRadius="4"
+                FontFamily="Consolas"
+                FontSize="18"
+                Text="Users"
+                TextColor="#E0E3D0"
+                VerticalOptions="Fill" />
+            <StackLayout Grid.Row="1" />
+
+            <CollectionView
+                x:Name="RoomsListView"
+                Grid.Row="2"
+                BackgroundColor="#101010"
+                SelectionMode="Single">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Label
+                            Padding="15"
+                            FontSize="16"
+                            HeightRequest="40"
+                            Text="{Binding}"
+                            TextColor="White"
+                            VerticalTextAlignment="Center" />
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <StackLayout Grid.Column="1" BackgroundColor="#000000" />
+
+        <!--  Right content  -->
+        <CollectionView
+            x:Name="MessagesListView"
+            Grid.Column="2"
+            BackgroundColor="#101010" />
+    </Grid>
+
+</ContentPage>
