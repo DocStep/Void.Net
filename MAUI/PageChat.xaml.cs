@@ -1,5 +1,11 @@
 using System.Collections.ObjectModel;
 using Microsoft.Maui.Controls;
+using MauiMenuItem = Microsoft.Maui.Controls.MenuFlyoutItem;
+/*#if WINDOWS
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Input;
+#endif*/
 
 namespace MAUI;
 
@@ -28,19 +34,46 @@ public partial class PageChat : ContentPage {
         Users_Button.Button_Actions();
         Send_Button.Button_Actions();
 
+        /*MenuFlyout = new Microsoft.Maui.Controls.MenuFlyout {
+            new Microsoft.Maui.Controls.MenuFlyoutItem { Text = "Start chat", Command = new Command (StartChat) },
+        };*/
+
+
 #if WINDOWS
         Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping("CustomHeight", (handler, view) =>
         {
-            handler.PlatformView.MinHeight = 20; /// Reduce native minimum
+            handler.PlatformView.MinHeight = 0; /// Reduce native minimum
         });
 #endif
     }
 
-    public ObservableCollection<item> UsersOnlineList = new ObservableCollection<item>() { new item(1), new item(1) };
-    public ObservableCollection<item> UsersAllList = new ObservableCollection<item>() { new item(2), new item(2) };
+    Microsoft.Maui.Controls.MenuFlyout MenuFlyout;
+    /*public void StartChat () {
+        OverlayUsers.IsVisible = true;
+    }*/
+    public void UserStartChat (object sender, EventArgs e) {
+        var item = (Microsoft.Maui.Controls.MenuFlyoutItem)sender;
+        var user = item.CommandParameter;
 
-    public ObservableCollection<item> RoomsList = new ObservableCollection<item>() { new item(3), new item(3) };
-    public ObservableCollection<item> MessageList = new ObservableCollection<item>() { new item(4), new item(4) };
+        Status_Label.Text = user.ToString();
+    }
+
+    /// 
+    public void Rooms_ListView_SelectionChanged (object sender, Microsoft.Maui.Controls.SelectionChangedEventArgs e) {
+        var current = e.CurrentSelection.FirstOrDefault();
+        if (current != null) {
+            var item = (item)current;
+            Room_Text.Text = item.ToString();
+        }
+    }
+
+
+
+    public ObservableCollection<item> UsersOnlineList = new ObservableCollection<item>() { new item(1), new item(2) };
+    public ObservableCollection<item> UsersAllList = new ObservableCollection<item>() { new item(1), new item(2) };
+
+    public ObservableCollection<item> RoomsList = new ObservableCollection<item>() { new item(1), new item(2) };
+    public ObservableCollection<item> MessageList = new ObservableCollection<item>() { new item(1), new item(2) };
 
 
     public void Users_OnClicked (object sender, EventArgs e) {

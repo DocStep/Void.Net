@@ -15,7 +15,10 @@ public static class LibMAUI {
             if (button is null) return;
 
             button.Loaded += (s, e) => {
+                button.FontFamily="Consolas";
+                button.FontSize=18;
                 button.BackgroundColor = Colors.MediumPurple;
+                button.TextColor = Colors.Black;
 
                 button.Pressed += LibMAUI.Button_Pressed;
                 button.Released += LibMAUI.Button_Released;

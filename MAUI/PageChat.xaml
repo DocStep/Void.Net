@@ -23,29 +23,24 @@
                 <Button
                     x:Name="Users_Button"
                     Grid.Row="0"
-                    BackgroundColor="MediumPurple"
                     Clicked="Users_OnClicked"
                     CornerRadius="4"
                     FontFamily="Consolas"
                     FontSize="18"
-                    Text="Users"
-                    TextColor="#E0E3D0"
-                    VerticalOptions="Fill">
-                    <Button.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding TapCommand}" />
-                    </Button.GestureRecognizers>
-                </Button>
+                    Text="Users" />
 
                 <!--  Rooms  -->
                 <CollectionView
                     x:Name="Rooms_ListView"
                     Grid.Row="1"
                     BackgroundColor="#101010"
+                    SelectionChanged="Rooms_ListView_SelectionChanged"
                     SelectionMode="Single">
                     <CollectionView.ItemTemplate>
                         <DataTemplate>
                             <Label
                                 Padding="15"
+                                FontFamily="Consolas"
                                 HeightRequest="40"
                                 Text="{Binding}"
                                 TextColor="White"
@@ -56,39 +51,64 @@
             </Grid>
 
             <!--  Right  -->
-
-            <Grid Grid.Column="1">
+            <Grid Grid.Column="1" RowSpacing="5">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="1*" />
                     <RowDefinition Height="30" />
+                    <RowDefinition Height="1*" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <CollectionView
-                    x:Name="Messages_ListView"
+                <Border
                     Grid.Row="0"
-                    BackgroundColor="#101010"
-                    SelectionMode="None">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Label
-                                Padding="15"
-                                HeightRequest="30"
-                                Text="{Binding}"
-                                TextColor="White"
-                                VerticalTextAlignment="Center" />
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                    BackgroundColor="#202020"
+                    HorizontalOptions="Fill"
+                    StrokeShape="RoundRectangle 4"
+                    StrokeThickness="0">
+                    <Label
+                        x:Name="Room_Text"
+                        Margin="20,0,0,0"
+                        FontSize="18"
+                        Text="Room"
+                        VerticalOptions="Center" />
+
+                </Border>
+
+                <Border
+                    Grid.Row="1"
+                    BackgroundColor="#202020"
+                    StrokeShape="RoundRectangle 8"
+                    StrokeThickness="0">
+                    <CollectionView
+                        x:Name="Messages_ListView"
+                        BackgroundColor="#101010"
+                        SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Label
+                                    Padding="15"
+                                    FontFamily="Consolas"
+                                    HeightRequest="30"
+                                    Text="{Binding}"
+                                    TextColor="White"
+                                    VerticalTextAlignment="Center" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Border>
 
                 <Label
                     x:Name="Status_Label"
-                    Grid.Row="1"
-                    Text="Status"
+                    Grid.Row="2"
+                    FontFamily="Consolas"
+                    FontSize="16"
+                    LineBreakMode="NoWrap"
+                    Text="Status..."
+                    TextColor="#808080"
                     VerticalOptions="Center" />
 
                 <Grid
-                    Grid.Row="2"
+                    Grid.Row="3"
                     ColumnSpacing="5"
                     VerticalOptions="Center">
                     <Grid.ColumnDefinitions>
@@ -100,11 +120,13 @@
                         x:Name="Text_Entry"
                         Grid.Column="0"
                         BackgroundColor="#101010"
+                        FontFamily="Consolas"
                         VerticalOptions="Center" />
 
                     <Button
                         x:Name="Send_Button"
                         Grid.Column="1"
+                        FontFamily="Consolas"
                         Text="&gt;"
                         VerticalOptions="Center" />
                 </Grid>
@@ -114,14 +136,14 @@
         <!--  Users (Overlay)  -->
         <Grid
             x:Name="OverlayUsers"
-            BackgroundColor="#80000000"
+            BackgroundColor="#b0000000"
             IsVisible="False">
             <Grid.GestureRecognizers>
                 <TapGestureRecognizer Tapped="UsersHide" />
             </Grid.GestureRecognizers>
 
             <Border
-                Padding="20"
+                Padding="10"
                 BackgroundColor="#101010"
                 HeightRequest="600"
                 HorizontalOptions="Center"
@@ -133,14 +155,26 @@
                     <TapGestureRecognizer />
                 </Border.GestureRecognizers>
 
-                <Grid ColumnSpacing="20">
+                <Grid ColumnSpacing="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
+                    <Label
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Margin="10,0,0,5"
+                        FontFamily="Consolas"
+                        FontSize="16"
+                        Text="Online" />
                     <CollectionView
                         x:Name="UsersOnline_ListView"
+                        Grid.Row="1"
                         Grid.Column="0"
                         BackgroundColor="#202020"
                         SelectionMode="Single">
@@ -148,17 +182,35 @@
                             <DataTemplate>
                                 <Label
                                     Padding="15"
+                                    FontFamily="Consolas"
                                     FontSize="16"
                                     HeightRequest="40"
                                     Text="{Binding}"
                                     TextColor="White"
-                                    VerticalTextAlignment="Center" />
+                                    VerticalTextAlignment="Center">
+                                    <FlyoutBase.ContextFlyout>
+                                        <MenuFlyout>
+                                            <MenuFlyoutItem
+                                                Clicked="UserStartChat"
+                                                CommandParameter="{Binding .}"
+                                                Text="Start chat" />
+                                        </MenuFlyout>
+                                    </FlyoutBase.ContextFlyout>
+                                </Label>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
 
+                    <Label
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Margin="10,0,0,5"
+                        FontFamily="Consolas"
+                        FontSize="16"
+                        Text="All" />
                     <CollectionView
                         x:Name="UsersAll_ListView"
+                        Grid.Row="1"
                         Grid.Column="1"
                         BackgroundColor="#202020"
                         SelectionMode="Single">
@@ -166,11 +218,21 @@
                             <DataTemplate>
                                 <Label
                                     Padding="15"
+                                    FontFamily="Consolas"
                                     FontSize="16"
                                     HeightRequest="40"
                                     Text="{Binding}"
                                     TextColor="White"
-                                    VerticalTextAlignment="Center" />
+                                    VerticalTextAlignment="Center">
+                                    <FlyoutBase.ContextFlyout>
+                                        <MenuFlyout>
+                                            <MenuFlyoutItem
+                                                Clicked="UserStartChat"
+                                                CommandParameter="{Binding .}"
+                                                Text="Start chat" />
+                                        </MenuFlyout>
+                                    </FlyoutBase.ContextFlyout>
+                                </Label>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
