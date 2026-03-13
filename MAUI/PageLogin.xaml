@@ -13,7 +13,7 @@
         StrokeShape="RoundRectangle 8"
         StrokeThickness="0"
         VerticalOptions="Center"
-        WidthRequest="400">
+        WidthRequest="350">
         <VerticalStackLayout
             Padding="20,0,20,0"
             Spacing="10"
@@ -40,8 +40,11 @@
                 IsPassword="True"
                 TextColor="LightGray" />
 
-            <HorizontalStackLayout Spacing="50">
-                <HorizontalStackLayout Spacing="-5">
+            <Grid>
+                <HorizontalStackLayout
+                    Grid.Column="0"
+                    Padding="5,0,0,0"
+                    Spacing="-10">
                     <CheckBox
                         x:Name="AutoLogin_CheckBox"
                         IsChecked="True"
@@ -52,7 +55,11 @@
                         VerticalOptions="Center" />
                 </HorizontalStackLayout>
 
-                <HorizontalStackLayout Spacing="-5">
+                <HorizontalStackLayout
+                    Grid.Column="1"
+                    Padding="0,0,10,0"
+                    HorizontalOptions="End"
+                    Spacing="-10">
                     <CheckBox
                         x:Name="Host_CheckBox"
                         IsChecked="True"
@@ -62,13 +69,19 @@
                         TextColor="LightGray"
                         VerticalOptions="Center" />
                 </HorizontalStackLayout>
-            </HorizontalStackLayout>
+            </Grid>
 
             <Button
                 x:Name="Login_Button"
                 Clicked="OnLoginClicked"
                 Text="Login"
                 WidthRequest="200" />
+
+            <Label
+                HorizontalOptions="Center"
+                Text="Status..."
+                TextColor="DimGray"
+                VerticalOptions="Center" />
         </VerticalStackLayout>
     </Border>
 

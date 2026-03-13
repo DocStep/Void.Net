@@ -105,7 +105,7 @@
                     FontSize="16"
                     LineBreakMode="NoWrap"
                     Text="Status..."
-                    TextColor="#404040"
+                    TextColor="DimGray"
                     VerticalOptions="Center" />
 
                 <Grid
@@ -233,6 +233,12 @@
                                     Text="{Binding}"
                                     TextColor="LightGray"
                                     VerticalTextAlignment="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Buttons="Secondary"
+                                            NumberOfTapsRequired="1"
+                                            Tapped="User_Label_RightTapped" />
+                                    </Label.GestureRecognizers>
                                     <FlyoutBase.ContextFlyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem

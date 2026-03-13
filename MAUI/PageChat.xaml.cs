@@ -43,26 +43,20 @@ public partial class PageChat : ContentPage {
 #endif
     }
 
-    /*public Command SelectItemCommand => new Command<object>(item => {
-        UsersOnline_ListView.SelectedItem = item; // set selected item when RMB tapped
-    });*/
     public void User_Label_RightTapped (object sender, EventArgs e) {
         var label = sender as Label;
-        if (label == null) return;
+        if (label is null) return;
 
-        var item = label.BindingContext; // This is the object bound to this Label
+        Element parent = label.Parent;
+        while (parent is not null && parent is not CollectionView)
+            parent = parent.Parent;
 
-        // Select this item in the CollectionView
-        UsersOnline_ListView.SelectedItem = item;
-        Console.WriteLine($"item tap {sender}");
+        var collection = parent as CollectionView;
+        if (collection is null) return;
+
+        collection.SelectedItem = label.BindingContext;
     }
 
-
-    private void UserLabel_ContextFlyoutOpening (object sender, EventArgs e) {
-        if (sender is Label label && label.BindingContext != null) {
-            UsersOnline_ListView.SelectedItem = label.BindingContext;
-        }
-    }
     public void UserStartChat (object sender, EventArgs e) {
         var item = (MenuFlyoutItem)sender;
         var user = item.CommandParameter;
