@@ -3,7 +3,7 @@
     x:Class="MAUI.PageLogin"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    BackgroundColor="#000000">
+    BackgroundColor="#080410">
 
     <Border
         Padding="20"
@@ -40,7 +40,7 @@
             </HorizontalStackLayout>
 
             <Button
-                x:Name="LoginButton"
+                x:Name="Login_Button"
                 Clicked="OnLoginClicked"
                 Text="Login"
                 WidthRequest="200" />

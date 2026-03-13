@@ -1,10 +1,5 @@
 <Solution>
-  <Project Path="MaUI/MAUI-example.csproj" Id="1c4ffbf2-dde7-3428-0d58-92b02ad2cd20">
-    <BuildType Project="?" />
-    <Platform Project="?" />
-    <Build Project="false" />
-  </Project>
-  <Project Path="MaUI/MaUI.csproj" Id="8f7fd6f6-a015-44a2-bf34-c836b3a8f396">
+  <Project Path="MAUI/MAUI.csproj" Id="8f7fd6f6-a015-44a2-bf34-c836b3a8f396" DisplayName="MAUI">
     <Deploy Solution="Debug|*" />
   </Project>
   <Project Path="Net/Net.csproj" Id="7656b25b-837c-43fe-befb-99152c0da233" />

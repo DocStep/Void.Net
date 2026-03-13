@@ -4,7 +4,7 @@ namespace VoidNet;
 
 
 [JsonObject(MemberSerialization.Fields)]
-internal class Config {
+public class Config {
     [JsonConstructor]
     public Config () { }
 
@@ -20,7 +20,7 @@ internal class Config {
 
     /// Temp
     [JsonIgnore] internal string newPassword = string.Empty;
-    internal void ChangePassword () {
+    public void ChangePassword () {
         password = newPassword;
         newPassword = string.Empty;
         Save();
@@ -31,17 +31,17 @@ internal class Config {
 
 
 
-    internal static Config Init () {
+    public static Config Init () {
         Config config = Load();
         if (config is null) config = Create();
         return config;
     }
-    internal static Config Create () {
+    public static Config Create () {
         Config config = new Config();
         config.Save();
         return config;
     }
-    internal static Config Load () {
+    public static Config Load () {
         string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         if (File.Exists(path)) {
             string json = File.ReadAllText(path);
@@ -53,7 +53,7 @@ internal class Config {
         }
         return null;
     }
-    internal void Save () {
+    public void Save () {
         string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
         File.WriteAllText(path, this.ToJson(pretty: true));
         Console.WriteLine("Config saved");

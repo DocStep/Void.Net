@@ -6,59 +6,178 @@
     Title="PageChat"
     BackgroundColor="#000000">
 
-    <Grid Margin="5">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="LeftColumn" Width="200" />
-            <ColumnDefinition x:Name="MidleColumn" Width="5" />
-            <ColumnDefinition x:Name="RightColumn" Width="1*" />
-        </Grid.ColumnDefinitions>
+    <Grid>
+        <Grid Margin="10" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
 
-        <!--  Left content  -->
-        <Grid Grid.Column="0">
-            <Grid.RowDefinitions>
-                <RowDefinition x:Name="TopRow" Height="40" />
-                <RowDefinition x:Name="MidleRow" Height="5" />
-                <RowDefinition x:Name="BottomRow" Height="1*" />
-            </Grid.RowDefinitions>
+            <!--  Left  -->
+            <Grid Grid.Column="0" RowSpacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="40" />
+                    <RowDefinition Height="1*" />
+                </Grid.RowDefinitions>
 
-            <Button
-                Grid.Row="0"
-                BackgroundColor="#202020"
-                Clicked="Users_OnClicked"
-                CornerRadius="4"
-                FontFamily="Consolas"
-                FontSize="18"
-                Text="Users"
-                TextColor="#E0E3D0"
-                VerticalOptions="Fill" />
-            <StackLayout Grid.Row="1" />
+                <Button
+                    x:Name="Users_Button"
+                    Grid.Row="0"
+                    BackgroundColor="MediumPurple"
+                    Clicked="Users_OnClicked"
+                    CornerRadius="4"
+                    FontFamily="Consolas"
+                    FontSize="18"
+                    Text="Users"
+                    TextColor="#E0E3D0"
+                    VerticalOptions="Fill">
+                    <Button.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding TapCommand}" />
+                    </Button.GestureRecognizers>
+                </Button>
 
-            <CollectionView
-                x:Name="RoomsListView"
-                Grid.Row="2"
-                BackgroundColor="#101010"
-                SelectionMode="Single">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <Label
-                            Padding="15"
-                            FontSize="16"
-                            HeightRequest="40"
-                            Text="{Binding}"
-                            TextColor="White"
-                            VerticalTextAlignment="Center" />
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+                <!--  Rooms  -->
+                <CollectionView
+                    x:Name="Rooms_ListView"
+                    Grid.Row="1"
+                    BackgroundColor="#101010"
+                    SelectionMode="Single">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Label
+                                Padding="15"
+                                HeightRequest="40"
+                                Text="{Binding}"
+                                TextColor="White"
+                                VerticalTextAlignment="Center" />
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <!--  Right  -->
+
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="1*" />
+                    <RowDefinition Height="30" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <CollectionView
+                    x:Name="Messages_ListView"
+                    Grid.Row="0"
+                    BackgroundColor="#101010"
+                    SelectionMode="None">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Label
+                                Padding="15"
+                                HeightRequest="30"
+                                Text="{Binding}"
+                                TextColor="White"
+                                VerticalTextAlignment="Center" />
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <Label
+                    x:Name="Status_Label"
+                    Grid.Row="1"
+                    Text="Status"
+                    VerticalOptions="Center" />
+
+                <Grid
+                    Grid.Row="2"
+                    ColumnSpacing="5"
+                    VerticalOptions="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Entry
+                        x:Name="Text_Entry"
+                        Grid.Column="0"
+                        BackgroundColor="#101010"
+                        VerticalOptions="Center" />
+
+                    <Button
+                        x:Name="Send_Button"
+                        Grid.Column="1"
+                        Text="&gt;"
+                        VerticalOptions="Center" />
+                </Grid>
+            </Grid>
         </Grid>
 
-        <StackLayout Grid.Column="1" BackgroundColor="#000000" />
+        <!--  Users (Overlay)  -->
+        <Grid
+            x:Name="OverlayUsers"
+            BackgroundColor="#80000000"
+            IsVisible="False">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="UsersHide" />
+            </Grid.GestureRecognizers>
 
-        <!--  Right content  -->
-        <CollectionView
-            x:Name="MessagesListView"
-            Grid.Column="2"
-            BackgroundColor="#101010" />
+            <Border
+                Padding="20"
+                BackgroundColor="#101010"
+                HeightRequest="600"
+                HorizontalOptions="Center"
+                StrokeShape="RoundRectangle 8"
+                StrokeThickness="0.2"
+                VerticalOptions="Center"
+                WidthRequest="600">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+
+                <Grid ColumnSpacing="20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <CollectionView
+                        x:Name="UsersOnline_ListView"
+                        Grid.Column="0"
+                        BackgroundColor="#202020"
+                        SelectionMode="Single">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Label
+                                    Padding="15"
+                                    FontSize="16"
+                                    HeightRequest="40"
+                                    Text="{Binding}"
+                                    TextColor="White"
+                                    VerticalTextAlignment="Center" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <CollectionView
+                        x:Name="UsersAll_ListView"
+                        Grid.Column="1"
+                        BackgroundColor="#202020"
+                        SelectionMode="Single">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Label
+                                    Padding="15"
+                                    FontSize="16"
+                                    HeightRequest="40"
+                                    Text="{Binding}"
+                                    TextColor="White"
+                                    VerticalTextAlignment="Center" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+            </Border>
+        </Grid>
+
     </Grid>
 
 </ContentPage>

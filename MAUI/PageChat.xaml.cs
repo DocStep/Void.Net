@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Microsoft.Maui.Controls;
 
 namespace MAUI;
 
@@ -7,58 +8,53 @@ public partial class PageChat : ContentPage {
     public PageChat () {
         InitializeComponent();
 
-        RoomsListView.ItemsSource = RoomsList;
-        MessagesListView.ItemsSource = MessageList;
+        UsersOnline_ListView.SelectionChanged += (obj, e) => {
+            if (UsersOnline_ListView.SelectedItem != null)
+                UsersAll_ListView.SelectedItem = null;
+        };
+        UsersAll_ListView.SelectionChanged += (obj, e) => {
+            if (UsersAll_ListView.SelectedItem != null)
+                UsersOnline_ListView.SelectedItem = null;
+        };
 
+        UsersOnline_ListView.ItemsSource = UsersOnlineList;
+        UsersAll_ListView.ItemsSource = UsersAllList;
+
+        Rooms_ListView.ItemsSource = RoomsList;
+        Messages_ListView.ItemsSource = MessageList;
+
+        Rooms_ListView.SelectedItem = RoomsList[0];
+
+        Users_Button.Button_Actions();
+        Send_Button.Button_Actions();
+
+#if WINDOWS
+        Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping("CustomHeight", (handler, view) =>
+        {
+            handler.PlatformView.MinHeight = 20; /// Reduce native minimum
+        });
+#endif
     }
 
-    public ObservableCollection<item> RoomsList = new ObservableCollection<item>() { };
-    public ObservableCollection<item> MessageList = new ObservableCollection<item>() { };
+    public ObservableCollection<item> UsersOnlineList = new ObservableCollection<item>() { new item(1), new item(1) };
+    public ObservableCollection<item> UsersAllList = new ObservableCollection<item>() { new item(2), new item(2) };
+
+    public ObservableCollection<item> RoomsList = new ObservableCollection<item>() { new item(3), new item(3) };
+    public ObservableCollection<item> MessageList = new ObservableCollection<item>() { new item(4), new item(4) };
 
 
     public void Users_OnClicked (object sender, EventArgs e) {
-        //RoomsList.Add(new item(RoomsList.Count));
-
-        ToggleWindow();
-    }
-
-
-
-    Window? hiddenWindow = null;
-
-    void ToggleWindow () {
-        if (hiddenWindow == null) {
-            var display = DeviceDisplay.MainDisplayInfo;
-            double screenWidth = display.Width / display.Density;
-            double screenHeight = display.Height / display.Density;
-
-            double width = 400;
-            double height = 600;
-            hiddenWindow = new Window(new PageUsers()) {
-                Width = width,
-                Height = height,
-                X = (screenWidth - width) / 2,
-                Y = (screenHeight - height) / 2
-            };
-
-            Application.Current?.OpenWindow(hiddenWindow);
+        if (OverlayUsers.IsVisible) {
+            OverlayUsers.IsVisible = false;
         } else {
-            /*if (hiddenWindow.VisualDiagnosticsOverlay.IsVisible) {
-                hiddenWindow.Visible
-                Application.Current?.Windows[1].IsMinimizable
-            } else {
-
-            }*/
-            /*if (hiddenWindow != null) {
-                AppAction
-                if (hiddenWindow.Visible)
-                    hiddenWindow.sh = Visibility.Collapsed; // hide
-                else
-                    hiddenWindow.Visible = Visibility.Visible; // show again
-            }*/
+            OverlayUsers.IsVisible = true;
         }
     }
-    
+
+    public void UsersHide (object sender, EventArgs e) {
+        OverlayUsers.IsVisible = false;
+    }
+
 
 }
 
