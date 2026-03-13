@@ -8,16 +8,14 @@ public partial class PageChat : ContentPage {
     public PageChat () {
         InitializeComponent();
 
-        UsersOnline_ListView.SelectionChanged += (obj, e) => {
+        UsersOnline_ListView.SelectionChanged += (sender, e) => {
             if (UsersOnline_ListView.SelectedItem != null)
                 UsersAll_ListView.SelectedItem = null;
         };
-        UsersAll_ListView.SelectionChanged += (obj, e) => {
+        UsersAll_ListView.SelectionChanged += (sender, e) => {
             if (UsersAll_ListView.SelectedItem != null)
                 UsersOnline_ListView.SelectedItem = null;
         };
-
-
 
         UsersOnline_ListView.ItemsSource = UsersOnlineList;
         UsersAll_ListView.ItemsSource = UsersAllList;
@@ -25,22 +23,11 @@ public partial class PageChat : ContentPage {
         Rooms_ListView.ItemsSource = RoomsList;
         Messages_ListView.ItemsSource = MessageList;
 
-        Rooms_ListView.SelectedItem = RoomsList[0];
-
         Users_Button.Button_Actions();
         Send_Button.Button_Actions();
 
-        /*MenuFlyout = new Microsoft.Maui.Controls.MenuFlyout {
-            new Microsoft.Maui.Controls.MenuFlyoutItem { Text = "Start chat", Command = new Command (StartChat) },
-        };*/
+        Rooms_ListView.SelectedItem = RoomsList[0];
 
-
-#if WINDOWS
-        Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping("CustomHeight", (handler, view) =>
-        {
-            handler.PlatformView.MinHeight = 0; /// Reduce native minimum
-        });
-#endif
     }
 
     public void User_Label_RightTapped (object sender, EventArgs e) {
@@ -59,17 +46,19 @@ public partial class PageChat : ContentPage {
 
     public void UserStartChat (object sender, EventArgs e) {
         var item = (MenuFlyoutItem)sender;
+        if (item is null) return;
         var user = item.CommandParameter;
+        if (user is null) return;
 
         Status_Label.Text = user.ToString();
     }
 
     public void Rooms_ListView_SelectionChanged (object sender, SelectionChangedEventArgs e) {
         var current = e.CurrentSelection.FirstOrDefault();
-        if (current != null) {
-            var item = (item)current;
-            Room_Text.Text = item.ToString();
-        }
+        if (current is null) return; 
+
+        var item = (item)current;
+        Room_Text.Text = item.ToString();
     }
 
 
