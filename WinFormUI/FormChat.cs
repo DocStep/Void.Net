@@ -212,7 +212,7 @@ internal partial class FormChat : NetForm {
 
         StatusText.Text = message;
 
-        await Task.Delay(FormConfig.message_status_time);
+        await Task.Delay(WinLib.message_status_time);
         StatusText.Text = string.Empty;
     }
 

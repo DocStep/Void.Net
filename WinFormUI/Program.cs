@@ -9,7 +9,7 @@ internal static class Program {
 
     [STAThread]
     static void Main (string[] args) {
-        CrashHandlers.SetupCrashHandlers();
+        CrashHandler.SetupCrashHandlers();
 
         try {
             NetConfig.Params(args);

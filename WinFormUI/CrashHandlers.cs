@@ -5,8 +5,8 @@ using System.Text;
 namespace VoidNet;
 
 
-internal class CrashHandlers {
-    internal static void SetupCrashHandlers () {
+public class CrashHandlers {
+    public static void SetupCrashHandlers () {
 
         /// WinForms UI thread
         Application.ThreadException += (sender, e) => {
@@ -28,7 +28,7 @@ internal class CrashHandlers {
 
 
     private static readonly object _lock = new object();
-    internal static void WriteCrashLog (Exception ex, string source) {
+    public static void WriteCrashLog (Exception ex, string source) {
         try {
             string log =
                 "========== CRASH ==========\n" +

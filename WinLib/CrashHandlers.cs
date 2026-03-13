@@ -1,0 +1,48 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace VoidNet;
+
+
+public class CrashHandler {
+    public static void SetupCrashHandlers () {
+
+        /// Non-UI threads
+        AppDomain.CurrentDomain.UnhandledException += (sender, e) => {
+            if (e.ExceptionObject is Exception ex)
+                WriteCrashLog(ex, "AppDomain.UnhandledException");
+        };
+
+        /// Unobserved async Task exceptions
+        TaskScheduler.UnobservedTaskException += (sender, e) => {
+            WriteCrashLog(e.Exception, "TaskScheduler.UnobservedTaskException");
+            e.SetObserved();
+        };
+    }
+
+
+    private static readonly object _lock = new object();
+    public static void WriteCrashLog (Exception ex, string source) {
+        try {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Error: {source}");
+            string log =
+                "========== CRASH ==========\n" +
+                $"Time: {DateTime.UtcNow:O}\n" +
+                $"Source: {source}\n" +
+                $"Message: {ex.Message}\n" +
+                $"StackTrace:\n{ex.StackTrace}\n" +
+                $"Inner:\n{ex.InnerException}\n\n";
+
+            string path = Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
+            lock (_lock) {
+                File.WriteAllText(path, log, Encoding.UTF8);
+            }
+        } catch {
+            /// Don't throw
+        }
+        //Environment.FailFast("Error");
+    }
+
+}

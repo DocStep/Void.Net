@@ -3,7 +3,6 @@
     x:Class="MAUI.PageChat"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    Title="PageChat"
     BackgroundColor="#000000">
 
     <Grid>
@@ -43,7 +42,7 @@
                                 FontFamily="Consolas"
                                 HeightRequest="40"
                                 Text="{Binding}"
-                                TextColor="White"
+                                TextColor="LightGray"
                                 VerticalTextAlignment="Center" />
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
@@ -70,6 +69,7 @@
                         Margin="20,0,0,0"
                         FontSize="18"
                         Text="Room"
+                        TextColor="LightGray"
                         VerticalOptions="Center" />
 
                 </Border>
@@ -90,7 +90,7 @@
                                     FontFamily="Consolas"
                                     HeightRequest="30"
                                     Text="{Binding}"
-                                    TextColor="White"
+                                    TextColor="LightGray"
                                     VerticalTextAlignment="Center" />
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
@@ -100,11 +100,12 @@
                 <Label
                     x:Name="Status_Label"
                     Grid.Row="2"
+                    Padding="5,0,0,0"
                     FontFamily="Consolas"
                     FontSize="16"
                     LineBreakMode="NoWrap"
                     Text="Status..."
-                    TextColor="#808080"
+                    TextColor="#404040"
                     VerticalOptions="Center" />
 
                 <Grid
@@ -121,6 +122,7 @@
                         Grid.Column="0"
                         BackgroundColor="#101010"
                         FontFamily="Consolas"
+                        TextColor="LightGray"
                         VerticalOptions="Center" />
 
                     <Button
@@ -181,13 +183,20 @@
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Label
+                                    x:Name="User_Label"
                                     Padding="15"
                                     FontFamily="Consolas"
                                     FontSize="16"
                                     HeightRequest="40"
                                     Text="{Binding}"
-                                    TextColor="White"
+                                    TextColor="LightGray"
                                     VerticalTextAlignment="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer
+                                            Buttons="Secondary"
+                                            NumberOfTapsRequired="1"
+                                            Tapped="User_Label_RightTapped" />
+                                    </Label.GestureRecognizers>
                                     <FlyoutBase.ContextFlyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem
@@ -222,7 +231,7 @@
                                     FontSize="16"
                                     HeightRequest="40"
                                     Text="{Binding}"
-                                    TextColor="White"
+                                    TextColor="LightGray"
                                     VerticalTextAlignment="Center">
                                     <FlyoutBase.ContextFlyout>
                                         <MenuFlyout>

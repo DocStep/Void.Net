@@ -1,11 +1,5 @@
 using System.Collections.ObjectModel;
 using Microsoft.Maui.Controls;
-using MauiMenuItem = Microsoft.Maui.Controls.MenuFlyoutItem;
-/*#if WINDOWS
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Input;
-#endif*/
 
 namespace MAUI;
 
@@ -22,6 +16,8 @@ public partial class PageChat : ContentPage {
             if (UsersAll_ListView.SelectedItem != null)
                 UsersOnline_ListView.SelectedItem = null;
         };
+
+
 
         UsersOnline_ListView.ItemsSource = UsersOnlineList;
         UsersAll_ListView.ItemsSource = UsersAllList;
@@ -47,19 +43,34 @@ public partial class PageChat : ContentPage {
 #endif
     }
 
-    Microsoft.Maui.Controls.MenuFlyout MenuFlyout;
-    /*public void StartChat () {
-        OverlayUsers.IsVisible = true;
-    }*/
+    /*public Command SelectItemCommand => new Command<object>(item => {
+        UsersOnline_ListView.SelectedItem = item; // set selected item when RMB tapped
+    });*/
+    public void User_Label_RightTapped (object sender, EventArgs e) {
+        var label = sender as Label;
+        if (label == null) return;
+
+        var item = label.BindingContext; // This is the object bound to this Label
+
+        // Select this item in the CollectionView
+        UsersOnline_ListView.SelectedItem = item;
+        Console.WriteLine($"item tap {sender}");
+    }
+
+
+    private void UserLabel_ContextFlyoutOpening (object sender, EventArgs e) {
+        if (sender is Label label && label.BindingContext != null) {
+            UsersOnline_ListView.SelectedItem = label.BindingContext;
+        }
+    }
     public void UserStartChat (object sender, EventArgs e) {
-        var item = (Microsoft.Maui.Controls.MenuFlyoutItem)sender;
+        var item = (MenuFlyoutItem)sender;
         var user = item.CommandParameter;
 
         Status_Label.Text = user.ToString();
     }
 
-    /// 
-    public void Rooms_ListView_SelectionChanged (object sender, Microsoft.Maui.Controls.SelectionChangedEventArgs e) {
+    public void Rooms_ListView_SelectionChanged (object sender, SelectionChangedEventArgs e) {
         var current = e.CurrentSelection.FirstOrDefault();
         if (current != null) {
             var item = (item)current;

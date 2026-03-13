@@ -37,25 +37,23 @@ public static class NetConfig {
     public static void Params (string[] args) {
         if (args.Contains("-console")) {
             console = true;
-            libn.ConsoleStart();
         }
         if (args.Contains("+console")) {
             console = true;
             consoleFull = true;
-            libn.ConsoleStart();
         }
 
         if (args.Contains("-client")) {
             console = true;
             consoleClient = true;
-            libn.ConsoleStart();
         }
         if (args.Contains("+client")) {
             console = true;
             consoleFull = true;
             consoleClient = true;
-            libn.ConsoleStart();
         }
+
+        if (console) libn.ConsoleStart();
 
         for (int i = 0; i < args.Length; i++) {
             if (args[i] == "-port" && i+1 < args.Length) {

@@ -8,34 +8,59 @@
     <Border
         Padding="20"
         BackgroundColor="#202020"
-        HeightRequest="350"
+        HeightRequest="400"
         HorizontalOptions="Center"
         StrokeShape="RoundRectangle 8"
         StrokeThickness="0"
         VerticalOptions="Center"
-        WidthRequest="500">
-        <VerticalStackLayout Padding="20" Spacing="12">
-            <Label Text="Login" VerticalOptions="Center" />
-            <Entry />
+        WidthRequest="400">
+        <VerticalStackLayout
+            Padding="20,0,20,0"
+            Spacing="10"
+            VerticalOptions="Center">
+            <Label
+                FontSize="30"
+                HorizontalOptions="Center"
+                Text="Void.Net"
+                TextColor="MediumPurple"
+                VerticalOptions="Center" />
 
-            <Label Text="Password" VerticalOptions="Center" />
-            <Entry IsPassword="True" />
+            <Label
+                Text="Login"
+                TextColor="LightGray"
+                VerticalOptions="Center" />
+            <Entry x:Name="Login_Entry" TextColor="LightGray" />
+
+            <Label
+                Text="Password"
+                TextColor="LightGray"
+                VerticalOptions="Center" />
+            <Entry
+                x:Name="Password_Entry"
+                IsPassword="True"
+                TextColor="LightGray" />
 
             <HorizontalStackLayout Spacing="50">
                 <HorizontalStackLayout Spacing="-5">
                     <CheckBox
-                        x:Name="AutoLoginSwitch"
+                        x:Name="AutoLogin_CheckBox"
                         IsChecked="True"
                         Color="MediumPurple" />
-                    <Label Text="Auto login" VerticalOptions="Center" />
+                    <Label
+                        Text="Auto login"
+                        TextColor="LightGray"
+                        VerticalOptions="Center" />
                 </HorizontalStackLayout>
 
                 <HorizontalStackLayout Spacing="-5">
                     <CheckBox
-                        x:Name="HostSwitch"
+                        x:Name="Host_CheckBox"
                         IsChecked="True"
                         Color="MediumPurple" />
-                    <Label Text="Host" VerticalOptions="Center" />
+                    <Label
+                        Text="Host"
+                        TextColor="LightGray"
+                        VerticalOptions="Center" />
                 </HorizontalStackLayout>
             </HorizontalStackLayout>
 

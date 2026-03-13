@@ -14,6 +14,7 @@ public static class libn {
         AllocConsole();
         Console.OutputEncoding = Encoding.UTF8;
         Console.InputEncoding = Encoding.UTF8;
+        Console.WriteLine($"Console started");
     }
     public static void ConsoleTitle (string name) {
         if (!libn.usesConsole) return;

@@ -5,6 +5,8 @@ namespace VoidNet;
 
 public static class WinLib {
 
+    public const int message_status_time = 5000;
+
     /// Win10 Dark Frame
     const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     [DllImport("dwmapi.dll")]
