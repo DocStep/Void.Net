@@ -256,7 +256,7 @@ internal sealed class NetServer : NetMember {
                     /// Finish
                     int queue = Queue();
                     Logger.Log($"Queue:{queue}");
-                    Packet_Login_Finished packet_Login_ServerFinished = new Packet_Login_Finished(queue);
+                    Packet_Sync_Finished packet_Login_ServerFinished = new Packet_Sync_Finished(queue);
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Finished, packet_Login_ServerFinished.ToJson());
 
                     /// Notify All

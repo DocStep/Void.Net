@@ -38,17 +38,19 @@ internal class NetClient : NetMember {
     internal Action<string> de_Connected;
     internal Action<string> de_NoServerBroadcaster;
 
+    internal Action<ObservableCollection<ClientInfo>> de_Sync_Login_All;
+    internal Action<Room> de_Sync_Room;
+    internal Action<Packet_Sync_Finished> de_Sync_Finished;
+
+    internal Action<ClientInfo> de_Sync_Login;
+
     internal Action<Packet_Chat_Server> de_Chat_Server;
-    internal Action<Room> de_Sync_Rooms;
 
     internal Action<Packet_ServerMessage_Runtime> de_Chat_ServerMessage;
     internal Action<string> de_Server_Message_Status;
 
     internal Action<string> de_File_Server;
     internal Action<string> de_File_Server_Finished;
-
-    internal Action<ClientInfo> de_Sync_Login;
-    internal Action<ObservableCollection<ClientInfo>> de_Sync_Login_All;
 
 
     internal Action<ClientInfo> de_Server_Client_Connect;
@@ -294,15 +296,17 @@ internal class NetClient : NetMember {
                     }
 
                     de_Server_Room_All?.Invoke();
+                    Console.WriteLine($"de_Server_Room_All");
                 }
                 return;
 
             case PacketTypes.Sync_Server_Finished: {
                     string payloadString = payload.ToPayloadString();
-                    Packet_Login_Finished packet_Login_ServerFinished = Json.ToObj<Packet_Login_Finished>(payloadString);
-                    queue = packet_Login_ServerFinished.queue;
-                    
+                    Packet_Sync_Finished packet_Sync_Finished = Json.ToObj<Packet_Sync_Finished>(payloadString);
+                    queue = packet_Sync_Finished.queue;
+
                     de_Login_Accepted?.Invoke();
+                    //de_Sync_Finished?.Invoke(packet_Sync_Finished);
                     /*for (int r = 0; r < Rooms.Count; r++) {
                         ChatMessage_Runtime chatMessage_Runtime = 
                             new ChatMessage_Runtime(packet_Login_ServerFinished.message, Rooms[r].chatGuid);

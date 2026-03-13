@@ -11,7 +11,7 @@ internal partial class FormChat : NetForm {
         Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
         Program.Client.de_Rehost += Reset;
 
-        Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
+        Program.Client.de_Sync_Room += Sync_Server_Room_Received;
 
         Program.Client.de_Server_Room_Add += Room_Add;
         Program.Client.de_Server_Room_All += Room_All;

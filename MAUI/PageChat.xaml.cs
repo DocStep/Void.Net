@@ -34,7 +34,10 @@ public partial class PageChat : ContentPage {
         //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
         MauiProgram.Client.de_Rehost += Reset;
 
-        MauiProgram.Client.de_Sync_Rooms += Sync_Server_Room_Received;
+        MauiProgram.Client.de_Sync_Finished += Sync_Finished;
+
+        MauiProgram.Client.de_Sync_Room += Sync_Server_Room_Received;
+
 
         MauiProgram.Client.de_Server_Room_Add += Room_Add;
         MauiProgram.Client.de_Server_Room_All += Room_All;
@@ -54,7 +57,8 @@ public partial class PageChat : ContentPage {
         /*ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_deleteRoom);
         item_deleteRoom.Click += RoomDelete;
         roomContextMenu.Items.Add(item_deleteRoom);*/
-
+        if (0 < MauiProgram.Client.Rooms.Count) 
+            RoomSelectAt(0);
     }
 
     private DateTime lastDate;
@@ -104,13 +108,14 @@ public partial class PageChat : ContentPage {
         Console.WriteLine($"debug start chat: {user.ToString()}");
     }
 
+    private int roomSelectedI;
     public void Rooms_ListView_SelectionChanged (object sender, SelectionChangedEventArgs e) {
         var current = e.CurrentSelection.FirstOrDefault();
-        if (current is null) return; 
+        if (current is null) return;
 
-        var room = (Room)current;
-        Room_Text.Text = room.ToString();
-        Messages_ListView.ItemsSource = room.Messages;
+        Room room = (Room)current;
+        roomSelectedI = MauiProgram.Client.Rooms.IndexOf(room);
+        RoomSelect(room);
     }
 
 
@@ -211,8 +216,8 @@ public partial class PageChat : ContentPage {
         AddMessage(packet_Message_Server);
     }
     internal void Sync_Server_Room_Received (Room room) {
-        //RoomMessagesResolve(room);
-        RoomSelect(room);
+        RoomMessagesResolve(room);
+        //RoomSelect(room);
     }
 
     internal void RoomMessagesResolve (Room room) {
@@ -268,26 +273,40 @@ public partial class PageChat : ContentPage {
         //RoomsList.SelectedIndex = 0;
         //Rooms_ListView.SelectedItem = Rooms_ListView.BindingContext[0];
         //Rooms_ListView.SelectedItem = MauiProgram.Client.Rooms[0];
-        RoomSelect(MauiProgram.Client.Rooms[0]);
+        //RoomSelectAt(0);
+
+        //Console.WriteLine($"Room_All");
     }
+
     internal void Room_Remove (int idx) {
         //RoomsList.Items.RemoveAt(idx);
     }
 
 
-    private int roomSelectedI;
+    internal void Sync_Finished (Packet_Sync_Finished packet_Sync_Finished) {
+        //RoomSelectAt(0);
+    }
+
+
     /*private void RoomsList_SelectedIndexChanged (object sender, EventArgs e) {
         RoomSelect(RoomsList.SelectedIndex);
     }*/
 
-    internal void RoomSelect (Room room) {
-        roomSelectedI = MauiProgram.Client.Rooms.IndexOf(room);
-        //if (idx < 0) return;
+    internal void RoomSelectAt (int idx) {
+        if (idx < 0) return;
 
-        //RoomMessagesResolve(MauiProgram.Client.Rooms[idx]);
-        RoomMessagesResolve(room);
+        roomSelectedI = idx;
+        Room room = MauiProgram.Client.Rooms[idx];
+        RoomSelect(room);
     }
+    internal void RoomSelect (Room room) {
+        Rooms_ListView.SelectedItem = room;
+        Room_Text.Text = room.ToString();
+        Messages_ListView.ItemsSource = room.Messages;
+        RoomMessagesResolve(room);
 
+        Console.WriteLine($"RoomSelect: {room}");
+    }
 
 
     /*private void UsersButton_Click (object sender, EventArgs e) {

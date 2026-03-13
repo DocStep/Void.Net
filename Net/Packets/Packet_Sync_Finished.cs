@@ -2,10 +2,10 @@
 
 
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-internal class Packet_Login_Finished {
+internal class Packet_Sync_Finished {
     [Newtonsoft.Json.JsonConstructor]
-    public Packet_Login_Finished () { }
-    internal Packet_Login_Finished (int queue) {
+    public Packet_Sync_Finished () { }
+    internal Packet_Sync_Finished (int queue) {
         this.queue = queue;
     }
 
