@@ -11,7 +11,7 @@ public partial class PageLogin : ContentPage {
 
         //ApplyTheme();
 
-        //ApplyConfig();
+        ApplyConfig();
 
         //Text = NetConfig.NameLogin;
         Status_Text.Text = string.Empty;
@@ -29,10 +29,10 @@ public partial class PageLogin : ContentPage {
 
     }
     private void ApplyConfig () {
-        /*LoginTextField.Text = Program.Client.Config.login;
-        PasswordTextField.Text = Program.Client.Config.password;
-        HostCheckBox.Checked = Program.Client.Config.host;
-        AutoLoginCheckBox.Checked = Program.Client.Config.autoLogin;*/
+        Login_TextField.Text = MauiProgram.Client.Config.login;
+        Password_TextField.Text = MauiProgram.Client.Config.password;
+        Host_CheckBox.IsChecked = MauiProgram.Client.Config.host;
+        AutoLogin_CheckBox.IsChecked = MauiProgram.Client.Config.autoLogin;
     }
     internal static void Exit () {
         MauiProgram.Client.Disconnect();

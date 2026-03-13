@@ -98,7 +98,7 @@
                 </Border>
 
                 <Label
-                    x:Name="Status_Label"
+                    x:Name="Status_Text"
                     Grid.Row="2"
                     Padding="5,0,0,0"
                     FontFamily="Consolas"
@@ -118,9 +118,10 @@
                     </Grid.ColumnDefinitions>
 
                     <Entry
-                        x:Name="Text_Entry"
+                        x:Name="Text_TextField"
                         Grid.Column="0"
                         BackgroundColor="#101010"
+                        Completed="Send_OnClicked"
                         FontFamily="Consolas"
                         TextColor="LightGray"
                         VerticalOptions="Center" />
@@ -128,6 +129,7 @@
                     <Button
                         x:Name="Send_Button"
                         Grid.Column="1"
+                        Clicked="Send_OnClicked"
                         FontFamily="Consolas"
                         Text="&gt;"
                         VerticalOptions="Center" />
@@ -183,7 +185,7 @@
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Label
-                                    x:Name="User_Label"
+                                    x:Name="User_Text"
                                     Padding="15"
                                     FontFamily="Consolas"
                                     FontSize="16"
@@ -195,7 +197,7 @@
                                         <TapGestureRecognizer
                                             Buttons="Secondary"
                                             NumberOfTapsRequired="1"
-                                            Tapped="User_Label_RightTapped" />
+                                            Tapped="User_Text_RightTapped" />
                                     </Label.GestureRecognizers>
                                     <FlyoutBase.ContextFlyout>
                                         <MenuFlyout>
@@ -237,7 +239,7 @@
                                         <TapGestureRecognizer
                                             Buttons="Secondary"
                                             NumberOfTapsRequired="1"
-                                            Tapped="User_Label_RightTapped" />
+                                            Tapped="User_Text_RightTapped" />
                                     </Label.GestureRecognizers>
                                     <FlyoutBase.ContextFlyout>
                                         <MenuFlyout>

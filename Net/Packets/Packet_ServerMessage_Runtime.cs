@@ -2,17 +2,21 @@
 
 
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-internal class Packet_ServerMessage_Runtime {
+public class Packet_ServerMessage_Runtime {
     [Newtonsoft.Json.JsonConstructor]
     public Packet_ServerMessage_Runtime () { }
-    internal Packet_ServerMessage_Runtime (string message, Guid chatGuid) {
+    public Packet_ServerMessage_Runtime (string message, Guid chatGuid) {
         this.chatGuid = chatGuid;
         this.message = message;
         timestamp = NetConfig.currectTimeLong;
     }
 
-    internal Guid chatGuid;
-    internal string message;
-    internal long timestamp;
+    public Guid chatGuid;
+    public string message;
+    public long timestamp;
+
+    public override string ToString () {
+        return NetConfig.ToLineFormat(this, "some");
+    }
 
 }

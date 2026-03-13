@@ -5,6 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Runtime.CompilerServices;
+using System.Collections.ObjectModel;
 
 namespace VoidNet;
 
@@ -47,11 +48,11 @@ internal class NetClient : NetMember {
     internal Action<string> de_File_Server_Finished;
 
     internal Action<ClientInfo> de_Sync_Login;
-    internal Action<List<ClientInfo>> de_Sync_Login_All;
+    internal Action<ObservableCollection<ClientInfo>> de_Sync_Login_All;
 
 
     internal Action<ClientInfo> de_Server_Client_Connect;
-    internal Action<List<ClientInfo>> de_Server_Client_Connect_All;
+    internal Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
     internal Action<int> de_Server_Client_Disconnect;
 
     internal Action<string> de_Server_Room_Add;
@@ -69,14 +70,14 @@ internal class NetClient : NetMember {
     private int queue = -1;
 
 
-    internal List<ClientInfo> UsersOnline = new List<ClientInfo>();
-    internal List<ClientInfo> UsersAll = new List<ClientInfo>();
+    internal ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
+    internal ObservableCollection<ClientInfo> UsersAll = new ObservableCollection<ClientInfo>();
     internal void UsersReset () {
         UsersOnline.Clear();
         UsersAll.Clear();
     }
 
-    internal List<Room> Rooms = new List<Room>();
+    internal ObservableCollection<Room> Rooms = new ObservableCollection<Room>();
     internal List<Guid> RoomGuids = new List<Guid>();
     internal Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
     internal void RoomAdd (Room room) {
@@ -270,9 +271,11 @@ internal class NetClient : NetMember {
                     string payloadString = payload.ToPayloadString();
                     List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payloadString);
                     UsersAll.Clear();
-                    UsersAll.AddRange(clientInfos);
+                    for (int c = 0; c < clientInfos.Count; c++) {
+                        UsersAll.Add(clientInfos[c]);
+                    }
                     LoginsAll_Save(clientInfos);
-                    de_Sync_Login_All?.Invoke(clientInfos);
+                    de_Sync_Login_All?.Invoke(UsersAll);
                 }
                 return;
             /*case PacketTypes.Sync_Server_Login: {
@@ -319,7 +322,9 @@ internal class NetClient : NetMember {
                     List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload.ToPayloadString());
                     //UsersReset();
                     UsersOnline.Clear();
-                    UsersOnline.AddRange(clientsLoggedIn);
+                    for (int c = 0; c < clientsLoggedIn.Count; c++) {
+                        UsersOnline.Add(clientsLoggedIn[c]);
+                    }
                     de_Server_Client_Connect_All?.Invoke(UsersOnline);
                 }
                 return;
