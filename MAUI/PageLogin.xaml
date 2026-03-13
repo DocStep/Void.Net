@@ -8,12 +8,12 @@
     <Border
         Padding="20"
         BackgroundColor="#202020"
-        HeightRequest="400"
+        HeightRequest="500"
         HorizontalOptions="Center"
         StrokeShape="RoundRectangle 8"
         StrokeThickness="0"
         VerticalOptions="Center"
-        WidthRequest="350">
+        WidthRequest="400">
         <VerticalStackLayout
             Padding="20,0,20,0"
             Spacing="10"
@@ -29,14 +29,23 @@
                 Text="Login"
                 TextColor="LightGray"
                 VerticalOptions="Center" />
-            <Entry x:Name="Login_Entry" TextColor="LightGray" />
+            <Entry x:Name="Login_TextField" TextColor="LightGray" />
 
             <Label
                 Text="Password"
                 TextColor="LightGray"
                 VerticalOptions="Center" />
             <Entry
-                x:Name="Password_Entry"
+                x:Name="Password_TextField"
+                IsPassword="True"
+                TextColor="LightGray" />
+
+            <Label
+                Text="Repeate/new password"
+                TextColor="LightGray"
+                VerticalOptions="Center" />
+            <Entry
+                x:Name="NewPassword_TextField"
                 IsPassword="True"
                 TextColor="LightGray" />
 
@@ -78,6 +87,7 @@
                 WidthRequest="200" />
 
             <Label
+                x:Name="Status_Text"
                 HorizontalOptions="Center"
                 Text="Status..."
                 TextColor="DimGray"

@@ -25,63 +25,63 @@ partial class FormLogin {
     /// </summary>
     private void InitializeComponent () {
         System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormLogin));
-        LoginTextField = new TextBox();
-        LoginButton = new Button();
-        StatusText = new Label();
+        Login_TextField = new TextBox();
+        Login_Button = new Button();
+        Status_Text = new Label();
         LoginText = new Label();
         PasswordText = new Label();
-        PasswordTextField = new TextBox();
+        Password_TextField = new TextBox();
         NewPasswordText = new Label();
-        NewPasswordTextField = new TextBox();
-        HostCheckBox = new CheckBox();
-        AutoLoginCheckBox = new CheckBox();
+        NewPassword_TextField = new TextBox();
+        Host_CheckBox = new CheckBox();
+        AutoLogin_CheckBox = new CheckBox();
         SuspendLayout();
         // 
         // LoginTextField
         // 
-        LoginTextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        LoginTextField.BackColor = Color.FromArgb(16, 16, 16);
-        LoginTextField.BorderStyle = BorderStyle.None;
-        LoginTextField.Font = new Font("Consolas", 12F);
-        LoginTextField.ForeColor = Color.FromArgb(227, 208, 255);
-        LoginTextField.Location = new Point(13, 32);
-        LoginTextField.Margin = new Padding(4);
-        LoginTextField.Name = "LoginTextField";
-        LoginTextField.Size = new Size(358, 19);
-        LoginTextField.TabIndex = 0;
-        LoginTextField.KeyDown += LoginTextField_KeyDown;
+        Login_TextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        Login_TextField.BackColor = Color.FromArgb(16, 16, 16);
+        Login_TextField.BorderStyle = BorderStyle.None;
+        Login_TextField.Font = new Font("Consolas", 12F);
+        Login_TextField.ForeColor = Color.FromArgb(227, 208, 255);
+        Login_TextField.Location = new Point(13, 32);
+        Login_TextField.Margin = new Padding(4);
+        Login_TextField.Name = "LoginTextField";
+        Login_TextField.Size = new Size(358, 19);
+        Login_TextField.TabIndex = 0;
+        Login_TextField.KeyDown += LoginTextField_KeyDown;
         // 
         // LoginButton
         // 
-        LoginButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        LoginButton.BackColor = Color.FromArgb(16, 16, 16);
-        LoginButton.BackgroundImageLayout = ImageLayout.None;
-        LoginButton.FlatAppearance.BorderSize = 0;
-        LoginButton.FlatStyle = FlatStyle.Flat;
-        LoginButton.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-        LoginButton.ForeColor = Color.FromArgb(230, 230, 230);
-        LoginButton.Location = new Point(13, 185);
-        LoginButton.Margin = new Padding(4);
-        LoginButton.Name = "LoginButton";
-        LoginButton.Size = new Size(75, 23);
-        LoginButton.TabIndex = 5;
-        LoginButton.Text = "Login";
-        LoginButton.UseCompatibleTextRendering = true;
-        LoginButton.UseVisualStyleBackColor = false;
-        LoginButton.Click += LoginButton_Click;
+        Login_Button.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        Login_Button.BackColor = Color.FromArgb(16, 16, 16);
+        Login_Button.BackgroundImageLayout = ImageLayout.None;
+        Login_Button.FlatAppearance.BorderSize = 0;
+        Login_Button.FlatStyle = FlatStyle.Flat;
+        Login_Button.Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        Login_Button.ForeColor = Color.FromArgb(230, 230, 230);
+        Login_Button.Location = new Point(13, 185);
+        Login_Button.Margin = new Padding(4);
+        Login_Button.Name = "LoginButton";
+        Login_Button.Size = new Size(75, 23);
+        Login_Button.TabIndex = 5;
+        Login_Button.Text = "Login";
+        Login_Button.UseCompatibleTextRendering = true;
+        Login_Button.UseVisualStyleBackColor = false;
+        Login_Button.Click += LoginButton_Click;
         // 
         // StatusText
         // 
-        StatusText.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-        StatusText.AutoSize = true;
-        StatusText.Font = new Font("Consolas", 12F);
-        StatusText.ForeColor = Color.FromArgb(230, 230, 230);
-        StatusText.Location = new Point(96, 187);
-        StatusText.Margin = new Padding(4, 0, 4, 0);
-        StatusText.Name = "StatusText";
-        StatusText.Size = new Size(108, 19);
-        StatusText.TabIndex = 6;
-        StatusText.Text = "Waiting...1";
+        Status_Text.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        Status_Text.AutoSize = true;
+        Status_Text.Font = new Font("Consolas", 12F);
+        Status_Text.ForeColor = Color.FromArgb(230, 230, 230);
+        Status_Text.Location = new Point(96, 187);
+        Status_Text.Margin = new Padding(4, 0, 4, 0);
+        Status_Text.Name = "StatusText";
+        Status_Text.Size = new Size(108, 19);
+        Status_Text.TabIndex = 6;
+        Status_Text.Text = "Waiting...1";
         // 
         // LoginText
         // 
@@ -109,17 +109,17 @@ partial class FormLogin {
         // 
         // PasswordTextField
         // 
-        PasswordTextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        PasswordTextField.BackColor = Color.FromArgb(16, 16, 16);
-        PasswordTextField.BorderStyle = BorderStyle.None;
-        PasswordTextField.Font = new Font("Consolas", 12F);
-        PasswordTextField.ForeColor = Color.FromArgb(227, 208, 255);
-        PasswordTextField.Location = new Point(13, 78);
-        PasswordTextField.Margin = new Padding(4);
-        PasswordTextField.Name = "PasswordTextField";
-        PasswordTextField.Size = new Size(358, 19);
-        PasswordTextField.TabIndex = 10;
-        PasswordTextField.UseSystemPasswordChar = true;
+        Password_TextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        Password_TextField.BackColor = Color.FromArgb(16, 16, 16);
+        Password_TextField.BorderStyle = BorderStyle.None;
+        Password_TextField.Font = new Font("Consolas", 12F);
+        Password_TextField.ForeColor = Color.FromArgb(227, 208, 255);
+        Password_TextField.Location = new Point(13, 78);
+        Password_TextField.Margin = new Padding(4);
+        Password_TextField.Name = "PasswordTextField";
+        Password_TextField.Size = new Size(358, 19);
+        Password_TextField.TabIndex = 10;
+        Password_TextField.UseSystemPasswordChar = true;
         // 
         // NewPasswordText
         // 
@@ -135,41 +135,41 @@ partial class FormLogin {
         // 
         // NewPasswordTextField
         // 
-        NewPasswordTextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        NewPasswordTextField.BackColor = Color.FromArgb(16, 16, 16);
-        NewPasswordTextField.BorderStyle = BorderStyle.None;
-        NewPasswordTextField.Font = new Font("Consolas", 12F);
-        NewPasswordTextField.ForeColor = Color.FromArgb(227, 208, 255);
-        NewPasswordTextField.Location = new Point(13, 124);
-        NewPasswordTextField.Margin = new Padding(4);
-        NewPasswordTextField.Name = "NewPasswordTextField";
-        NewPasswordTextField.Size = new Size(358, 19);
-        NewPasswordTextField.TabIndex = 12;
-        NewPasswordTextField.UseSystemPasswordChar = true;
+        NewPassword_TextField.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        NewPassword_TextField.BackColor = Color.FromArgb(16, 16, 16);
+        NewPassword_TextField.BorderStyle = BorderStyle.None;
+        NewPassword_TextField.Font = new Font("Consolas", 12F);
+        NewPassword_TextField.ForeColor = Color.FromArgb(227, 208, 255);
+        NewPassword_TextField.Location = new Point(13, 124);
+        NewPassword_TextField.Margin = new Padding(4);
+        NewPassword_TextField.Name = "NewPasswordTextField";
+        NewPassword_TextField.Size = new Size(358, 19);
+        NewPassword_TextField.TabIndex = 12;
+        NewPassword_TextField.UseSystemPasswordChar = true;
         // 
         // HostCheckBox
         // 
-        HostCheckBox.AutoSize = true;
-        HostCheckBox.Checked = true;
-        HostCheckBox.CheckState = CheckState.Checked;
-        HostCheckBox.FlatStyle = FlatStyle.Flat;
-        HostCheckBox.Location = new Point(310, 150);
-        HostCheckBox.Name = "HostCheckBox";
-        HostCheckBox.Size = new Size(61, 23);
-        HostCheckBox.TabIndex = 15;
-        HostCheckBox.Text = "Host";
-        HostCheckBox.UseVisualStyleBackColor = true;
+        Host_CheckBox.AutoSize = true;
+        Host_CheckBox.Checked = true;
+        Host_CheckBox.CheckState = CheckState.Checked;
+        Host_CheckBox.FlatStyle = FlatStyle.Flat;
+        Host_CheckBox.Location = new Point(310, 150);
+        Host_CheckBox.Name = "HostCheckBox";
+        Host_CheckBox.Size = new Size(61, 23);
+        Host_CheckBox.TabIndex = 15;
+        Host_CheckBox.Text = "Host";
+        Host_CheckBox.UseVisualStyleBackColor = true;
         // 
         // AutoLoginCheckBox
         // 
-        AutoLoginCheckBox.AutoSize = true;
-        AutoLoginCheckBox.FlatStyle = FlatStyle.Flat;
-        AutoLoginCheckBox.Location = new Point(13, 150);
-        AutoLoginCheckBox.Name = "AutoLoginCheckBox";
-        AutoLoginCheckBox.Size = new Size(115, 23);
-        AutoLoginCheckBox.TabIndex = 16;
-        AutoLoginCheckBox.Text = "Auto login";
-        AutoLoginCheckBox.UseVisualStyleBackColor = true;
+        AutoLogin_CheckBox.AutoSize = true;
+        AutoLogin_CheckBox.FlatStyle = FlatStyle.Flat;
+        AutoLogin_CheckBox.Location = new Point(13, 150);
+        AutoLogin_CheckBox.Name = "AutoLoginCheckBox";
+        AutoLogin_CheckBox.Size = new Size(115, 23);
+        AutoLogin_CheckBox.TabIndex = 16;
+        AutoLogin_CheckBox.Text = "Auto login";
+        AutoLogin_CheckBox.UseVisualStyleBackColor = true;
         // 
         // FormLogin
         // 
@@ -178,16 +178,16 @@ partial class FormLogin {
         BackColor = Color.Black;
         BackgroundImageLayout = ImageLayout.None;
         ClientSize = new Size(384, 221);
-        Controls.Add(AutoLoginCheckBox);
-        Controls.Add(HostCheckBox);
-        Controls.Add(NewPasswordTextField);
+        Controls.Add(AutoLogin_CheckBox);
+        Controls.Add(Host_CheckBox);
+        Controls.Add(NewPassword_TextField);
         Controls.Add(NewPasswordText);
-        Controls.Add(PasswordTextField);
+        Controls.Add(Password_TextField);
         Controls.Add(PasswordText);
         Controls.Add(LoginText);
-        Controls.Add(StatusText);
-        Controls.Add(LoginButton);
-        Controls.Add(LoginTextField);
+        Controls.Add(Status_Text);
+        Controls.Add(Login_Button);
+        Controls.Add(Login_TextField);
         Font = new Font("Consolas", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
         ForeColor = Color.FromArgb(230, 230, 230);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -204,14 +204,14 @@ partial class FormLogin {
 
     #endregion
 
-    private TextBox LoginTextField;
-    private Button LoginButton;
-    private Label StatusText;
+    private TextBox Login_TextField;
+    private Button Login_Button;
+    private Label Status_Text;
     private Label LoginText;
     private Label PasswordText;
-    private TextBox PasswordTextField;
+    private TextBox Password_TextField;
     private Label NewPasswordText;
-    private TextBox NewPasswordTextField;
-    private CheckBox HostCheckBox;
-    private CheckBox AutoLoginCheckBox;
+    private TextBox NewPassword_TextField;
+    private CheckBox Host_CheckBox;
+    private CheckBox AutoLogin_CheckBox;
 }
