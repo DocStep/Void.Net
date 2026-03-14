@@ -48,30 +48,17 @@ public partial class PageChat : ContentPage {
         UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
-        //Messages_ListView.ItemsSource = MauiProgram.Client.UsersAll;
 
         Settings_Button.Button_Actions();
         Users_Button.Button_Actions();
         Account_Button.Button_Actions();
         Send_Button.Button_Actions();
 
-        //Rooms_ListView.SelectedItem = RoomsList[0];
 
         if (0 < NetClient.instance.Rooms.Count)
             Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
 
 
-        //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
-        //MauiProgram.Client.de_Rehost += Reset;
-
-        //MauiProgram.Client.de_Sync_Room += Sync_Server_Room_Received;
-
-        //MauiProgram.Client.de_Chat_Server += Chat_Message_Server_Received;
-        //MauiProgram.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
-
-
-
-        //NetClient.instance.de_Chat_Server += Chat_Server_Message_Receiped;
         NetClient.instance.de_Server_Message_Status += Server_Status_Received;
 
         NetClient.instance.de_File_Server += Server_Status_Received;
@@ -218,11 +205,7 @@ public partial class PageChat : ContentPage {
     }
 
     public async void OnAddMessage (object sender, EventArgs e) {
-        /*Label label = (Label)sender!;
-
-        Console.WriteLine($"OnAddMessage {label}");*/
         VisualElement lastView = Messages_ListView.FindByName<VisualElement>("Message_Item");
-        //Console.WriteLine($"OnAddMessage {sender}");
         if (lastView != null) {
             lastView.Opacity = 0;
             await lastView.FadeToAsync(1, 50);
@@ -234,18 +217,7 @@ public partial class PageChat : ContentPage {
         Messages_ListView.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50), () => {
             Messages_ListView.ScrollTo(
                 NetClient.instance.Rooms[roomSelectedI].Messages.Count - 1, position: ScrollToPosition.End, animate: true);
-            //Console.WriteLine($"Messages_Changed {NetClient.instance.Rooms[roomSelectedI].Messages[^1].Message}");
         });
-
-        /*MainThread.BeginInvokeOnMainThread(() => {
-            Messages_ListView.ScrollTo(NetClient.instance.Rooms[roomSelectedI].Messages.Count - 1,
-            position: ScrollToPosition.End, animate: true);
-            Console.WriteLine($"Messages_Changed {NetClient.instance.Rooms[roomSelectedI].Messages[^1].Message}");
-        });*/
-
-        /*Messages_ListView.ScrollTo(NetClient.instance.Rooms[roomSelectedI].Messages.Count - 1,
-            position: ScrollToPosition.End, animate: true);
-        Console.WriteLine($"Messages_Changed {NetClient.instance.Rooms[roomSelectedI].Messages[^1].Message}");*/
     }
 
 

@@ -214,12 +214,12 @@
             <Border
                 Padding="10"
                 BackgroundColor="#101010"
-                HeightRequest="600"
+                HeightRequest="400"
                 HorizontalOptions="Center"
                 StrokeShape="RoundRectangle 8"
                 StrokeThickness="0.2"
                 VerticalOptions="Center"
-                WidthRequest="600">
+                WidthRequest="500">
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer />
                 </Border.GestureRecognizers>
