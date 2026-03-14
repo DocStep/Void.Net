@@ -18,6 +18,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="1*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <Button
@@ -26,8 +27,9 @@
                     Clicked="Users_OnClicked"
                     CornerRadius="4"
                     FontFamily="Consolas"
-                    FontSize="18"
-                    Text="Users" />
+                    FontSize="16"
+                    Text="&#x1F465;" />
+
 
                 <!--  Rooms  -->
                 <CollectionView
@@ -49,6 +51,30 @@
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
+
+                <Grid Grid.Row="2" ColumnSpacing="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button
+                        x:Name="Settings_Button"
+                        Grid.Column="0"
+                        CornerRadius="4"
+                        FontFamily="Consolas"
+                        FontSize="20"
+                        Text="&#x2699;" />
+
+                    <Button
+                        x:Name="Account_Button"
+                        Grid.Column="1"
+                        CornerRadius="4"
+                        FontFamily="Consolas"
+                        FontSize="16"
+                        Text="Account" />
+                </Grid>
+
             </Grid>
 
             <!--  Right  -->
