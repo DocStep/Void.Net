@@ -43,7 +43,7 @@ public class Config {
         return config;
     }
     public static Config Load () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+        string path = Path.Combine(Dirs.workingFolderPath, configFileName);
         if (File.Exists(path)) {
             string json = File.ReadAllText(path);
             Config config = Json.ToObj<Config>(json);
@@ -55,7 +55,7 @@ public class Config {
         return null;
     }
     public void Save () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+        string path = Path.Combine(Dirs.workingFolderPath, configFileName);
         File.WriteAllText(path, this.ToJson(pretty: true));
         Console.WriteLine("Config saved");
     }

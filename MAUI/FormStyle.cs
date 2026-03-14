@@ -45,6 +45,6 @@ public class FormStyle {
     public const string fileName = "style.json";
     [Newtonsoft.Json.JsonIgnore]
     public static readonly string filePath =
-        Path.Combine(Directory.GetCurrentDirectory(), fileName);
+        Path.Combine(Dirs.workingFolderPath, fileName);
 
 }

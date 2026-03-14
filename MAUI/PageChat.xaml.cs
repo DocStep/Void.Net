@@ -5,6 +5,7 @@ using VoidNet;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 #endif
+using System.Timers;
 
 namespace MAUI;
 
@@ -15,6 +16,22 @@ public partial class PageChat : ContentPage {
 
         Loaded += (s, e) => {
             Window.Title = NetConfig.NameChat(MauiProgram.Client.Config.login);
+            Window.Resize(MauiProgram.Client.Config.width, MauiProgram.Client.Config.height);
+        };
+        SizeChanged += (s, e) => {
+            resizeReleaseTimer.Stop();
+            resizeReleaseTimer.Start();
+        };
+        resizeReleaseTimer.Elapsed += (s, e) => {
+            MainThread.BeginInvokeOnMainThread(() => {
+                if (MauiProgram.Client.Config.width == (int)Window.Width &&
+                    MauiProgram.Client.Config.height == (int)Window.Height)
+                    return;
+
+                MauiProgram.Client.Config.width = (int)Window.Width;
+                MauiProgram.Client.Config.height = (int)Window.Height;
+                MauiProgram.Client.Config.Save();
+            });
         };
 
         UsersOnline_ListView.SelectionChanged += (sender, e) => {
@@ -42,7 +59,7 @@ public partial class PageChat : ContentPage {
 
 
         //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
-        MauiProgram.Client.de_Rehost += Reset;
+        //MauiProgram.Client.de_Rehost += Reset;
 
         MauiProgram.Client.de_Sync_Finished += Sync_Finished;
 
@@ -60,17 +77,15 @@ public partial class PageChat : ContentPage {
         MauiProgram.Client.de_File_Server += Server_Status_Received;
         MauiProgram.Client.de_File_Server_Finished += Server_Status_Received;
 
-
-        //roomContextMenu = libf.ContexitMenuStripDark(ForeColor);
-
-        /*ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_deleteRoom);
-        item_deleteRoom.Click += RoomDelete;
-        roomContextMenu.Items.Add(item_deleteRoom);*/
     }
+
+    System.Timers.Timer resizeReleaseTimer = new System.Timers.Timer(200) { AutoReset = false };
+    
+
 
     private DateTime lastDate;
 
-    internal void Show () {
+    /*internal void Show () {
         //base.Show();
 
         //Text = $"{NetConfig.NameChat} ({Program.Client.Config.login})";
@@ -83,11 +98,11 @@ public partial class PageChat : ContentPage {
         Status_Text.Text = string.Empty;
     }
     void Reset () {
-        /*RoomsList.Clear();
-        MessageList.Clear();*/
+        *//*RoomsList.Clear();
+        MessageList.Clear();*//*
 
 
-    }
+    }*/
 
 
 

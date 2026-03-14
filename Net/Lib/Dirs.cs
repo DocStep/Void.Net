@@ -8,12 +8,21 @@ namespace VoidNet;
 
 internal static class Dirs {
 
+    public const string workingFolderName = "_Data";
+    public static string workingFolderPath {
+        get {
+            string path = Path.Combine(Directory.GetCurrentDirectory(), workingFolderName);
+            DirectoryExists(path);
+            return path;
+        }
+    }
+
     internal const string loginsFileName = "logins.dt";
-    internal static readonly string loginsFilePath = Path.Combine(Directory.GetCurrentDirectory(), loginsFileName);
+    internal static readonly string loginsFilePath = Path.Combine(workingFolderPath, loginsFileName);
 
 
     internal const string roomsFolder = @"Chats";
-    internal static readonly string roomsFolderPath = Path.Combine(Directory.GetCurrentDirectory(), roomsFolder);
+    internal static readonly string roomsFolderPath = Path.Combine(workingFolderPath, roomsFolder);
     internal static string roomFolderPath (string guidString) => Path.Combine(roomsFolderPath, guidString.ToString());
 
     internal const string chatFileName = @"chat.dt";
@@ -29,7 +38,7 @@ internal static class Dirs {
 
 
     internal const string filesFolder = @"Files";
-    //internal static string fileFolderPath => Path.Combine(Directory.GetCurrentDirectory(), filesFolder);
+    //internal static string fileFolderPath => Path.Combine(WorkingDir, filesFolder);
     internal static string chatFileFolderPath (string guidString) => Path.Combine(roomFolderPath(guidString), filesFolder);
 
 

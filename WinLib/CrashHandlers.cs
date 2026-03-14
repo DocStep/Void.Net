@@ -24,13 +24,15 @@ public class CrashHandler {
     }
 
 
-    private static string path => Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
+    private static readonly string path = Path.Combine(Directory.GetCurrentDirectory(), "_Data", "crash.log");
 
     private static readonly object _lock = new object();
     public static void WriteCrashLog (Exception ex, string source) {
         try {
+            ConsoleColor tempColor = Console.ForegroundColor;
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine($"Error (Log): {source}");
+            Console.ForegroundColor = tempColor;
             string log =
                 "========== CRASH ==========\n" +
                 $"Time: {DateTime.UtcNow:O}\n" +

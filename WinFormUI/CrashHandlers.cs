@@ -38,7 +38,7 @@ public class CrashHandlers {
                 $"StackTrace:\n{ex.StackTrace}\n" +
                 $"Inner:\n{ex.InnerException}\n\n";
 
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
+            string path = Path.Combine(Dirs.workingFolderPath, "crash.log");
             lock (_lock) {
                 File.WriteAllText(path, log, Encoding.UTF8);
             }
