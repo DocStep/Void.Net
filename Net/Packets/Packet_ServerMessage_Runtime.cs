@@ -16,7 +16,7 @@ public class Packet_ServerMessage_Runtime {
     public long timestamp;
 
     public override string ToString () {
-        return NetConfig.ToLineFormat(this, "some");
+        return NetConfig.ToLineFormat(this, string.Empty);
     }
 
 }

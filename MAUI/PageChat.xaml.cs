@@ -1,6 +1,10 @@
 using System.Collections.ObjectModel;
 using Microsoft.Maui.Controls;
 using VoidNet;
+#if WINDOWS
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+#endif
 
 namespace MAUI;
 
@@ -8,6 +12,10 @@ namespace MAUI;
 public partial class PageChat : ContentPage {
     public PageChat () {
         InitializeComponent();
+
+        Loaded += (s, e) => {
+            Window.Title = NetConfig.NameChat(MauiProgram.Client.Config.login);
+        };
 
         UsersOnline_ListView.SelectionChanged += (sender, e) => {
             if (UsersOnline_ListView.SelectedItem != null)
@@ -29,6 +37,8 @@ public partial class PageChat : ContentPage {
 
         //Rooms_ListView.SelectedItem = RoomsList[0];
 
+        if (0 < MauiProgram.Client.Rooms.Count)
+            Rooms_ListView.SelectedItem = MauiProgram.Client.Rooms[0];
 
 
         //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
@@ -37,7 +47,6 @@ public partial class PageChat : ContentPage {
         MauiProgram.Client.de_Sync_Finished += Sync_Finished;
 
         MauiProgram.Client.de_Sync_Room += Sync_Server_Room_Received;
-
 
         MauiProgram.Client.de_Server_Room_Add += Room_Add;
         MauiProgram.Client.de_Server_Room_All += Room_All;
@@ -57,8 +66,6 @@ public partial class PageChat : ContentPage {
         /*ToolStripMenuItem item_deleteRoom = new ToolStripMenuItem(NetConfig.message_deleteRoom);
         item_deleteRoom.Click += RoomDelete;
         roomContextMenu.Items.Add(item_deleteRoom);*/
-        if (0 < MauiProgram.Client.Rooms.Count) 
-            RoomSelectAt(0);
     }
 
     private DateTime lastDate;
@@ -348,6 +355,31 @@ public partial class PageChat : ContentPage {
 
     internal void ScrollDown () {
         //MessagesList.TopIndex = MessagesList.Items.Count-1;
+    }
+
+    void OnDragOver (object? sender, DragEventArgs e) {
+
+    }
+    public async void OnDrop (object sender, DropEventArgs e) {
+        var filePaths = new List<string>();
+
+#if WINDOWS
+        if (e.PlatformArgs is not null && e.PlatformArgs.DragEventArgs.DataView.Contains(StandardDataFormats.StorageItems)) {
+            var items = await e.PlatformArgs.DragEventArgs.DataView.GetStorageItemsAsync();
+            if (items.Any()) {
+                foreach (var item in items) {
+                    if (item is StorageFile file)
+                        filePaths.Add(item.Path);
+                }
+            }
+        }
+#endif
+
+        string filePath = filePaths.FirstOrDefault();
+
+        Text_TextField.Text = "/file " + filePath;
+        //Text_TextField.Focus();
+        //Activate();
     }
 
 

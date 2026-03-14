@@ -7,10 +7,10 @@ internal class ClientInfo_Client {
     internal ClientInfo_Client () { }
     protected ClientInfo_Client (ClientInfo clientInfo) {
         guid = clientInfo.guid;
-        login = clientInfo.login;
+        //login = clientInfo.login;
     }
 
     internal Guid guid;
-    internal string login;
+    //internal string login;
 
 }

@@ -57,6 +57,12 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
+                <Grid.GestureRecognizers>
+                    <DropGestureRecognizer
+                        AllowDrop="True"
+                        DragOver="OnDragOver"
+                        Drop="OnDrop" />
+                </Grid.GestureRecognizers>
 
                 <Border
                     Grid.Row="0"

@@ -6,7 +6,7 @@ namespace MAUI;
 
 public static class MauiProgram {
     public static MauiApp CreateMauiApp () {
-        CrashHandler.SetupCrashHandlers();
+        CrashHandler.SetupCrashHandlers(clean: true);
 
         //try {
             //NetConfig.Params(args);

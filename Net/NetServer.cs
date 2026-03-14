@@ -260,7 +260,7 @@ internal sealed class NetServer : NetMember {
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_Finished, packet_Login_ServerFinished.ToJson());
 
                     /// Notify All
-                    string newPayloadString = NetConfig.message_clientConnected(ClientsLoggedIn[tcpClient].login);
+                    string newPayloadString = NetConfig.message_clientConnected(ClientsLoggedIn[tcpClient].name);
                     for (int r = 0; r < Rooms.Count; r++) {
                         for (int g = 0; g < Rooms[r].MemberGuids.Count; g++) {
                             var tcpClientKV = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[g]);
@@ -307,7 +307,7 @@ internal sealed class NetServer : NetMember {
                             return;
                         }
 
-                        LogInfo(NetConfig.message_passwordChangeAccepted(clientInfo.login));
+                        LogInfo(NetConfig.message_passwordChangeAccepted(clientInfo.name));
                         PasswordHasher.Create(packet_PasswordChange_Request.newPassword, out clientInfo.hash, out clientInfo.salt);
                         await SendMessage_All(PacketTypes.Sync_Server_Logins, Json.ToJson(ClientLogins));
                         await SendMessage(tcpClient, PacketTypes.ChangePassword_Server_Accept, [], false);
@@ -338,17 +338,17 @@ internal sealed class NetServer : NetMember {
                     if (userGuidTarget == userGuid) return;
 
                     ClientInfo clientInfo = guid_info(userGuid);
-                    ClientInfo clientInfoTarget = guid_info(userGuidTarget);
+                    ClientInfo clientInfoWith = guid_info(userGuidTarget);
 
-                    List<Guid> roomMembers = new List<Guid>() { clientInfo.guid, clientInfoTarget.guid };
-                    Room room = RoomAdd(NetConfig.message_roomName(clientInfo.login, clientInfoTarget.login), roomMembers);
+                    List<Guid> roomMembers = new List<Guid>() { clientInfo.guid, clientInfoWith.guid };
+                    Room room = RoomAdd(NetConfig.message_roomName(clientInfo.name, clientInfoWith.name), roomMembers);
 
                     RoomMeta roomMeta = new RoomMeta(room);
                     await SendMessage(tcpClient, PacketTypes.Room_Create, roomMeta.ToJson());
 
-                    TcpClient tcpClientTarget = guid_clientInfoKV(userGuidTarget).Key;
-                    if (tcpClientTarget == default) return;
-                    await SendMessage(tcpClientTarget, PacketTypes.Room_Create, roomMeta.ToJson());
+                    TcpClient tcpClientWith = guid_clientInfoKV(userGuidTarget).Key;
+                    if (tcpClientWith == default) return;
+                    await SendMessage(tcpClientWith, PacketTypes.Room_Create, roomMeta.ToJson());
                 }
                 return;
 
@@ -382,7 +382,7 @@ internal sealed class NetServer : NetMember {
                     List<TcpClient> clientsNotify = new List<TcpClient>(clientsFile)!;
                     clientsNotify.Add(tcpClient);
                     Packet_ServerMessage_Runtime packet_ServerMessage = 
-                        new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.login, packet_File.name), packet_File.chatGuid);
+                        new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.name, packet_File.name), packet_File.chatGuid);
                     await SendMessage_List(clientsNotify, PacketTypes.Server_Message, packet_ServerMessage.ToJson());
 
                     await SendMessage_List(clientsFile, PacketTypes.File_Server, payload);
@@ -521,7 +521,7 @@ internal sealed class NetServer : NetMember {
     private string getClientNames () {
         string s = string.Empty;
         foreach (var item in ClientsLoggedIn)
-            s += " " + item.Value.login;
+            s += " " + item.Value.name;
         return s;
     }
 
@@ -608,7 +608,7 @@ internal sealed class NetServer : NetMember {
         LogWarning($"ClientDisconnected");
 
         ClientInfo clientInfo = ClientsLoggedIn[tcpClient];
-        string payloadString = NetConfig.message_clientDisconnected(clientInfo.login);
+        string payloadString = NetConfig.message_clientDisconnected(clientInfo.name);
         LogWarning(payloadString);
 
         /// Disconect for Client
@@ -643,7 +643,7 @@ internal sealed class NetServer : NetMember {
     internal override void Console_WriteUsers () {
         LogInfo($"Logins {ClientLogins.Count}:");
         for (int r = 0; r < ClientLogins.Count; r++) {
-            LogInfo($"[{r}] {ClientLogins[r].login} ({ClientLogins[r].guid})");
+            LogInfo($"[{r}] {ClientLogins[r].name} ({ClientLogins[r].guid})");
         }
 
         LogInfo($"Users {ClientsLoggedIn.Count}:");

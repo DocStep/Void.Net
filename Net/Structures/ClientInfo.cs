@@ -8,6 +8,7 @@ public class ClientInfo {
     public ClientInfo (string login, byte[] hash, byte[] salt) {
         guid = NetConfig.guid;
         this.login = login;
+        this.name = login;
         this.hash = Convert.ToBase64String(hash);
         this.salt = Convert.ToBase64String(salt);
         timestampLastChange = NetConfig.currectTimeLong;
@@ -15,6 +16,7 @@ public class ClientInfo {
 
     public Guid guid;
     public string login;
+    public string name;
     public string hash;
     public string salt;
     [Newtonsoft.Json.JsonIgnore] internal bool hostable;
@@ -31,7 +33,7 @@ public class ClientInfo {
     }
 
     public override string ToString () {
-        return login;
+        return name;
     }
 
 }

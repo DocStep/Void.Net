@@ -28,7 +28,7 @@ public static class NetConfig {
 
     internal static readonly string Name = "Void.Net";
     internal static readonly string NameLogin = "Void.Net/Login";
-    internal static readonly string NameChat = "Void.Net";
+    internal static string NameChat (string name) => $"{Name} ({name})";
     internal static readonly string NameUsers = "Void.Net/Users";
 
     internal static readonly string console_chat = "Chat";

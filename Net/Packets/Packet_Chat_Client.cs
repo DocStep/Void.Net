@@ -19,4 +19,5 @@ public class Packet_Chat_Client {
     public Guid guid;
     public Guid chatGuid;
     public byte[] cipher;
+
 }

@@ -6,11 +6,13 @@ namespace VoidNet;
 
 
 public class CrashHandler {
-    public static void SetupCrashHandlers () {
+    public static void SetupCrashHandlers (bool clean = true) {
+        if (clean) 
+            if (File.Exists(path)) File.Delete(path);
 
         /// Non-UI threads
         AppDomain.CurrentDomain.UnhandledException += (sender, e) => {
-            if (e.ExceptionObject is Exception ex)
+            if (e.ExceptionObject is Exception ex) 
                 WriteCrashLog(ex, "AppDomain.UnhandledException");
         };
 
@@ -22,11 +24,13 @@ public class CrashHandler {
     }
 
 
+    private static string path => Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
+
     private static readonly object _lock = new object();
     public static void WriteCrashLog (Exception ex, string source) {
         try {
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"Error: {source}");
+            Console.WriteLine($"Error (Log): {source}");
             string log =
                 "========== CRASH ==========\n" +
                 $"Time: {DateTime.UtcNow:O}\n" +
@@ -35,14 +39,16 @@ public class CrashHandler {
                 $"StackTrace:\n{ex.StackTrace}\n" +
                 $"Inner:\n{ex.InnerException}\n\n";
 
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
+            //string path = path;
             lock (_lock) {
-                File.WriteAllText(path, log, Encoding.UTF8);
+                File.AppendAllText(path, log, Encoding.UTF8);
             }
         } catch {
             /// Don't throw
         }
         //Environment.FailFast("Error");
     }
+
+
 
 }

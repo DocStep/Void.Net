@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using System.Collections.ObjectModel;
 
 namespace VoidNet;
 
@@ -46,14 +47,14 @@ internal partial class FormUsers : NetForm {
 
 
 
-    private void UsersSync (List<ClientInfo> logins) {
+    private void UsersSync (ObservableCollection<ClientInfo> clientAllInfos) {
         if (InvokeRequired) {
-            Invoke(() => UsersSync(logins));
+            Invoke(() => UsersSync(clientAllInfos));
             return;
         }
 
         UsersAllList.Items.Clear();
-        UsersAllList.Items.AddRange(logins.ToArray());
+        UsersAllList.Items.AddRange(clientAllInfos.ToArray());
     }
 
     private void UserConnected (ClientInfo info) {
@@ -64,13 +65,13 @@ internal partial class FormUsers : NetForm {
 
         UsersOnlineList.Items.Add(info);
     }
-    private void UserConnected_All (List<ClientInfo> infos) {
+    private void UserConnected_All (ObservableCollection<ClientInfo> clientOnlineInfos) {
         if (InvokeRequired) {
-            Invoke(() => UserConnected_All(infos));
+            Invoke(() => UserConnected_All(clientOnlineInfos));
             return;
         }
 
-        UsersOnlineList.Items.AddRange(infos.ToArray());
+        UsersOnlineList.Items.AddRange(clientOnlineInfos.ToArray());
     }
     private void UserDisconnected (int idx) {
         if (InvokeRequired) {

@@ -28,7 +28,7 @@ public class Packet_Chat_Server {
     public long timestamp;
 
     public override string ToString () {
-        return NetConfig.ToLineFormat(this, "some");
+        return NetConfig.ToLineFormat(this, NetClient.guid_userName(userGuid));
     }
 
     public Packet_Chat_Client To_Packet_Message_Client () {

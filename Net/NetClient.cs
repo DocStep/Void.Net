@@ -14,6 +14,8 @@ internal class NetClient : NetMember {
     internal NetClient () : base(Name) {
         libn.ConsoleTitle(name);
 
+        instance = this;
+
         colorLog = ConsoleColor.DarkGray;
         colorLogInfo = ConsoleColor.Cyan;
         colorLogWarning = ConsoleColor.DarkYellow;
@@ -23,6 +25,7 @@ internal class NetClient : NetMember {
 
         Start(true);
     }
+    public static NetClient instance = null;
 
     internal const string Name = "Client";
 
@@ -52,7 +55,6 @@ internal class NetClient : NetMember {
     internal Action<string> de_File_Server;
     internal Action<string> de_File_Server_Finished;
 
-
     internal Action<ClientInfo> de_Server_Client_Connect;
     internal Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
     internal Action<int> de_Server_Client_Disconnect;
@@ -74,6 +76,11 @@ internal class NetClient : NetMember {
 
     internal ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
     internal ObservableCollection<ClientInfo> UsersAll = new ObservableCollection<ClientInfo>();
+    public static string guid_userName (Guid userGuid) {
+        ClientInfo info = instance.UsersAll.FirstOrDefault(x => x.guid == userGuid);
+        if (info is null) return string.Empty;
+        return info.name;
+    }
     internal void UsersReset () {
         UsersOnline.Clear();
         UsersAll.Clear();
@@ -384,7 +391,7 @@ internal class NetClient : NetMember {
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
                     ClientInfo info = UsersOnline.First(x => x.guid == packet_Message_Server.userGuid);
-                    Log(NetConfig.ToLineFormat(packet_Message_Server, info.login), NetConfig.console_chat);
+                    Log(NetConfig.ToLineFormat(packet_Message_Server, info.name), NetConfig.console_chat);
                 }
                 return;
             case PacketTypes.File_Server: {
@@ -462,7 +469,7 @@ internal class NetClient : NetMember {
     internal override void Console_WriteUsers () {
         LogInfo($"Users {UsersOnline.Count}:");
         for (int u = 0; u < UsersOnline.Count; u++) {
-            LogInfo($"[{u}] {UsersOnline[u].login} ({UsersOnline[u].guid})");
+            LogInfo($"[{u}] {UsersOnline[u].name} ({UsersOnline[u].guid})");
         }
     }
     internal override void Console_WriteRooms () {
