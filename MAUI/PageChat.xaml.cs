@@ -61,13 +61,7 @@ public partial class PageChat : ContentPage {
         //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
         //MauiProgram.Client.de_Rehost += Reset;
 
-        MauiProgram.Client.de_Sync_Finished += Sync_Finished;
-
         MauiProgram.Client.de_Sync_Room += Sync_Server_Room_Received;
-
-        MauiProgram.Client.de_Server_Room_Add += Room_Add;
-        MauiProgram.Client.de_Server_Room_All += Room_All;
-        MauiProgram.Client.de_Server_Room_Remove += Room_Remove;
 
         MauiProgram.Client.de_Chat_Server += Chat_Message_Server_Received;
         MauiProgram.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
@@ -84,25 +78,6 @@ public partial class PageChat : ContentPage {
 
 
     private DateTime lastDate;
-
-    /*internal void Show () {
-        //base.Show();
-
-        //Text = $"{NetConfig.NameChat} ({Program.Client.Config.login})";
-        Status_Text.Text = string.Empty;
-    }
-    internal void Hide () {
-        //base.Hide();
-
-        Reset();
-        Status_Text.Text = string.Empty;
-    }
-    void Reset () {
-        *//*RoomsList.Clear();
-        MessageList.Clear();*//*
-
-
-    }*/
 
 
 
@@ -288,34 +263,6 @@ public partial class PageChat : ContentPage {
     }
 
 
-
-    internal void Room_Add (string name) {
-        //RoomsList.Items.Add(name);
-    }
-    internal void Room_All () {
-        //RoomsList.Items.AddRange(MauiProgram.Client.RoomNames.Values.ToArray());
-        //RoomsList.SelectedIndex = 0;
-        //Rooms_ListView.SelectedItem = Rooms_ListView.BindingContext[0];
-        //Rooms_ListView.SelectedItem = MauiProgram.Client.Rooms[0];
-        //RoomSelectAt(0);
-
-        //Console.WriteLine($"Room_All");
-    }
-
-    internal void Room_Remove (int idx) {
-        //RoomsList.Items.RemoveAt(idx);
-    }
-
-
-    internal void Sync_Finished (Packet_Sync_Finished packet_Sync_Finished) {
-        //RoomSelectAt(0);
-    }
-
-
-    /*private void RoomsList_SelectedIndexChanged (object sender, EventArgs e) {
-        RoomSelect(RoomsList.SelectedIndex);
-    }*/
-
     internal void RoomSelectAt (int idx) {
         if (idx < 0) return;
 
@@ -398,91 +345,6 @@ public partial class PageChat : ContentPage {
         //Text_TextField.Focus();
         //Activate();
     }
-
-
-    /*private void FormChat_DragDrop (object sender, DragEventArgs e) {
-        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
-
-        string[] items = (string[])e.Data.GetData(DataFormats.FileDrop);
-        if (items.Length != 1) return;
-
-        string path = items[0];
-        if (!File.Exists(path)) return;
-
-        TextField.Text = "/file " + path;
-        TextField.Focus();
-        Activate();
-    }*/
-    /*private void FormChat_DragEnter (object sender, DragEventArgs e) {
-        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) {
-            e.Effect = DragDropEffects.None;
-            return;
-        }
-
-        string[] items = (string[])e.Data.GetData(DataFormats.FileDrop);
-
-        if (items.Length != 1) {
-            e.Effect = DragDropEffects.None;
-            return;
-        }
-
-        if (File.Exists(items[0]))
-            e.Effect = DragDropEffects.Copy;
-        else
-            e.Effect = DragDropEffects.None;
-    }*/
-
-
-
-
-    /*private ContextMenuStrip roomContextMenu;
-    private void RoomsList_MouseDown (object sender, MouseEventArgs e) {
-        if (e.Button == MouseButtons.Left) {
-
-        }
-        if (e.Button == MouseButtons.Right) {
-            if (!listBoxClickOnItem(sender, e)) return;
-
-            roomContextMenu.Show((Control)sender, e.Location);
-        }
-    }
-    private void MessagesList_MouseDown (object sender, MouseEventArgs e) {
-        ListBox listBox = MessagesList;
-        if (e.Button == MouseButtons.Left) {
-            int index = listBox.IndexFromPoint(e.Location);
-
-            /// clicked empty area
-            if (index == ListBox.NoMatches) {
-                listBox.ClearSelected();
-            }
-        }
-    }*/
-
-
-    /*private void RoomsList_DrawItem (object sender, DrawItemEventArgs e) {
-        ListBox_ItemDraw(sender, e);
-    }
-    private void RoomsList_MeasureItem (object sender, MeasureItemEventArgs e) {
-        if (e.Index < 0) return;
-
-        ListBox listBox = RoomsList;
-        string text = listBox.Items[e.Index].ToString();
-        SizeF size = e.Graphics.MeasureString(text, listBox.Font, listBox.Width);
-        e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Height_Add);
-    }
-
-    private void MessagesList_DrawItem (object sender, DrawItemEventArgs e) {
-        ListBox_ItemDraw(sender, e);
-    }
-    private void MessagesList_MeasureItem (object sender, MeasureItemEventArgs e) {
-        if (e.Index < 0) return;
-
-        ListBox listBox = MessagesList;
-        string text = listBox.Items[e.Index].ToString();
-        SizeF size = e.Graphics.MeasureString(text, listBox.Font, listBox.Width);
-        e.ItemHeight = (int)Math.Ceiling(size.Height + libf.listItem_Message_Height_Add);
-    }*/
-
 
 
 

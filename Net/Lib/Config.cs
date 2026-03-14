@@ -14,8 +14,8 @@ public class Config {
     [JsonProperty("login")] internal string login = string.Empty;
     [JsonIgnore] internal string name = string.Empty;
     [JsonProperty("password")] internal string password = string.Empty;
-    [JsonProperty("host")] internal bool host = true;
     [JsonProperty("autoLogin")] internal bool autoLogin = false;
+    [JsonProperty("host")] internal bool host = true;
     [JsonProperty("width")] internal int width = 900;
     [JsonProperty("height")] internal int height = 600;
 

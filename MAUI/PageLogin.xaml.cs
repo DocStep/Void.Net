@@ -128,8 +128,8 @@ public partial class PageLogin : ContentPage {
     private void Config_Update_Login() {
         MauiProgram.Client.Config.login = Login_TextField.Text;
         MauiProgram.Client.Config.password = Password_TextField.Text;
-        MauiProgram.Client.Config.host = Host_CheckBox.IsEnabled;
-        MauiProgram.Client.Config.autoLogin = AutoLogin_CheckBox.IsEnabled;
+        MauiProgram.Client.Config.host = Host_CheckBox.IsChecked;
+        MauiProgram.Client.Config.autoLogin = AutoLogin_CheckBox.IsChecked;
         MauiProgram.Client.Config.Save();
     }
     private void Server_Message_Status_Refuse (string message) {

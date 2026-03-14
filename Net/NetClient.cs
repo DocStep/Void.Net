@@ -43,7 +43,6 @@ internal class NetClient : NetMember {
 
     internal Action<ObservableCollection<ClientInfo>> de_Sync_Login_All;
     internal Action<Room> de_Sync_Room;
-    internal Action<Packet_Sync_Finished> de_Sync_Finished;
 
     internal Action<ClientInfo> de_Sync_Login;
 
@@ -58,12 +57,6 @@ internal class NetClient : NetMember {
     internal Action<ClientInfo> de_Server_Client_Connect;
     internal Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
     internal Action<int> de_Server_Client_Disconnect;
-
-    internal Action<string> de_Server_Room_Add;
-    internal Action de_Server_Room_All;
-    internal Action<int> de_Server_Room_Remove;
-
-    //internal Action de_ScrollDown;
 
     internal Action de_Connection_Lost;
     internal Action de_Close;
@@ -301,8 +294,6 @@ internal class NetClient : NetMember {
                     for (int r = 0; r < rooms.Count; r++) {
                         RoomAdd(rooms[r]);
                     }
-
-                    de_Server_Room_All?.Invoke();
                     Console.WriteLine($"de_Server_Room_All");
                 }
                 return;
@@ -377,7 +368,6 @@ internal class NetClient : NetMember {
                     RoomMeta roomMeta = Json.ToObj<RoomMeta>(payload.ToPayloadString());
                     Room room = new Room(roomMeta);
                     RoomAdd(room);
-                    de_Server_Room_Add?.Invoke(room.name);
                 }
                 return;
 
