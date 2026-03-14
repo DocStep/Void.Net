@@ -153,6 +153,8 @@ public partial class PageChat : ContentPage {
         }
 
         string text = Text_TextField.Text;
+        if (string.IsNullOrEmpty(text)) return;
+
         string textTrimed = text.Trim();
         if (string.IsNullOrEmpty(textTrimed)) return;
 
