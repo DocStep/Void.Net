@@ -12,11 +12,11 @@ internal partial class FormChat : NetForm {
         Program.Client.de_Rehost += Reset;
 
         Program.Client.de_Sync_Room += Sync_Server_Room_Received;
-
+/*
         Program.Client.de_Server_Room_Add += Room_Add;
         Program.Client.de_Server_Room_All += Room_All;
         Program.Client.de_Server_Room_Remove += Room_Remove;
-
+*/
         Program.Client.de_Chat_Server += Chat_Message_Server_Received;
         Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
 
@@ -171,7 +171,7 @@ internal partial class FormChat : NetForm {
         int messagesRuntimeI = 0;
 
 
-        while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
+        /*while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
             if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages_Runtime.Count) {
                 if (room.Messages[messagesI].timestamp < room.Messages_Runtime[messagesRuntimeI].timestamp) {
                     AddMessage(room.Messages[messagesI]);
@@ -189,7 +189,7 @@ internal partial class FormChat : NetForm {
                     messagesRuntimeI++;
                 }
             }
-        }
+        }*/
     }
     /*private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
         MessagesList.TopIndex = MessagesList.Items.Count - 1;
@@ -272,12 +272,12 @@ internal partial class FormChat : NetForm {
         if (info is null) name = Server.NetServer.Name;
         else name = info.login;
 
-        AddMessage(NetConfig.ToLineFormat(packet_Message_Server, name), packet_Message_Server.timestamp);
+        AddMessage(NetConfig.Date_Name_Message(packet_Message_Server, name), packet_Message_Server.timestamp);
     }
     internal void AddMessage (Packet_ServerMessage_Runtime message_Runtime) {
         if (message_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.ToLineFormat(message_Runtime, Server.NetServer.Name), message_Runtime.timestamp);
+        AddMessage(NetConfig.Date_Name_Message(message_Runtime, Server.NetServer.Name), message_Runtime.timestamp);
     }
     internal void AddMessageDate (long timestamp) {
         DateTime date = NetConfig.long_time(timestamp);

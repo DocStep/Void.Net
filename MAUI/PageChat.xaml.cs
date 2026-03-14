@@ -215,10 +215,10 @@ public partial class PageChat : ContentPage {
         AddMessage(packet_Message_Server);
     }
     internal void Sync_Server_Room_Received (Room room) {
-        RoomMessagesResolve(room);
+        //RoomMessagesResolve(room);
         //RoomSelect(room);
     }
-
+/*
     internal void RoomMessagesResolve (Room room) {
         //MessagesList.Items.Clear();
 
@@ -226,14 +226,15 @@ public partial class PageChat : ContentPage {
         int messagesI = 0;
         int messagesRuntimeI = 0;
 
+        AddMessage(room.Messages[messagesI]);
 
-        while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
-            if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages_Runtime.Count) {
-                if (room.Messages[messagesI].timestamp < room.Messages_Runtime[messagesRuntimeI].timestamp) {
+        while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages.Count) {
+            if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages.Count) {
+                if (room.Messages[messagesI].timestamp < room.Messages[messagesRuntimeI].timestamp) {
                     AddMessage(room.Messages[messagesI]);
                     messagesI++;
                 } else {
-                    AddMessage(room.Messages_Runtime[messagesRuntimeI]);
+                    AddMessage(room.Messages[messagesRuntimeI]);
                     messagesRuntimeI++;
                 }
             } else {
@@ -246,7 +247,7 @@ public partial class PageChat : ContentPage {
                 }
             }
         }
-    }
+    }*/
     /*private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
         MessagesList.TopIndex = MessagesList.Items.Count - 1;
     }*/
@@ -274,7 +275,7 @@ public partial class PageChat : ContentPage {
         Rooms_ListView.SelectedItem = room;
         Room_Text.Text = room.ToString();
         Messages_ListView.ItemsSource = room.Messages;
-        RoomMessagesResolve(room);
+        //RoomMessagesResolve(room);
 
         Console.WriteLine($"RoomSelect: {room}");
     }
@@ -285,20 +286,15 @@ public partial class PageChat : ContentPage {
         else Program.FormUsers.Hide();
     }*/
 
-    internal void AddMessage (Packet_Chat_Server packet_Message_Server) {
-        if (packet_Message_Server.chatGuid != MauiProgram.Client.Rooms[roomSelectedI].chatGuid) return;
+    internal void AddMessage (Chat_Message chat_Message) {
+        Guid guid1 = chat_Message.chatGuid;
+        var v = MauiProgram.Client.Rooms;
+        Room room = MauiProgram.Client.Rooms[roomSelectedI];
+        Guid guid2 = MauiProgram.Client.Rooms[roomSelectedI].chatGuid;
 
-        ClientInfo? info = MauiProgram.Client.UsersOnline.FirstOrDefault(x => x.guid == packet_Message_Server.userGuid);
-        string name;
-        if (info is null) name = VoidNet.Server.NetServer.Name;
-        else name = info.login;
+        if (chat_Message.chatGuid != MauiProgram.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.ToLineFormat(packet_Message_Server, name), packet_Message_Server.timestamp);
-    }
-    internal void AddMessage (Packet_ServerMessage_Runtime message_Runtime) {
-        if (message_Runtime.chatGuid != MauiProgram.Client.Rooms[roomSelectedI].chatGuid) return;
-
-        AddMessage(NetConfig.ToLineFormat(message_Runtime, VoidNet.Server.NetServer.Name), message_Runtime.timestamp);
+        AddMessage(chat_Message);
     }
     internal void AddMessageDate (long timestamp) {
         DateTime date = NetConfig.long_time(timestamp);

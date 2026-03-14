@@ -86,29 +86,25 @@ public static class NetConfig {
 
 
 
-
-    internal static string ToLineFormat (string name, string text) {
+    /*public static string ToLineFormat (string name, string text) {
         if (name == Server.NetServer.Name) return ToLineFormatSystem(name, text);
         else return ToLineFormatClient(name, text);
+    }*/
+    public const string userNone = "n/d";
+    public static string NameFormatSystem (string name) {
+        return string.Concat('<', name, "> ");
     }
-    internal static string ToLineFormatSystem (string name, string text) {
-        return string.Concat('<', name, "> ", text);
-    }
-    internal static string ToLineFormatClient (string name, string text) {
-        return string.Concat('[', name, "] ", text);
+    public static string NameFormatClient (string name) {
+        return string.Concat('[', name, "] ");
     }
 
-
-    internal static string ToLineFormat (Packet_Chat_Server packet_Chat_Server, string name) {
-        DateTime dateTime = long_time(packet_Chat_Server.timestamp);
-        string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ToLineFormatClient(name, Crypt.DecryptToString(packet_Chat_Server.cipher)));
-    }
-    internal static string ToLineFormat (Packet_ServerMessage_Runtime packet_ServerMessage, string name) {
-        DateTime dateTime = long_time(packet_ServerMessage.timestamp);
-        string dateTimeFormatted = dateTime.ToString(timeFormat);
-        return string.Concat(dateTimeFormatted, ToLineFormatSystem(name, packet_ServerMessage.message));
-    }
+    /*extension(Chat_Message chat_Message) {
+        public string Date_Name_Message (string name) {
+            DateTime dateTime = long_time(chat_Message.timestamp);
+            string dateTimeFormatted = dateTime.ToString(timeFormat);
+            return string.Concat(dateTimeFormatted, chat_Message.Name_Message());
+        }
+    }*/
 
     internal static readonly string dateFormat = "-- dd/MM/yy --";
     internal static readonly string timeFormat = "HH:mm ";

@@ -2,7 +2,7 @@
 
 
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-public class Packet_Chat_Server {
+public class Packet_Chat_Server : Chat_Message {
     [Newtonsoft.Json.JsonConstructor]
     public Packet_Chat_Server () { }
     public Packet_Chat_Server (string message, Guid userGuid, Guid chatGuid) {
@@ -19,20 +19,22 @@ public class Packet_Chat_Server {
         cipher = packet_Message_Client.cipher;
         timestamp = NetConfig.currectTimeLong;
     }
-
-
-    public Guid guid;
-    public Guid userGuid;
-    public Guid chatGuid;
-    public byte[] cipher;
-    public long timestamp;
-
-    public override string ToString () {
-        return NetConfig.ToLineFormat(this, NetClient.guid_userName(userGuid));
-    }
-
     public Packet_Chat_Client To_Packet_Message_Client () {
         return new Packet_Chat_Client(cipher, chatGuid);
     }
+
+    public Guid userGuid;
+    public byte[] cipher;
+    public override string Message => Crypt.DecryptToString(cipher);
+    public override string SourceName {
+        get {
+            ClientInfo info = NetClient.instance.UsersAll.FirstOrDefault(x => x.guid == userGuid);
+            string name;
+            if (info is null) name = NetConfig.userNone;
+            else name = info.name;
+            return name;
+        }
+    }
+    public override string SourceNameFormated => NetConfig.NameFormatClient(SourceName);
 
 }

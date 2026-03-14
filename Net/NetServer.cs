@@ -198,12 +198,12 @@ internal sealed class NetServer : NetMember {
                             }
 
                             for (int m = 0; m < room_packet.Messages.Count; m++) {
-                                Packet_Chat_Server packet_Chat_Server = 
+                                Chat_Message chat_Message = 
                                     Rooms[r].Messages.FirstOrDefault(x => x.guid == room_packet.Messages[m].guid);
-                                if (packet_Chat_Server is not null) {
-                                    int messageI = Rooms[r].Messages.IndexOf(packet_Chat_Server);
+                                if (chat_Message is not null) {
+                                    int messageI = Rooms[r].Messages.IndexOf(chat_Message);
                                     /// Has Message
-                                    Packet_Chat_Server message = Rooms[r].Messages[messageI];
+                                    Chat_Message message = Rooms[r].Messages[messageI];
                                     if (message.timestamp < room_packet.Messages[m].timestamp) {
                                         Rooms[r].Messages[messageI] = room_packet.Messages[m];
                                         roomsChanged.Add(Rooms[r]);

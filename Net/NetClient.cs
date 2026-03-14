@@ -351,7 +351,7 @@ internal class NetClient : NetMember {
 
                     Packet_ServerMessage_Runtime chatMessage_Runtime = 
                         new Packet_ServerMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.chatGuid);
-                    room.Messages_Runtime.Add(chatMessage_Runtime);
+                    room.Messages.Add(chatMessage_Runtime);
                     de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
                 }
                 return;
@@ -381,7 +381,7 @@ internal class NetClient : NetMember {
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
                     ClientInfo info = UsersOnline.First(x => x.guid == packet_Message_Server.userGuid);
-                    Log(NetConfig.ToLineFormat(packet_Message_Server, info.name), NetConfig.console_chat);
+                    Log(packet_Message_Server.ToDateNameMessage(), NetConfig.console_chat);
                 }
                 return;
             case PacketTypes.File_Server: {

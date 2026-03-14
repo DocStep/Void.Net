@@ -31,11 +31,21 @@ public class Room {
 
     public List<Guid> MemberGuids = new List<Guid>();
 
-    public ObservableCollection<Packet_Chat_Server> Messages = new ObservableCollection<Packet_Chat_Server>();
-    [Newtonsoft.Json.JsonIgnore]
-    public ObservableCollection<Packet_ServerMessage_Runtime> Messages_Runtime = new ObservableCollection<Packet_ServerMessage_Runtime>();
+    //[Newtonsoft.Json.JsonIgnore]
+    public ObservableCollection<Chat_Message> Messages = new ObservableCollection<Chat_Message>();
+
+    /*[Newtonsoft.Json.JsonProperty("Messages")]
+    public IEnumerable<Chat_Message> Messages_Serialized {
+        get {
+            return Messages.Where(m => m is not Packet_ServerMessage_Runtime);
+        }
+        set {
+            Messages = new ObservableCollection<Chat_Message>(value);
+        }
+    }*/
 
     public override string ToString () {
         return name;
     }
+
 }
