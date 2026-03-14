@@ -101,7 +101,6 @@ public partial class PageChat : ContentPage {
         var user = item.CommandParameter;
         if (user is null) return;
 
-
         Console.WriteLine($"debug start chat: {user.ToString()}");
     }
 
@@ -199,7 +198,6 @@ public partial class PageChat : ContentPage {
 
         Guid guid = getSelectedChatGuid();
 
-        Console.WriteLine($"CHAT to {guid}");
         Packet_Chat_Client packet_Message_Client = new Packet_Chat_Client(textTrimed, guid);
         await MauiProgram.Client.SendMessage_Shared(
             MauiProgram.Client.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
@@ -289,41 +287,33 @@ public partial class PageChat : ContentPage {
         Messages_ListView.ItemsSource = room.Messages;
         //RoomMessagesResolve(room);
 
-        Console.WriteLine($"RoomSelect: {room}");
-    }
-
-
-    /*private void UsersButton_Click (object sender, EventArgs e) {
-        if (!Program.FormUsers.Visible) Program.FormUsers.Show();
-        else Program.FormUsers.Hide();
-    }*/
-
-    internal void AddMessage (Chat_Message chat_Message) {
-        //Console.WriteLine($"{MauiProgram.Client.Rooms.Count}");
-        //if (chat_Message.chatGuid != MauiProgram.Client.Rooms[roomSelectedI].chatGuid) return;
-
-        //AddMessage(chat_Message);
-    }
-    internal void AddMessageDate (long timestamp) {
-        DateTime date = NetConfig.long_time(timestamp);
-        if (lastDate.Day < date.Day) {
-            lastDate = date;
-            AddMessage(date.ToString(NetConfig.dateFormat));
+        bool addFirst = false;
+        if (0 < room.Messages.Count) {
+            lastDate = NetConfig.long_time(room.Messages[^1].timestamp);
+            addFirst = true;
+        } else {
+            lastDate = NetConfig.currectTime;
+        }
+        for (int i = room.Messages.Count-1; 0 <= i; i--) {
+            if (AddMessageDate(room.Messages[i].timestamp, i) && i == 0) addFirst = false;
+        }
+        if (addFirst) {
+            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(room.Messages[^1].timestamp);
+            NetClient.instance.Rooms[roomSelectedI].Messages.Insert(0, chat_Message_TimeStamp);
         }
     }
 
-    internal void AddMessage (string message, long timestamp) {
-        AddMessageDate(timestamp);
-        AddMessage(message);
-    }
-    internal void AddMessage (string message) {
-        //MessagesList.Items.Add(message);
-        ScrollDown();
+    public bool AddMessageDate (long timestamp, int idx) {
+        DateTime date = NetConfig.long_time(timestamp).Date;
+        if (date < lastDate.Date) {
+            lastDate = date;
+            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(timestamp);
+            NetClient.instance.Rooms[roomSelectedI].Messages.Insert(idx, chat_Message_TimeStamp);
+            return true;
+        }
+        return false;
     }
 
-    internal void ScrollDown () {
-        //MessagesList.TopIndex = MessagesList.Items.Count-1;
-    }
 
     void OnDragOver (object? sender, DragEventArgs e) {
 

@@ -112,6 +112,7 @@ public static class NetConfig {
     internal static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     internal static DateTime currectTime => DateTimeOffset.FromUnixTimeMilliseconds(currectTimeLong).UtcDateTime;
     internal static DateTime long_time (long timestamp) => DateTimeOffset.FromUnixTimeMilliseconds(timestamp).UtcDateTime;
+    internal static long time_long (DateTime dateTime) => new DateTimeOffset(dateTime).ToUnixTimeMilliseconds();
 
 
 

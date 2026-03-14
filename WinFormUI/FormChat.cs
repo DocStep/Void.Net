@@ -272,12 +272,12 @@ internal partial class FormChat : NetForm {
         if (info is null) name = Server.NetServer.Name;
         else name = info.login;
 
-        AddMessage(NetConfig.Date_Name_Message(packet_Message_Server, name), packet_Message_Server.timestamp);
+        AddMessage(packet_Message_Server.ToDateNameMessage());
     }
     internal void AddMessage (Packet_ServerMessage_Runtime message_Runtime) {
         if (message_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.Date_Name_Message(message_Runtime, Server.NetServer.Name), message_Runtime.timestamp);
+        AddMessage(message_Runtime.ToDateNameMessage());
     }
     internal void AddMessageDate (long timestamp) {
         DateTime date = NetConfig.long_time(timestamp);

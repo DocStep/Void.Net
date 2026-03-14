@@ -2,13 +2,16 @@
 
 
 public class Chat_Message_TimeStamp : Chat_Message {
-    public Chat_Message_TimeStamp () {
+    public Chat_Message_TimeStamp (long timestamp) {
         guid = NetConfig.guid;
-        timestamp = NetConfig.currectTimeLong;
+        dateTime = NetConfig.long_time(timestamp);
     }
 
+    DateTime dateTime;
+
+
     public override string ToString () {
-        return ToDateFormated();
+        return dateTime.ToString(NetConfig.dateFormat);
     }
 
 }
