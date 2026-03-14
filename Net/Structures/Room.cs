@@ -45,7 +45,7 @@ public class Room {
 
         string text = string.Empty;
         for (int i = 0; i < Messages.Count; i++) {
-            if (Messages[i] is Packet_ServerMessage_Runtime) continue;
+            if (Messages[i] is not Packet_Chat_Server) continue;
             text += Json.ToJson(Messages[i]) + Environment.NewLine;
         }
         await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text);

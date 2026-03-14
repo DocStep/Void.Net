@@ -210,6 +210,18 @@ public partial class PageChat : ContentPage {
         return MauiProgram.Client.RoomGuids[roomSelectedI];
     }
 
+    public async void OnAddMessage (object sender, EventArgs e) {
+        /*Label label = (Label)sender!;
+
+        Console.WriteLine($"OnAddMessage {label}");*/
+        VisualElement lastView = Messages_ListView.FindByName<VisualElement>("Message_Item");
+        //Console.WriteLine($"OnAddMessage {sender}");
+        if (lastView != null) {
+            lastView.Opacity = 0;
+            await lastView.FadeToAsync(1, 50);
+        }
+    }
+
 
     /*internal void Chat_Message_Server_Received (Packet_Chat_Server packet_Message_Server) {
         AddMessage(packet_Message_Server);
@@ -218,36 +230,36 @@ public partial class PageChat : ContentPage {
         //RoomMessagesResolve(room);
         //RoomSelect(room);
     }*/
-/*
-    internal void RoomMessagesResolve (Room room) {
-        //MessagesList.Items.Clear();
+    /*
+        internal void RoomMessagesResolve (Room room) {
+            //MessagesList.Items.Clear();
 
-        lastDate = new DateTime();
-        int messagesI = 0;
-        int messagesRuntimeI = 0;
+            lastDate = new DateTime();
+            int messagesI = 0;
+            int messagesRuntimeI = 0;
 
-        AddMessage(room.Messages[messagesI]);
+            AddMessage(room.Messages[messagesI]);
 
-        while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages.Count) {
-            if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages.Count) {
-                if (room.Messages[messagesI].timestamp < room.Messages[messagesRuntimeI].timestamp) {
-                    AddMessage(room.Messages[messagesI]);
-                    messagesI++;
+            while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages.Count) {
+                if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages.Count) {
+                    if (room.Messages[messagesI].timestamp < room.Messages[messagesRuntimeI].timestamp) {
+                        AddMessage(room.Messages[messagesI]);
+                        messagesI++;
+                    } else {
+                        AddMessage(room.Messages[messagesRuntimeI]);
+                        messagesRuntimeI++;
+                    }
                 } else {
-                    AddMessage(room.Messages[messagesRuntimeI]);
-                    messagesRuntimeI++;
-                }
-            } else {
-                if (messagesI < room.Messages.Count) {
-                    AddMessage(room.Messages[messagesI]);
-                    messagesI++;
-                } else {
-                    AddMessage(room.Messages_Runtime[messagesRuntimeI]);
-                    messagesRuntimeI++;
+                    if (messagesI < room.Messages.Count) {
+                        AddMessage(room.Messages[messagesI]);
+                        messagesI++;
+                    } else {
+                        AddMessage(room.Messages_Runtime[messagesRuntimeI]);
+                        messagesRuntimeI++;
+                    }
                 }
             }
-        }
-    }*/
+        }*/
     /*private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
         MessagesList.TopIndex = MessagesList.Items.Count - 1;
     }*/

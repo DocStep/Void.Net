@@ -40,6 +40,7 @@
                             <Label
                                 Padding="15"
                                 FontFamily="Consolas"
+                                FontSize="16"
                                 HeightRequest="40"
                                 Text="{Binding}"
                                 TextColor="LightGray"
@@ -88,13 +89,15 @@
                     <CollectionView
                         x:Name="Messages_ListView"
                         BackgroundColor="#101010"
+                        ChildAdded="OnAddMessage"
                         SelectionMode="None">
                         <CollectionView.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:Name="Message_Item">
                                 <Label
                                     Padding="15"
                                     FontFamily="Consolas"
-                                    HeightRequest="30"
+                                    FontSize="16"
+                                    HeightRequest="20"
                                     Text="{Binding}"
                                     TextColor="LightGray"
                                     VerticalTextAlignment="Center" />

@@ -13,13 +13,16 @@ public abstract class Chat_Message {
 
 
     protected string ToNameMessage () {
-        return string.Concat(SourceNameFormated, ' ', Message);
+        return string.Concat(SourceNameFormated, Message);
     }
 
-    public string ToDateNameMessage () {
+    public string ToDateFormated () {
         DateTime dateTime = NetConfig.long_time(timestamp);
         string dateTimeFormatted = dateTime.ToString(NetConfig.timeFormat);
-        return string.Concat(dateTimeFormatted, ToNameMessage());
+        return dateTimeFormatted;
+    }
+    public string ToDateNameMessage () {
+        return string.Concat(ToDateFormated(), ToNameMessage());
     }
 
 
