@@ -16,7 +16,7 @@ public partial class PageChat : ContentPage {
 
         Loaded += (s, e) => {
             Window.Title = NetConfig.NameChat(MauiProgram.Client.Config.login);
-            Window.Resize(MauiProgram.Client.Config.width, MauiProgram.Client.Config.height);
+            Window.Resize(MauiProgram.Client.Config.width, MauiProgram.Client.Config.height).Center();
         };
         SizeChanged += (s, e) => {
             resizeReleaseTimer.Stop();
@@ -61,10 +61,10 @@ public partial class PageChat : ContentPage {
         //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
         //MauiProgram.Client.de_Rehost += Reset;
 
-        MauiProgram.Client.de_Sync_Room += Sync_Server_Room_Received;
+        //MauiProgram.Client.de_Sync_Room += Sync_Server_Room_Received;
 
-        MauiProgram.Client.de_Chat_Server += Chat_Message_Server_Received;
-        MauiProgram.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
+        //MauiProgram.Client.de_Chat_Server += Chat_Message_Server_Received;
+        //MauiProgram.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
 
         MauiProgram.Client.de_Server_Message_Status += Server_Status_Received;
 
@@ -211,13 +211,13 @@ public partial class PageChat : ContentPage {
     }
 
 
-    internal void Chat_Message_Server_Received (Packet_Chat_Server packet_Message_Server) {
+    /*internal void Chat_Message_Server_Received (Packet_Chat_Server packet_Message_Server) {
         AddMessage(packet_Message_Server);
-    }
-    internal void Sync_Server_Room_Received (Room room) {
+    }*/
+    /*internal void Sync_Server_Room_Received (Room room) {
         //RoomMessagesResolve(room);
         //RoomSelect(room);
-    }
+    }*/
 /*
     internal void RoomMessagesResolve (Room room) {
         //MessagesList.Items.Clear();
@@ -252,9 +252,9 @@ public partial class PageChat : ContentPage {
         MessagesList.TopIndex = MessagesList.Items.Count - 1;
     }*/
 
-    internal void Chat_ServerMessage_Received (Packet_ServerMessage_Runtime message_Runtime) {
+    /*internal void Chat_ServerMessage_Received (Packet_ServerMessage_Runtime message_Runtime) {
         AddMessage(message_Runtime);
-    }
+    }*/
 
     internal async void Server_Status_Received (string message) {
         Status_Text.Text = message;
@@ -287,14 +287,10 @@ public partial class PageChat : ContentPage {
     }*/
 
     internal void AddMessage (Chat_Message chat_Message) {
-        Guid guid1 = chat_Message.chatGuid;
-        var v = MauiProgram.Client.Rooms;
-        Room room = MauiProgram.Client.Rooms[roomSelectedI];
-        Guid guid2 = MauiProgram.Client.Rooms[roomSelectedI].chatGuid;
+        //Console.WriteLine($"{MauiProgram.Client.Rooms.Count}");
+        //if (chat_Message.chatGuid != MauiProgram.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        if (chat_Message.chatGuid != MauiProgram.Client.Rooms[roomSelectedI].chatGuid) return;
-
-        AddMessage(chat_Message);
+        //AddMessage(chat_Message);
     }
     internal void AddMessageDate (long timestamp) {
         DateTime date = NetConfig.long_time(timestamp);

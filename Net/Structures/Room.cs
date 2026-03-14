@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using Newtonsoft.Json;
 
 namespace VoidNet;
 
@@ -8,10 +9,10 @@ internal enum RoomType {
 }
 
 
-[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
+[JsonObject(MemberSerialization.Fields)]
 public class Room {
-    [Newtonsoft.Json.JsonConstructor]
-    protected Room (Guid chatGuid) { this.chatGuid = chatGuid; }
+    [JsonConstructor]
+    protected Room () { }
     public Room (string name) {
         chatGuid = NetConfig.guid;
         this.name = name;
@@ -22,8 +23,8 @@ public class Room {
         MemberGuids = meta.MemberGuids;
     }
 
-    [Newtonsoft.Json.JsonIgnore] internal static readonly Guid message_roomDefaultGuid = Guid.Empty;
-    [Newtonsoft.Json.JsonIgnore] internal const string nameDefault = "General";
+    [JsonIgnore] internal static readonly Guid message_roomDefaultGuid = Guid.Empty;
+    [JsonIgnore] internal const string nameDefault = "General";
 
     public Guid chatGuid;
     public string name;
@@ -31,18 +32,24 @@ public class Room {
 
     public List<Guid> MemberGuids = new List<Guid>();
 
-    //[Newtonsoft.Json.JsonIgnore]
     public ObservableCollection<Chat_Message> Messages = new ObservableCollection<Chat_Message>();
 
-    /*[Newtonsoft.Json.JsonProperty("Messages")]
-    public IEnumerable<Chat_Message> Messages_Serialized {
-        get {
-            return Messages.Where(m => m is not Packet_ServerMessage_Runtime);
+
+
+    public async void Save () {
+        Dirs.DirectoryExists(Dirs.roomFolderPath(chatGuid.ToString()));
+        string guidString = chatGuid.ToString();
+
+        RoomMeta meta = new RoomMeta(this);
+        await File.WriteAllTextAsync(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
+
+        string text = string.Empty;
+        for (int i = 0; i < Messages.Count; i++) {
+            if (Messages[i] is Packet_ServerMessage_Runtime) continue;
+            text += Json.ToJson(Messages[i]) + Environment.NewLine;
         }
-        set {
-            Messages = new ObservableCollection<Chat_Message>(value);
-        }
-    }*/
+        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text);
+    }
 
     public override string ToString () {
         return name;

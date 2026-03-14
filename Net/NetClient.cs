@@ -86,7 +86,7 @@ internal class NetClient : NetMember {
         Rooms.Add(room);
         RoomGuids.Add(room.chatGuid);
         RoomNames.Add(room.chatGuid, room.name);
-        Room_Save(room);
+        room.Save();
     }
     internal void RoomsReset () {
         Rooms.Clear();
@@ -434,19 +434,7 @@ internal class NetClient : NetMember {
     }*/
 
 
-    private async void Room_Save (Room room) {
-        Dirs.DirectoryExists(Dirs.roomFolderPath(room.chatGuid.ToString()));
-        string guidString = room.chatGuid.ToString();
-
-        RoomMeta meta = new RoomMeta(room);
-        await File.WriteAllTextAsync(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
-
-        string text = string.Empty;
-        for (int i = 0; i < room.Messages.Count; i++) {
-            text += Json.ToJson(room.Messages[i]) + Environment.NewLine;
-        }
-        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text);
-    }
+    
     private async void Message_Save (Packet_Chat_Server packet_Message_Server) {
         Dirs.DirectoryExists(Dirs.roomsFolderPath);
         string guidString = packet_Message_Server.chatGuid.ToString();

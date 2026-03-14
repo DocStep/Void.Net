@@ -1,10 +1,12 @@
-﻿namespace VoidNet;
+﻿using Newtonsoft.Json;
+
+namespace VoidNet;
 
 
 //[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-[Newtonsoft.Json.JsonObject(ItemTypeNameHandling = Newtonsoft.Json.TypeNameHandling.None)]
+[JsonObject(ItemTypeNameHandling = TypeNameHandling.None)]
 public class Packet_ServerMessage_Runtime : Chat_Message {
-    [Newtonsoft.Json.JsonConstructor]
+    [JsonConstructor]
     public Packet_ServerMessage_Runtime () { }
     public Packet_ServerMessage_Runtime (string message, Guid chatGuid) {
         guid = NetConfig.guid;
@@ -14,8 +16,8 @@ public class Packet_ServerMessage_Runtime : Chat_Message {
     }
 
     public string message;
-    public override string Message => message;
-    public override string SourceName => Server.NetServer.Name;
-    public override string SourceNameFormated => NetConfig.NameFormatSystem(SourceName);
+    [JsonIgnore] public override string Message => message;
+    [JsonIgnore] public override string SourceName => Server.NetServer.Name;
+    [JsonIgnore] public override string SourceNameFormated => NetConfig.NameFormatSystem(SourceName);
 
 }
