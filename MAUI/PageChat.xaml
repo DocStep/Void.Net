@@ -5,6 +5,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:MAUI"
     BackgroundColor="#000000">
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <local:StringToColorConverter x:Key="StringToColorConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
 
     <Grid>
         <Grid Margin="10" ColumnSpacing="10">
@@ -129,7 +134,7 @@
                                             FontSize="16"
                                             HeightRequest="25"
                                             Text="{Binding}"
-                                            TextColor="LightGray"
+                                            TextColor="{Binding ., Converter={StaticResource StringToColorConverter}}"
                                             VerticalTextAlignment="Center" />
                                     </DataTemplate>
                                 </local:MessagesTemplateSelector.Message_Template>

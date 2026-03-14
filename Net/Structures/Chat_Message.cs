@@ -7,8 +7,11 @@ public abstract class Chat_Message {
     public Guid chatGuid;
     public long timestamp;
 
+    [Newtonsoft.Json.JsonIgnore]
     public virtual string Message => string.Empty;
+    [Newtonsoft.Json.JsonIgnore] 
     public virtual string SourceName => string.Empty;
+    [Newtonsoft.Json.JsonIgnore] 
     public virtual string SourceNameFormated => string.Empty;
 
 

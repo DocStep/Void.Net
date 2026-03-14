@@ -7,6 +7,7 @@ public class Chat_Message_TimeStamp : Chat_Message {
         dateTime = NetConfig.long_time(timestamp);
     }
 
+    [Newtonsoft.Json.JsonIgnore] 
     DateTime dateTime;
 
 
