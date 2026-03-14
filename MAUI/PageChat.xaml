@@ -3,6 +3,7 @@
     x:Class="MAUI.PageChat"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:MAUI"
     BackgroundColor="#000000">
 
     <Grid>
@@ -15,7 +16,7 @@
             <!--  Left  -->
             <Grid Grid.Column="0" RowSpacing="10">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="40" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="1*" />
                 </Grid.RowDefinitions>
 
@@ -90,18 +91,47 @@
                         x:Name="Messages_ListView"
                         BackgroundColor="#101010"
                         ChildAdded="OnAddMessage"
+                        ItemsUpdatingScrollMode="KeepScrollOffset"
                         SelectionMode="None">
                         <CollectionView.ItemTemplate>
-                            <DataTemplate x:Name="Message_Item">
-                                <Label
-                                    Padding="15"
-                                    FontFamily="Consolas"
-                                    FontSize="16"
-                                    HeightRequest="20"
-                                    Text="{Binding}"
-                                    TextColor="LightGray"
-                                    VerticalTextAlignment="Center" />
-                            </DataTemplate>
+                            <local:MessagesTemplateSelector>
+                                <local:MessagesTemplateSelector.Message_Template>
+                                    <DataTemplate x:Name="Message_Template">
+                                        <Label
+                                            Padding="15,0,0,0"
+                                            FontFamily="Consolas"
+                                            FontSize="16"
+                                            HeightRequest="25"
+                                            Text="{Binding}"
+                                            TextColor="LightGray"
+                                            VerticalTextAlignment="Center" />
+                                    </DataTemplate>
+                                </local:MessagesTemplateSelector.Message_Template>
+                                <local:MessagesTemplateSelector.Message_Timestamp_Template>
+                                    <DataTemplate x:Name="Message_Timestamp_Template">
+                                        <Label
+                                            Padding="5,0,0,0"
+                                            FontFamily="Consolas"
+                                            HeightRequest="30"
+                                            Text="{Binding}"
+                                            TextColor="MediumPurple"
+                                            VerticalTextAlignment="End" />
+                                    </DataTemplate>
+                                </local:MessagesTemplateSelector.Message_Timestamp_Template>
+                                <local:MessagesTemplateSelector.Message_Server_Template>
+                                    <DataTemplate x:Name="Message_Server_Template">
+                                        <Label
+                                            Padding="15,0,0,0"
+                                            FontFamily="Consolas"
+                                            FontSize="16"
+                                            HeightRequest="25"
+                                            Text="{Binding}"
+                                            TextColor="Gray"
+                                            VerticalTextAlignment="Center" />
+                                    </DataTemplate>
+                                </local:MessagesTemplateSelector.Message_Server_Template>
+
+                            </local:MessagesTemplateSelector>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
                 </Border>

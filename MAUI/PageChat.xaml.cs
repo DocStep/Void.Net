@@ -15,8 +15,8 @@ public partial class PageChat : ContentPage {
         InitializeComponent();
 
         Loaded += (s, e) => {
-            Window.Title = NetConfig.NameChat(MauiProgram.Client.Config.login);
-            Window.Resize(MauiProgram.Client.Config.width, MauiProgram.Client.Config.height).Center();
+            Window.Title = NetConfig.NameChat(NetClient.instance.Config.login);
+            Window.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();
         };
         SizeChanged += (s, e) => {
             resizeReleaseTimer.Stop();
@@ -24,13 +24,13 @@ public partial class PageChat : ContentPage {
         };
         resizeReleaseTimer.Elapsed += (s, e) => {
             MainThread.BeginInvokeOnMainThread(() => {
-                if (MauiProgram.Client.Config.width == (int)Window.Width &&
-                    MauiProgram.Client.Config.height == (int)Window.Height)
+                if (NetClient.instance.Config.width == (int)Window.Width &&
+                    NetClient.instance.Config.height == (int)Window.Height)
                     return;
 
-                MauiProgram.Client.Config.width = (int)Window.Width;
-                MauiProgram.Client.Config.height = (int)Window.Height;
-                MauiProgram.Client.Config.Save();
+                NetClient.instance.Config.width = (int)Window.Width;
+                NetClient.instance.Config.height = (int)Window.Height;
+                NetClient.instance.Config.Save();
             });
         };
 
@@ -43,19 +43,20 @@ public partial class PageChat : ContentPage {
                 UsersOnline_ListView.SelectedItem = null;
         };
 
-        UsersOnline_ListView.ItemsSource = MauiProgram.Client.UsersOnline;
-        UsersAll_ListView.ItemsSource = MauiProgram.Client.UsersAll;
+        UsersOnline_ListView.ItemsSource = NetClient.instance.UsersOnline;
+        UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
 
-        Rooms_ListView.ItemsSource = MauiProgram.Client.Rooms;
+        Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
         //Messages_ListView.ItemsSource = MauiProgram.Client.UsersAll;
 
+        
         Users_Button.Button_Actions();
         Send_Button.Button_Actions();
 
         //Rooms_ListView.SelectedItem = RoomsList[0];
 
-        if (0 < MauiProgram.Client.Rooms.Count)
-            Rooms_ListView.SelectedItem = MauiProgram.Client.Rooms[0];
+        if (0 < NetClient.instance.Rooms.Count)
+            Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
 
 
         //Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
@@ -66,12 +67,16 @@ public partial class PageChat : ContentPage {
         //MauiProgram.Client.de_Chat_Server += Chat_Message_Server_Received;
         //MauiProgram.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
 
-        MauiProgram.Client.de_Server_Message_Status += Server_Status_Received;
 
-        MauiProgram.Client.de_File_Server += Server_Status_Received;
-        MauiProgram.Client.de_File_Server_Finished += Server_Status_Received;
+
+        NetClient.instance.de_Chat_Server += Chat_Server_Message_Receiped;
+        NetClient.instance.de_Server_Message_Status += Server_Status_Received;
+
+        NetClient.instance.de_File_Server += Server_Status_Received;
+        NetClient.instance.de_File_Server_Finished += Server_Status_Received;
 
     }
+
 
     System.Timers.Timer resizeReleaseTimer = new System.Timers.Timer(200) { AutoReset = false };
     
@@ -110,7 +115,7 @@ public partial class PageChat : ContentPage {
         if (current is null) return;
 
         Room room = (Room)current;
-        roomSelectedI = MauiProgram.Client.Rooms.IndexOf(room);
+        roomSelectedI = NetClient.instance.Rooms.IndexOf(room);
         RoomSelect(room);
     }
 
@@ -136,8 +141,8 @@ public partial class PageChat : ContentPage {
 
 
     private async void Send () {
-        if (!MauiProgram.Client.tcpClient.Connected) {
-            MauiProgram.Client.LogWarning("! Not connected");
+        if (!NetClient.instance.tcpClient.Connected) {
+            NetClient.instance.LogWarning("! Not connected");
             return;
         }
 
@@ -157,10 +162,10 @@ public partial class PageChat : ContentPage {
                     Console.Clear();
                     break;
                 case "users":
-                    MauiProgram.Client.Console_WriteUsers();
+                    NetClient.instance.Console_WriteUsers();
                     break;
                 case "rooms":
-                    MauiProgram.Client.Console_WriteRooms();
+                    NetClient.instance.Console_WriteRooms();
                     break;
                 case "file": {
                         if (parts.Length < 2) return;
@@ -183,8 +188,8 @@ public partial class PageChat : ContentPage {
                         byte[] data = await File.ReadAllBytesAsync(path);
 
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
-                        await MauiProgram.Client.SendMessage_Shared(
-                            MauiProgram.Client.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
+                        await NetClient.instance.SendMessage_Shared(
+                            NetClient.instance.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
                         Status_Text.Text = string.Empty;
 
                         return;
@@ -199,13 +204,13 @@ public partial class PageChat : ContentPage {
         Guid guid = getSelectedChatGuid();
 
         Packet_Chat_Client packet_Message_Client = new Packet_Chat_Client(textTrimed, guid);
-        await MauiProgram.Client.SendMessage_Shared(
-            MauiProgram.Client.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
+        await NetClient.instance.SendMessage_Shared(
+            NetClient.instance.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
         Text_TextField.Text = string.Empty;
     }
 
     internal Guid getSelectedChatGuid () {
-        return MauiProgram.Client.RoomGuids[roomSelectedI];
+        return NetClient.instance.RoomGuids[roomSelectedI];
     }
 
     public async void OnAddMessage (object sender, EventArgs e) {
@@ -221,50 +226,27 @@ public partial class PageChat : ContentPage {
     }
 
 
-    /*internal void Chat_Message_Server_Received (Packet_Chat_Server packet_Message_Server) {
-        AddMessage(packet_Message_Server);
-    }*/
-    /*internal void Sync_Server_Room_Received (Room room) {
-        //RoomMessagesResolve(room);
-        //RoomSelect(room);
-    }*/
-    /*
-        internal void RoomMessagesResolve (Room room) {
-            //MessagesList.Items.Clear();
+    private void Chat_Server_Message_Receiped (Packet_Chat_Server server) {
+        //Messages_Changed();
+    }
+    private void Messages_Changed () {
+        Messages_ListView.Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(100), () => {
+            Messages_ListView.ScrollTo(
+                NetClient.instance.Rooms[roomSelectedI].Messages[^1], position: ScrollToPosition.End, animate: true);
+            Console.WriteLine($"Messages_Changed {NetClient.instance.Rooms[roomSelectedI].Messages[^1].Message}");
+        });
 
-            lastDate = new DateTime();
-            int messagesI = 0;
-            int messagesRuntimeI = 0;
+        /*MainThread.BeginInvokeOnMainThread(() => {
+            Messages_ListView.ScrollTo(NetClient.instance.Rooms[roomSelectedI].Messages[^1],
+            position: ScrollToPosition.End, animate: true);
+            Console.WriteLine($"Messages_Changed {NetClient.instance.Rooms[roomSelectedI].Messages[^1].Message}");
+        });*/
 
-            AddMessage(room.Messages[messagesI]);
+        /*Messages_ListView.ScrollTo(NetClient.instance.Rooms[roomSelectedI].Messages[^1],
+            position: ScrollToPosition.End, animate: true);
+        Console.WriteLine($"Messages_Changed {NetClient.instance.Rooms[roomSelectedI].Messages[^1].Message}");*/
+    }
 
-            while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages.Count) {
-                if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages.Count) {
-                    if (room.Messages[messagesI].timestamp < room.Messages[messagesRuntimeI].timestamp) {
-                        AddMessage(room.Messages[messagesI]);
-                        messagesI++;
-                    } else {
-                        AddMessage(room.Messages[messagesRuntimeI]);
-                        messagesRuntimeI++;
-                    }
-                } else {
-                    if (messagesI < room.Messages.Count) {
-                        AddMessage(room.Messages[messagesI]);
-                        messagesI++;
-                    } else {
-                        AddMessage(room.Messages_Runtime[messagesRuntimeI]);
-                        messagesRuntimeI++;
-                    }
-                }
-            }
-        }*/
-    /*private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
-        MessagesList.TopIndex = MessagesList.Items.Count - 1;
-    }*/
-
-    /*internal void Chat_ServerMessage_Received (Packet_ServerMessage_Runtime message_Runtime) {
-        AddMessage(message_Runtime);
-    }*/
 
     internal async void Server_Status_Received (string message) {
         Status_Text.Text = message;
@@ -278,15 +260,22 @@ public partial class PageChat : ContentPage {
         if (idx < 0) return;
 
         roomSelectedI = idx;
-        Room room = MauiProgram.Client.Rooms[idx];
+        Room room = NetClient.instance.Rooms[idx];
         RoomSelect(room);
     }
     internal void RoomSelect (Room room) {
+        if (Rooms_ListView.SelectedItem is not null) {
+            ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= (s, e) => Messages_Changed();
+        }
+        room.Messages.CollectionChanged += (s, e) => Messages_Changed();
         Rooms_ListView.SelectedItem = room;
+
         Room_Text.Text = room.ToString();
         Messages_ListView.ItemsSource = room.Messages;
-        //RoomMessagesResolve(room);
 
+        //ParseForDateTime(room);
+    }
+    public void ParseForDateTime (Room room) {
         bool addFirst = false;
         if (0 < room.Messages.Count) {
             lastDate = NetConfig.long_time(room.Messages[^1].timestamp);

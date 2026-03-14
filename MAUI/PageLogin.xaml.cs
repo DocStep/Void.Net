@@ -16,26 +16,28 @@ public partial class PageLogin : ContentPage {
         //Text = NetConfig.NameLogin;
         Status_Text.Text = string.Empty;
 
-        MauiProgram.Client.de_ConnectionAttempt += ConnectionAttempt;
-        MauiProgram.Client.de_Connecting += ServerStatus_Received;
-        MauiProgram.Client.de_Connected += Connected;
-        MauiProgram.Client.de_NoServerBroadcaster += ServerStatus_Received;
+        NetClient.instance.de_ConnectionAttempt += ConnectionAttempt;
+        NetClient.instance.de_Connecting += ServerStatus_Received;
+        NetClient.instance.de_Connected += Connected;
+        NetClient.instance.de_NoServerBroadcaster += ServerStatus_Received;
 
-        MauiProgram.Client.de_Login_Accepted += Login_Accepted;
-        MauiProgram.Client.de_Server_Message_Status += Server_Message_Status_Refuse;
-        MauiProgram.Client.de_PasswordChange_Accepted += PasswordChange_Accepted;
-        MauiProgram.Client.de_Connection_Lost += Disconnected;
-        MauiProgram.Client.de_Close += DisconnectClose;
+        NetClient.instance.de_Login_Accepted += Login_Accepted;
+        NetClient.instance.de_Server_Message_Status += Server_Message_Status_Refuse;
+        NetClient.instance.de_PasswordChange_Accepted += PasswordChange_Accepted;
+        NetClient.instance.de_Connection_Lost += Disconnected;
+        NetClient.instance.de_Close += DisconnectClose;
 
     }
+
+
     private void ApplyConfig () {
-        Login_TextField.Text = MauiProgram.Client.Config.login;
-        Password_TextField.Text = MauiProgram.Client.Config.password;
-        Host_CheckBox.IsChecked = MauiProgram.Client.Config.host;
-        AutoLogin_CheckBox.IsChecked = MauiProgram.Client.Config.autoLogin;
+        Login_TextField.Text = NetClient.instance.Config.login;
+        Password_TextField.Text = NetClient.instance.Config.password;
+        Host_CheckBox.IsChecked = NetClient.instance.Config.host;
+        AutoLogin_CheckBox.IsChecked = NetClient.instance.Config.autoLogin;
     }
     internal static void Exit () {
-        MauiProgram.Client.Disconnect();
+        NetClient.instance.Disconnect();
         Environment.Exit(0);
     }
 
@@ -47,7 +49,7 @@ public partial class PageLogin : ContentPage {
 
 
     private async void LogIn () {
-        if (!MauiProgram.Client.tcpClient.Connected) return;
+        if (!NetClient.instance.tcpClient.Connected) return;
 
         string name = Login_TextField.Text;
         if (string.IsNullOrEmpty(name)) return;
@@ -68,13 +70,13 @@ public partial class PageLogin : ContentPage {
 
         Config_Update_Login0();
 
-        MauiProgram.Client.LoginRequest();
+        NetClient.instance.LoginRequest();
     }
     private void Config_Update_Login0 () {
-        MauiProgram.Client.Config.login = Login_TextField.Text;
-        MauiProgram.Client.Config.password = Password_TextField.Text;
-        MauiProgram.Client.Config.autoLogin = AutoLogin_CheckBox.IsChecked;
-        MauiProgram.Client.Config.host = Host_CheckBox.IsChecked;
+        NetClient.instance.Config.login = Login_TextField.Text;
+        NetClient.instance.Config.password = Password_TextField.Text;
+        NetClient.instance.Config.autoLogin = AutoLogin_CheckBox.IsChecked;
+        NetClient.instance.Config.host = Host_CheckBox.IsChecked;
     }
 
     private void ChangePassword_Send () {
@@ -84,16 +86,16 @@ public partial class PageLogin : ContentPage {
         }
 
         LockElement(false);
-        MauiProgram.Client.Config.login = Login_TextField.Text;
-        MauiProgram.Client.Config.password = Password_TextField.Text;
-        MauiProgram.Client.Config.newPassword = NewPassword_TextField.Text;
-        MauiProgram.Client.ChangePassword();
+        NetClient.instance.Config.login = Login_TextField.Text;
+        NetClient.instance.Config.password = Password_TextField.Text;
+        NetClient.instance.Config.newPassword = NewPassword_TextField.Text;
+        NetClient.instance.ChangePassword();
     }
 
 
 
     private void ConnectionAttempt (string message) {
-        if (!MauiProgram.Client.Config.autoLogin)
+        if (!NetClient.instance.Config.autoLogin)
             LockElement(true);
         /*if (!Program.Client.Config.autoLogin) {
             StatusText.Text = message;
@@ -102,7 +104,7 @@ public partial class PageLogin : ContentPage {
     }
     private void Connected (string message) {
         LockElement(false);
-        if (MauiProgram.Client.Config.autoLogin) {
+        if (NetClient.instance.Config.autoLogin) {
             LogIn_Send();
         } else {
             Status_Text.Text = message;
@@ -126,11 +128,11 @@ public partial class PageLogin : ContentPage {
         Application.Current?.CloseWindow(Application.Current.Windows[0]);
     }
     private void Config_Update_Login() {
-        MauiProgram.Client.Config.login = Login_TextField.Text;
-        MauiProgram.Client.Config.password = Password_TextField.Text;
-        MauiProgram.Client.Config.host = Host_CheckBox.IsChecked;
-        MauiProgram.Client.Config.autoLogin = AutoLogin_CheckBox.IsChecked;
-        MauiProgram.Client.Config.Save();
+        NetClient.instance.Config.login = Login_TextField.Text;
+        NetClient.instance.Config.password = Password_TextField.Text;
+        NetClient.instance.Config.host = Host_CheckBox.IsChecked;
+        NetClient.instance.Config.autoLogin = AutoLogin_CheckBox.IsChecked;
+        NetClient.instance.Config.Save();
     }
     private void Server_Message_Status_Refuse (string message) {
         LockElement(false);
@@ -139,12 +141,12 @@ public partial class PageLogin : ContentPage {
     }
 
     private void PasswordChange_Accepted () {
-        MauiProgram.Client.Config.login = Login_TextField.Text;
-        MauiProgram.Client.Config.password = NewPassword_TextField.Text;
-        MauiProgram.Client.Config.newPassword = string.Empty;
-        MauiProgram.Client.Config.Save();
+        NetClient.instance.Config.login = Login_TextField.Text;
+        NetClient.instance.Config.password = NewPassword_TextField.Text;
+        NetClient.instance.Config.newPassword = string.Empty;
+        NetClient.instance.Config.Save();
 
-        Password_TextField.Text = MauiProgram.Client.Config.password;
+        Password_TextField.Text = NetClient.instance.Config.password;
         NewPassword_TextField.Text = string.Empty;
 
         Status_Text.Text = "Password changed";
@@ -184,7 +186,7 @@ public partial class PageLogin : ContentPage {
 
     internal void Log (string text) {
         Status_Text.Text = text;
-        MauiProgram.Client.Log(text);
+        NetClient.instance.Log(text);
     }
 
 }
