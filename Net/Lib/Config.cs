@@ -8,27 +8,27 @@ public class Config {
     [JsonConstructor]
     public Config () { }
 
-    [JsonIgnore] internal const bool doReshost = true;
+    [JsonIgnore] public const bool doReshost = true;
 
     /// Permanent
-    [JsonProperty("login")] internal string login = string.Empty;
-    [JsonIgnore] internal string name = string.Empty;
-    [JsonProperty("password")] internal string password = string.Empty;
-    [JsonProperty("autoLogin")] internal bool autoLogin = false;
-    [JsonProperty("host")] internal bool host = true;
-    [JsonProperty("width")] internal int width = 900;
-    [JsonProperty("height")] internal int height = 600;
+    [JsonProperty("login")] public string login = string.Empty;
+    [JsonIgnore] public string name = string.Empty;
+    [JsonProperty("password")] public string password = string.Empty;
+    [JsonProperty("autoLogin")] public bool autoLogin = false;
+    [JsonProperty("host")] public bool host = true;
+    [JsonProperty("width")] public int width = 900;
+    [JsonProperty("height")] public int height = 600;
 
     /// Temp
-    [JsonIgnore] internal string newPassword = string.Empty;
+    [JsonIgnore] public string newPassword = string.Empty;
     public void ChangePassword () {
         password = newPassword;
         newPassword = string.Empty;
         Save();
     }
 
-    [JsonIgnore] internal const string configFileFolder = @"/";
-    [JsonIgnore] internal const string configFileName = "config.json";
+    [JsonIgnore] public const string configFileFolder = @"/";
+    [JsonIgnore] public const string configFileName = "config.json";
 
 
 

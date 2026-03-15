@@ -21,8 +21,8 @@ public class ClientInfo {
     public string salt;
     public string colorUser = "DarkGray";
     public string colorChat = "MediumPurple";
-    [Newtonsoft.Json.JsonIgnore] internal bool hostable;
-    internal long timestampLastChange;
+    [Newtonsoft.Json.JsonIgnore] public bool hostable;
+    public long timestampLastChange;
 
 
     public void ChangeName (string newName) {

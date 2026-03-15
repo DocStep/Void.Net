@@ -1,4 +1,4 @@
-﻿internal enum PacketTypes : byte {
+﻿public enum PacketTypes : byte {
     Login_Request = 1,
     //Sync_Client_Logins = 2,
     Sync_Data = 2,

@@ -10,8 +10,8 @@ using System.Collections.ObjectModel;
 namespace VoidNet;
 
 
-internal class NetClient : NetMember {
-    internal NetClient () : base(Name) {
+public class NetClient : NetMember {
+    public NetClient () : base(Name) {
         libn.ConsoleTitle(name);
 
         instance = this;
@@ -27,75 +27,75 @@ internal class NetClient : NetMember {
     }
     public static NetClient instance = null;
 
-    internal const string Name = "Client";
+    public const string Name = "Client";
 
-    internal Config Config;
+    public Config Config;
 
-    internal TcpClient tcpClient;
+    public TcpClient tcpClient;
 
-    internal Action de_Login_Accepted;
-    internal Action de_PasswordChange_Accepted;
+    public Action de_Login_Accepted;
+    public Action de_PasswordChange_Accepted;
 
-    internal Action<string> de_ConnectionAttempt;
-    internal Action<string> de_Connecting;
-    internal Action<string> de_Connected;
-    internal Action<string> de_NoServerBroadcaster;
+    public Action<string> de_ConnectionAttempt;
+    public Action<string> de_Connecting;
+    public Action<string> de_Connected;
+    public Action<string> de_NoServerBroadcaster;
 
-    internal Action<ObservableCollection<ClientInfo>> de_Sync_Login_All;
-    internal Action<Room> de_Sync_Room;
+    public Action<ObservableCollection<ClientInfo>> de_Sync_Login_All;
+    public Action<Room> de_Sync_Room;
 
-    internal Action<ClientInfo> de_Sync_Login;
+    public Action<ClientInfo> de_Sync_Login;
 
-    internal Action<Packet_Chat_Server> de_Chat_Server;
+    public Action<Packet_Chat_Server> de_Chat_Server;
 
-    internal Action<Packet_ServerMessage_Runtime> de_Chat_ServerMessage;
-    internal Action<string> de_Server_Message_Status;
+    public Action<Packet_ServerMessage_Runtime> de_Chat_ServerMessage;
+    public Action<string> de_Server_Message_Status;
 
-    internal Action<string> de_File_Server;
-    internal Action<string> de_File_Server_Finished;
+    public Action<string> de_File_Server;
+    public Action<string> de_File_Server_Finished;
 
-    internal Action<ClientInfo> de_Server_Client_Connect;
-    internal Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
-    internal Action<int> de_Server_Client_Disconnect;
+    public Action<ClientInfo> de_Server_Client_Connect;
+    public Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
+    public Action<int> de_Server_Client_Disconnect;
 
-    internal Action de_Connection_Lost;
-    internal Action de_Close;
+    public Action de_Connection_Lost;
+    public Action de_Close;
 
-    internal Action de_Rehost;
-    internal bool doRehost = true;
+    public Action de_Rehost;
+    public bool doRehost = true;
 
     private int queue = -1;
 
 
-    internal ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
-    internal ObservableCollection<ClientInfo> UsersAll = new ObservableCollection<ClientInfo>();
+    public ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
+    public ObservableCollection<ClientInfo> UsersAll = new ObservableCollection<ClientInfo>();
     public static string guid_userName (Guid userGuid) {
         ClientInfo info = instance.UsersAll.FirstOrDefault(x => x.guid == userGuid);
         if (info is null) return string.Empty;
         return info.name;
     }
-    internal void UsersReset () {
+    public void UsersReset () {
         UsersOnline.Clear();
         UsersAll.Clear();
     }
 
-    internal ObservableCollection<Room> Rooms = new ObservableCollection<Room>();
-    internal List<Guid> RoomGuids = new List<Guid>();
-    internal Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
-    internal void RoomAdd (Room room) {
+    public ObservableCollection<Room> Rooms = new ObservableCollection<Room>();
+    public List<Guid> RoomGuids = new List<Guid>();
+    public Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
+    public void RoomAdd (Room room) {
         Rooms.Add(room);
         RoomGuids.Add(room.chatGuid);
         RoomNames.Add(room.chatGuid, room.name);
         room.Save();
     }
-    internal void RoomsReset () {
+    public void RoomsReset () {
         Rooms.Clear();
         RoomGuids.Clear();
         RoomNames.Clear();
     }
 
 
-    internal void Reset () {
+    public void Reset () {
         UsersReset();
         RoomsReset();
 
@@ -105,7 +105,7 @@ internal class NetClient : NetMember {
 
 
 
-    internal async void Start (bool startHandler) {
+    public async void Start (bool startHandler) {
         LogInfo(NetConfig.message_clientStart(guid));
         if (tcpClient != null) {
             tcpClient.Close();
@@ -153,14 +153,14 @@ internal class NetClient : NetMember {
 
 
 
-    internal async Task TryConnect () {
+    public async Task TryConnect () {
         if (!await Connect()) {
             if (Config.host)
                 await Server.NetServer.Start();
             while (!await Connect()) { }
         }
     }
-    internal async Task<bool> Connect () {
+    public async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
         IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster, NetConfig.connectAttempts, NetConfig.connectDelay);
         if (serverEndPoint == null) return false;
@@ -192,18 +192,18 @@ internal class NetClient : NetMember {
     }
 
 
-    internal async void LoginRequest () {
+    public async void LoginRequest () {
         Packet_Login_Request packet_Login_ClientRequest = 
             new Packet_Login_Request(NetConfig.version, Config.login, Config.password, Config.host);
         await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
-    internal async void ChangePassword () {
+    public async void ChangePassword () {
         Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login, 
             Config.password, Config.newPassword);
         await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
     }
 
-    internal void Disconnect () {
+    public void Disconnect () {
         tcpClient.Close();
         tcpClient.Dispose();
     }
@@ -407,11 +407,11 @@ internal class NetClient : NetMember {
     }
 
 
-    internal async Task SendMessage_Shared (TcpClient tcpClient, PacketTypes type, byte[] payload) {
+    public async Task SendMessage_Shared (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         await SendMessage(tcpClient, type, payload, !NetConfig.consoleClient);
     }
 
-    internal async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
+    public async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         byte[] data = await File.ReadAllBytesAsync(path);
         Packet_File packet_File = new Packet_File(name, data, guidTarget);
@@ -444,13 +444,13 @@ internal class NetClient : NetMember {
 
 
 
-    internal override void Console_WriteUsers () {
+    public override void Console_WriteUsers () {
         LogInfo($"Users {UsersOnline.Count}:");
         for (int u = 0; u < UsersOnline.Count; u++) {
             LogInfo($"[{u}] {UsersOnline[u].name} ({UsersOnline[u].guid})");
         }
     }
-    internal override void Console_WriteRooms () {
+    public override void Console_WriteRooms () {
         LogInfo($"Rooms {Rooms.Count}:");
         for (int r = 0; r < Rooms.Count; r++) {
             LogInfo($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");

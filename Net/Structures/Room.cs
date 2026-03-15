@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 
 namespace VoidNet;
 
-internal enum RoomType {
+public enum RoomType {
     DM,
     Room,
 }
@@ -23,8 +23,8 @@ public class Room {
         MemberGuids = meta.MemberGuids;
     }
 
-    [JsonIgnore] internal static readonly Guid message_roomDefaultGuid = Guid.Empty;
-    [JsonIgnore] internal const string nameDefault = "General";
+    [JsonIgnore] public static readonly Guid message_roomDefaultGuid = Guid.Empty;
+    [JsonIgnore] public const string nameDefault = "General";
 
     public Guid chatGuid;
     public string name;
