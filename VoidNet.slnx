@@ -1,6 +1,6 @@
 <Solution>
   <Project Path="MAUI/MAUI.csproj" Id="8f7fd6f6-a015-44a2-bf34-c836b3a8f396">
-    <Deploy Solution="Release|*" />
+    <Deploy />
   </Project>
   <Project Path="Net/Net.csproj" Id="7656b25b-837c-43fe-befb-99152c0da233" />
   <Project Path="WinFormUI/WinFormUI.csproj" />
