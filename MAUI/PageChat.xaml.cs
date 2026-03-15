@@ -208,7 +208,7 @@ public partial class PageChat : ContentPage {
         VisualElement lastView = Messages_ListView.FindByName<VisualElement>("Message_Item");
         if (lastView != null) {
             lastView.Opacity = 0;
-            await lastView.FadeToAsync(1, 50);
+            await lastView.FadeTo(1, 50);
         }
     }
 

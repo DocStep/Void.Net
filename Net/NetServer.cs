@@ -9,7 +9,7 @@ using System.IO;
 namespace VoidNet.Server;
 
 
-internal sealed class NetServer : NetMember {
+public sealed class NetServer : NetMember {
     internal NetServer () : base(Name) {
         libn.ConsoleTitle(name);
 
