@@ -12,8 +12,6 @@ namespace VoidNet;
 
 public class NetClient : NetMember {
     public NetClient () : base(Name) {
-        libn.ConsoleTitle(name);
-
         instance = this;
 
         colorLog = ConsoleColor.DarkGray;
@@ -119,17 +117,18 @@ public class NetClient : NetMember {
         await TryConnect();
     }
 
-    public async Task<IPEndPoint> Discover (int port, int attemptsConnect, int delayMs) {
+    public async Task<IPEndPoint> Discover (int port) {
         string message;
         using UdpClient udpClient = new UdpClient();
         udpClient.EnableBroadcast = true;
         IPEndPoint broadcast = new IPEndPoint(IPAddress.Broadcast, port);
 
         byte[] data = Encoding.UTF8.GetBytes(DISCOVER_MESSAGE);
-        for (int i = 0; i < attemptsConnect; i++) {
+        for (int i = 0; i < NetConfig.connectAttempts; i++) {
             await udpClient.SendAsync(data, data.Length, broadcast);
+
             var receiveTask = udpClient.ReceiveAsync();
-            var delayTask = Task.Delay(delayMs);
+            var delayTask = Task.Delay(NetConfig.connectDelay);
 
             var completed = await Task.WhenAny(receiveTask, delayTask);
             if (completed == receiveTask) {
@@ -162,7 +161,7 @@ public class NetClient : NetMember {
     }
     public async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
-        IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster, NetConfig.connectAttempts, NetConfig.connectDelay);
+        IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster);
         if (serverEndPoint == null) return false;
 
         if (tcpClient.Connected) {
@@ -180,7 +179,7 @@ public class NetClient : NetMember {
             LogInfo(message);
             de_Connecting?.Invoke(message);
             await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port);
-            message = NetConfig.message_connected(serverEndPoint.Address, NetConfig.port);
+            message = NetConfig.message_connectedTo(serverEndPoint.Address, NetConfig.port);
             de_Connected?.Invoke(message);
         } catch (Exception ex) {
             LogError(NetConfig.message_connectionFailed(ex));

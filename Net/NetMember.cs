@@ -9,8 +9,10 @@ namespace VoidNet;
 
 public class NetMember {
     public NetMember (string name) {
-        this.name = NetConfig.ProjectNameWindowTitle(name);
+        this.name = name;
         guid = NetConfig.guid;
+
+        if (libn.usesConsole) Console.Title = NetConfig.TitleName(name);
     }
     public readonly string name = string.Empty;
     protected Guid guid;

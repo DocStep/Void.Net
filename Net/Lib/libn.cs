@@ -16,10 +16,10 @@ public static class libn {
         Console.InputEncoding = Encoding.UTF8;
         Console.WriteLine($"Console started");
     }
-    public static void ConsoleTitle (string name) {
+    /*public static void ConsoleTitle (string name) {
         if (!libn.usesConsole) return;
         Console.Title = name;
-    }
+    }*/
 
     public static int DictIdx<TKey, TValue> (IDictionary<TKey, TValue> dict, TKey key) {
         int i = 0;

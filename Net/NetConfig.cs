@@ -8,7 +8,7 @@ namespace VoidNet;
 public static class NetConfig {
 
     public const string ProjectName = "Void.Net";
-    public static string ProjectNameWindowTitle (string name) => $"{NetConfig.ProjectName}/{name}";
+    public static string TitleName (string title) => $"{NetConfig.ProjectName}/{title}";
 
 
     public const string version = "0.3.0.0";
@@ -21,7 +21,7 @@ public static class NetConfig {
     public static bool consoleFull = false;
     public static bool consoleClient = false;
 
-    public const int connectAttempts = 5;
+    public const int connectAttempts = 1;
     public const int connectDelay = 200;
     public const int connectionFailedDelay = 1000;
 
@@ -135,7 +135,8 @@ public static class NetConfig {
     public static readonly string message_alreadyConnected = $"Already connected";
     public static readonly string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
     public static string message_connecting (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
-    public static string message_connected (IPAddress ip, int port) => $"Connected";
+    public static readonly string message_connected = $"Connected";
+    public static string message_connectedTo (IPAddress ip, int port) => $"Connected to {ip}:{port}";
     public static string message_connectionFailed (Exception ex) => $"TCP connection failed: \n{ex}";
 
     public static string message_clientConnected (string name) => $"{name} connected";

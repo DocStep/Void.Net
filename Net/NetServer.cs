@@ -11,8 +11,6 @@ namespace VoidNet.Server;
 
 public sealed class NetServer : NetMember {
     internal NetServer () : base(Name) {
-        libn.ConsoleTitle(name);
-
         colorLog = ConsoleColor.DarkGray;
         colorLogInfo = ConsoleColor.White;
         colorLogWarning = ConsoleColor.Yellow;
@@ -652,6 +650,7 @@ public sealed class NetServer : NetMember {
         int u = 0;
         foreach (var userKV in ClientsLoggedIn) {
             LogInfo($"[{u}] {userKV.Value} ({userKV.Key})");
+            u++;
         }
     }
     public override void Console_WriteRooms () {
