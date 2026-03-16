@@ -32,7 +32,6 @@ public class Packet_Chat_Server : Chat_Message {
     public ClientInfo UserInfo {
         get {
             ClientInfo info = NetClient.instance.UsersAll.First(x => x.guid == userGuid);
-            Console.WriteLine($"hex {info.colorChat}");
             return info;
         }
     }

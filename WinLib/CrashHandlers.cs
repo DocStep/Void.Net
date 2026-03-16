@@ -5,10 +5,14 @@ using System.Text;
 namespace VoidNet;
 
 
-public class CrashHandler {
-    public static void SetupCrashHandlers (bool clean = true) {
-        if (clean) 
-            if (File.Exists(path)) File.Delete(path);
+public class CrashHandlers {
+    public static void CrashHandlersInit (bool clean = true) {
+        if (clean && Directory.Exists(folderPath)) {
+            string[] filePaths = Directory.GetFiles(folderPath);
+            for (int p = 0; p < filePaths.Length; p++) {
+                File.Delete(filePaths[p]);
+            }
+        }
 
         /// Non-UI threads
         AppDomain.CurrentDomain.UnhandledException += (sender, e) => {
@@ -24,10 +28,14 @@ public class CrashHandler {
     }
 
 
-    private static readonly string path = Path.Combine(Directory.GetCurrentDirectory(), "_Data", "crash.log");
+    private const string logname = "log";
+    private static readonly string folderPath = Path.Combine(Directory.GetCurrentDirectory(), "_Data/logs");
+    private static string logFilePath (string source) => 
+        Path.Combine(folderPath, $"crash_{(!string.IsNullOrEmpty(source) ? source : string.Empty)}.log");
+    private static readonly string logDefFilePath = Path.Combine(folderPath, $"_default.log");
 
     private static readonly object _lock = new object();
-    public static void WriteCrashLog (Exception ex, string source) {
+    public static void WriteCrashLog (Exception ex, string source = null) {
         try {
             ConsoleColor tempColor = Console.ForegroundColor;
             Console.ForegroundColor = ConsoleColor.Red;
@@ -41,9 +49,11 @@ public class CrashHandler {
                 $"StackTrace:\n{ex.StackTrace}\n" +
                 $"Inner:\n{ex.InnerException}\n\n";
 
-            //string path = path;
             lock (_lock) {
-                File.AppendAllText(path, log, Encoding.UTF8);
+                if (!Directory.Exists(folderPath)) 
+                    Directory.CreateDirectory(folderPath);
+                File.AppendAllText(logDefFilePath, log, Encoding.UTF8);
+                File.AppendAllText(logFilePath(source), log, Encoding.UTF8);
             }
         } catch {
             /// Don't throw

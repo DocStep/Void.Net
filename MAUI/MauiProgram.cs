@@ -6,16 +6,13 @@ namespace MAUI;
 
 public static class MauiProgram {
     public static MauiApp CreateMauiApp () {
-        CrashHandler.SetupCrashHandlers(clean: true);
+        CrashHandlers.CrashHandlersInit(clean: true);
 
-        //NetConfig.Params(args);
+        string[] args = Environment.GetCommandLineArgs();
+        NetConfig.Params(args);
 
         /// Net
         NetClient Client = new NetClient();
-        NetConfig.console = true;
-        NetConfig.consoleFull = true;
-        NetConfig.consoleClient = true;
-        libn.ConsoleStart();
 
         /// UI
         /// Style
