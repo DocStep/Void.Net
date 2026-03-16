@@ -18,6 +18,8 @@ Console.WriteLine($"{}");
 - [x] doubled disconnect
 - [x] config add disable hosting
 - [ ] double register
+- [ ] doesnt add user properly on register connect
+
 
 
 
