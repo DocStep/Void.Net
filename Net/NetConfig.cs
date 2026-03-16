@@ -7,6 +7,10 @@ namespace VoidNet;
 
 public static class NetConfig {
 
+    public const string ProjectName = "Void.Net";
+    public static string ProjectNameWindowTitle (string name) => $"{NetConfig.ProjectName}/{name}";
+
+
     public const string version = "0.3.0.0";
     public const string versionMin = "0.3.0.0";
     public const string versionMax = "0.4.0.0";

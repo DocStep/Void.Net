@@ -498,9 +498,11 @@ public sealed class NetServer : NetMember {
 
         if (clientInfo != null) {
             /// Registered
-            ClientInfo clientConnectedInfo = login_clientInfoKV(message_Login_Request.login).Value;
-            if (clientConnectedInfo != null)
+            ClientInfo clientInfoLogged = login_clientInfoKV(message_Login_Request.login).Value;
+            if (clientInfoLogged is not null) {
+                Console_WriteUsers();
                 return LoginCodes.AlreadyConnected;
+            }
 
             if (!PasswordHasher.Verify(message_Login_Request.password, clientInfo)) 
                 return LoginCodes.WrongPassword;

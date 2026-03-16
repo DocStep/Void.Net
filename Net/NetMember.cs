@@ -9,7 +9,7 @@ namespace VoidNet;
 
 public class NetMember {
     public NetMember (string name) {
-        this.name = name;
+        this.name = NetConfig.ProjectNameWindowTitle(name);
         guid = NetConfig.guid;
     }
     public readonly string name = string.Empty;
