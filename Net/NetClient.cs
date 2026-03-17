@@ -111,6 +111,7 @@ public class NetClient : NetMember {
         }
 
         tcpClient = new TcpClient();
+        //return;
         if (startHandler)
             _ = HandleClient(tcpClient, debug: NetConfig.consoleClient);
 
@@ -175,14 +176,13 @@ public class NetClient : NetMember {
         }
 
         try {
-            string message = NetConfig.message_connecting(serverEndPoint.Address, NetConfig.port);
-            LogInfo(message);
-            de_Connecting?.Invoke(message);
+            LogInfo(NetConfig.message_connectingTo(serverEndPoint.Address, NetConfig.port));
+            de_Connecting?.Invoke(NetConfig.message_connecting);
+
             await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port);
-            message = NetConfig.message_connectedTo(serverEndPoint.Address, NetConfig.port);
-            de_Connected?.Invoke(message);
+            de_Connected?.Invoke(NetConfig.message_connected);
         } catch (Exception ex) {
-            LogError(NetConfig.message_connectionFailed(ex));
+            LogError(NetConfig.message_connectionFailedFull(ex));
             await Task.Delay(NetConfig.connectionFailedDelay);
             return false;
         }
@@ -249,7 +249,7 @@ public class NetClient : NetMember {
         }
     }
 
-    protected override async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
+    protected override async Task HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         //if (NetConfig.debugClient) Log($"Received: {type}");
         switch (type) {
             case PacketTypes.Login_Refuse: {

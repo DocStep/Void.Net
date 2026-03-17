@@ -21,11 +21,11 @@ public static class NetConfig {
     public static bool consoleFull = false;
     public static bool consoleClient = false;
 
-    public const int connectAttempts = 1;
+    public const int connectAttempts = 5;
     public const int connectDelay = 200;
     public const int connectionFailedDelay = 1000;
 
-    public static readonly int queueMax = 1;
+    public static readonly int rehostQueueMax = 1;
 
     /// <summary> 1 byte type + 4 bytes length </summary>
     public const int headerSize = 5;
@@ -134,10 +134,11 @@ public static class NetConfig {
 
     public static readonly string message_alreadyConnected = $"Already connected";
     public static readonly string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
-    public static string message_connecting (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
+    public static readonly string message_connecting = $"Connecting";
     public static readonly string message_connected = $"Connected";
+    public static string message_connectingTo (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
     public static string message_connectedTo (IPAddress ip, int port) => $"Connected to {ip}:{port}";
-    public static string message_connectionFailed (Exception ex) => $"TCP connection failed: \n{ex}";
+    public static string message_connectionFailedFull (Exception ex) => $"TCP connection failed: \n{ex}";
 
     public static string message_clientConnected (string name) => $"{name} connected";
     public static string message_clientDisconnected (string name) => $"{name} disconnected";

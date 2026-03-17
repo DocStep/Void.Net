@@ -36,7 +36,7 @@ public class NetMember {
                     await Task.Delay(100);
                     continue;
                 }
-                (int typeI, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(), 
+                (int typeI, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(),
                     debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
@@ -47,7 +47,7 @@ public class NetMember {
                 }
 
                 PacketTypes type = (PacketTypes)typeI;
-                HandleMessage(tcpClient, type, payload);
+                await HandleMessage(tcpClient, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
             LogError("Error: Server connection reset (unexpected disconnect)");
@@ -94,7 +94,7 @@ public class NetMember {
         }
     }
 
-    protected virtual async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
+    protected virtual async Task HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         
     }
     protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {

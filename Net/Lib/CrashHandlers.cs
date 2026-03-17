@@ -17,12 +17,12 @@ public class CrashHandlers {
         /// Non-UI threads
         AppDomain.CurrentDomain.UnhandledException += (sender, e) => {
             if (e.ExceptionObject is Exception ex) 
-                WriteCrashLog(ex, "AppDomain.UnhandledException");
+                WriteLog(ex, "AppDomain.UnhandledException");
         };
 
         /// Unobserved async Task exceptions
         TaskScheduler.UnobservedTaskException += (sender, e) => {
-            WriteCrashLog(e.Exception, "TaskScheduler.UnobservedTaskException");
+            WriteLog(e.Exception, "TaskScheduler.UnobservedTaskException");
             e.SetObserved();
         };
     }
@@ -35,7 +35,7 @@ public class CrashHandlers {
     private static readonly string logDefFilePath = Path.Combine(folderPath, $"_default.log");
 
     private static readonly object _lock = new object();
-    public static void WriteCrashLog (Exception ex, string source = null) {
+    public static void WriteLog (Exception ex, string source = null) {
         try {
             ConsoleColor tempColor = Console.ForegroundColor;
             Console.ForegroundColor = ConsoleColor.Red;
