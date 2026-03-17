@@ -136,7 +136,7 @@ public class NetClient : NetMember {
                 if (response.StartsWith(DISCOVER_MESSAGE_RESPONSE))
                     return result.RemoteEndPoint;
             } catch (OperationCanceledException) {
-                // Timeout occurred, continue to next attempt
+                /// Timeout occurred, continue to next attempt
             }
 
             message = NetConfig.message_connectionAttempt(i+1);
