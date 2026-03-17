@@ -2,36 +2,40 @@
 
 
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-internal class ClientInfo {
+public class ClientInfo {
     [Newtonsoft.Json.JsonConstructor]
     public ClientInfo () { }
-    internal ClientInfo (string login, byte[] hash, byte[] salt) {
+    public ClientInfo (string login, byte[] hash, byte[] salt) {
         guid = NetConfig.guid;
         this.login = login;
+        this.name = login;
         this.hash = Convert.ToBase64String(hash);
         this.salt = Convert.ToBase64String(salt);
         timestampLastChange = NetConfig.currectTimeLong;
     }
 
-    internal Guid guid;
-    internal string login;
-    internal string hash;
-    internal string salt;
-    [Newtonsoft.Json.JsonIgnore] internal bool hostable;
-    internal long timestampLastChange;
+    public Guid guid;
+    public string login;
+    public string name;
+    public string hash;
+    public string salt;
+    public string colorUser = "DarkGray";
+    public string colorChat = "MediumPurple";
+    [Newtonsoft.Json.JsonIgnore] public bool hostable;
+    public long timestampLastChange;
 
 
-    internal void ChangeName (string newName) {
+    public void ChangeName (string newName) {
         login = newName;
         timestampLastChange = NetConfig.currectTimeLong;
     }
-    internal void ChangePassword (string newPassword) {
+    public void ChangePassword (string newPassword) {
         //password = newPassword;
         timestampLastChange = NetConfig.currectTimeLong;
     }
 
     public override string ToString () {
-        return login;
+        return name;
     }
 
 }

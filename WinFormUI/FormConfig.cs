@@ -3,8 +3,6 @@
 
 internal static class FormConfig {
 
-    internal const int message_status_time = 5000;
-
 
     extension(Color color) {
         internal string ToHex () {

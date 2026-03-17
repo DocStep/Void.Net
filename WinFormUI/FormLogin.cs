@@ -11,7 +11,7 @@ internal partial class FormLogin : NetForm {
         ApplyConfig();
 
         Text = NetConfig.NameLogin;
-        StatusText.Text = string.Empty;
+        Status_Text.Text = string.Empty;
 
         Program.Client.de_ConnectionAttempt += ConnectionAttempt;
         Program.Client.de_Connecting += ServerStatus_Received;
@@ -25,10 +25,10 @@ internal partial class FormLogin : NetForm {
         Program.Client.de_Close += DisconnectClose;
     }
     private void ApplyConfig () {
-        LoginTextField.Text = Program.Client.Config.login;
-        PasswordTextField.Text = Program.Client.Config.password;
-        HostCheckBox.Checked = Program.Client.Config.host;
-        AutoLoginCheckBox.Checked = Program.Client.Config.autoLogin;
+        Login_TextField.Text = Program.Client.Config.login;
+        Password_TextField.Text = Program.Client.Config.password;
+        Host_CheckBox.Checked = Program.Client.Config.host;
+        AutoLogin_CheckBox.Checked = Program.Client.Config.autoLogin;
     }
 
     private void FormLogin_FormClosing (object sender, FormClosingEventArgs e) {
@@ -52,15 +52,15 @@ internal partial class FormLogin : NetForm {
     private async void LogIn () {
         if (!Program.Client.tcpClient.Connected) return;
 
-        string name = LoginTextField.Text;
+        string name = Login_TextField.Text;
         if (string.IsNullOrEmpty(name)) return;
 
-        if (!NetConfig.isValidPassword(PasswordTextField.Text)) {
+        if (!NetConfig.isValidPassword(Password_TextField.Text)) {
             Log(NetConfig.message_invalidPassword);
             return;
         }
 
-        if (!string.IsNullOrEmpty(NewPasswordTextField.Text)) {
+        if (!string.IsNullOrEmpty(NewPassword_TextField.Text)) {
             ChangePassword_Send();
         } else {
             LogIn_Send();
@@ -68,22 +68,22 @@ internal partial class FormLogin : NetForm {
     }
     private void LogIn_Send () {
         LockElement(false);
-        Program.Client.Config.login = LoginTextField.Text;
-        Program.Client.Config.password = PasswordTextField.Text;
-        Program.Client.Config.autoLogin = AutoLoginCheckBox.Checked;
-        Program.Client.Config.host = HostCheckBox.Checked;
+        Program.Client.Config.login = Login_TextField.Text;
+        Program.Client.Config.password = Password_TextField.Text;
+        Program.Client.Config.autoLogin = AutoLogin_CheckBox.Checked;
+        Program.Client.Config.host = Host_CheckBox.Checked;
         Program.Client.LoginRequest();
     }
     private void ChangePassword_Send () {
-        if (!NetConfig.isValidPassword(NewPasswordTextField.Text)) {
+        if (!NetConfig.isValidPassword(NewPassword_TextField.Text)) {
             Log(NetConfig.message_invalidNewPassword);
             return;
         }
 
         LockElement(false);
-        Program.Client.Config.login = LoginTextField.Text;
-        Program.Client.Config.password = PasswordTextField.Text;
-        Program.Client.Config.newPassword = NewPasswordTextField.Text;
+        Program.Client.Config.login = Login_TextField.Text;
+        Program.Client.Config.password = Password_TextField.Text;
+        Program.Client.Config.newPassword = NewPassword_TextField.Text;
         Program.Client.ChangePassword();
     }
 
@@ -120,8 +120,8 @@ internal partial class FormLogin : NetForm {
         if (Program.Client.Config.autoLogin) {
             LogIn_Send();
         } else {
-            StatusText.Text = message;
-            LoginButton.Enabled = true;
+            Status_Text.Text = message;
+            Login_Button.Enabled = true;
         }
     }
 
@@ -134,7 +134,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        StatusText.Text = message;
+        Status_Text.Text = message;
     }
 
 
@@ -144,10 +144,10 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        Program.Client.Config.login = LoginTextField.Text;
-        Program.Client.Config.password = PasswordTextField.Text;
-        Program.Client.Config.host = HostCheckBox.Checked;
-        Program.Client.Config.autoLogin = AutoLoginCheckBox.Checked;
+        Program.Client.Config.login = Login_TextField.Text;
+        Program.Client.Config.password = Password_TextField.Text;
+        Program.Client.Config.host = Host_CheckBox.Checked;
+        Program.Client.Config.autoLogin = AutoLogin_CheckBox.Checked;
         Program.Client.Config.Save();
 
         Hide();
@@ -161,7 +161,7 @@ internal partial class FormLogin : NetForm {
 
         LockElement(false);
         
-        StatusText.Text = message;
+        Status_Text.Text = message;
     }
 
     private void PasswordChange_Accepted () {
@@ -170,15 +170,15 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        Program.Client.Config.login = LoginTextField.Text;
-        Program.Client.Config.password = NewPasswordTextField.Text;
+        Program.Client.Config.login = Login_TextField.Text;
+        Program.Client.Config.password = NewPassword_TextField.Text;
         Program.Client.Config.newPassword = string.Empty;
         Program.Client.Config.Save();
 
-        PasswordTextField.Text = Program.Client.Config.password;
-        NewPasswordTextField.Text = string.Empty;
+        Password_TextField.Text = Program.Client.Config.password;
+        NewPassword_TextField.Text = string.Empty;
 
-        StatusText.Text = "Password changed";
+        Status_Text.Text = "Password changed";
     }
 
     private void Disconnected () {
@@ -206,21 +206,21 @@ internal partial class FormLogin : NetForm {
         //return;
         bool enabled = !locked;
 
-        LoginTextField.Enabled = enabled;
-        PasswordTextField.Enabled = enabled;
-        NewPasswordTextField.Enabled = enabled;
-        HostCheckBox.Enabled = enabled;
-        AutoLoginCheckBox.Enabled = enabled;
-        LoginButton.Enabled = enabled;
+        Login_TextField.Enabled = enabled;
+        Password_TextField.Enabled = enabled;
+        NewPassword_TextField.Enabled = enabled;
+        Host_CheckBox.Enabled = enabled;
+        AutoLogin_CheckBox.Enabled = enabled;
+        Login_Button.Enabled = enabled;
 
         if (enabled) {
-            StatusText.Text = string.Empty;
-            HostCheckBox.FlatStyle = FlatStyle.Flat;
-            AutoLoginCheckBox.FlatStyle = FlatStyle.Flat;
+            Status_Text.Text = string.Empty;
+            Host_CheckBox.FlatStyle = FlatStyle.Flat;
+            AutoLogin_CheckBox.FlatStyle = FlatStyle.Flat;
         } else {
-            HostCheckBox.FlatStyle = FlatStyle.System;
-            AutoLoginCheckBox.FlatStyle = FlatStyle.System;
-            StatusText.Text = $"Waiting {Server.NetServer.Name} response...";
+            Host_CheckBox.FlatStyle = FlatStyle.System;
+            AutoLogin_CheckBox.FlatStyle = FlatStyle.System;
+            Status_Text.Text = $"Waiting {Server.NetServer.Name} response...";
         }
     }
 
@@ -240,7 +240,7 @@ internal partial class FormLogin : NetForm {
 
 
     internal void Log (string text) {
-        StatusText.Text = text;
+        Status_Text.Text = text;
         Program.Client.Log(text);
     }
 

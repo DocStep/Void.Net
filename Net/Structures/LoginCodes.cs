@@ -1,7 +1,7 @@
 ﻿namespace VoidNet.Server;
 
 
-internal enum LoginCodes {
+public enum LoginCodes {
     Accepted = 0,
     WrongPassword = 1,
     NotRegistered = 2,

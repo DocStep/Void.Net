@@ -11,12 +11,12 @@ internal partial class FormChat : NetForm {
         Size = new Size(Program.Client.Config.width, Program.Client.Config.height);
         Program.Client.de_Rehost += Reset;
 
-        Program.Client.de_Sync_Rooms += Sync_Server_Room_Received;
-
+        Program.Client.de_Sync_Room += Sync_Server_Room_Received;
+/*
         Program.Client.de_Server_Room_Add += Room_Add;
         Program.Client.de_Server_Room_All += Room_All;
         Program.Client.de_Server_Room_Remove += Room_Remove;
-
+*/
         Program.Client.de_Chat_Server += Chat_Message_Server_Received;
         Program.Client.de_Chat_ServerMessage += Chat_ServerMessage_Received;
 
@@ -36,7 +36,7 @@ internal partial class FormChat : NetForm {
     new internal void Show () {
         base.Show();
 
-        Text = $"{NetConfig.NameChat} ({Program.Client.Config.login})";
+        Text = NetConfig.NameChat(Program.Client.Config.login);
         StatusText.Text = string.Empty;
     }
     new internal void Hide () {
@@ -171,7 +171,7 @@ internal partial class FormChat : NetForm {
         int messagesRuntimeI = 0;
 
 
-        while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
+        /*while (messagesI < room.Messages.Count || messagesRuntimeI < room.Messages_Runtime.Count) {
             if (messagesI < room.Messages.Count && messagesRuntimeI < room.Messages_Runtime.Count) {
                 if (room.Messages[messagesI].timestamp < room.Messages_Runtime[messagesRuntimeI].timestamp) {
                     AddMessage(room.Messages[messagesI]);
@@ -189,7 +189,7 @@ internal partial class FormChat : NetForm {
                     messagesRuntimeI++;
                 }
             }
-        }
+        }*/
     }
     /*private void MessagesList_MouseWheel (object sender, MouseEventArgs e) {
         MessagesList.TopIndex = MessagesList.Items.Count - 1;
@@ -212,7 +212,7 @@ internal partial class FormChat : NetForm {
 
         StatusText.Text = message;
 
-        await Task.Delay(FormConfig.message_status_time);
+        await Task.Delay(WinLib.message_status_time);
         StatusText.Text = string.Empty;
     }
 
@@ -272,12 +272,12 @@ internal partial class FormChat : NetForm {
         if (info is null) name = Server.NetServer.Name;
         else name = info.login;
 
-        AddMessage(NetConfig.ToLineFormat(packet_Message_Server, name), packet_Message_Server.timestamp);
+        AddMessage(packet_Message_Server.ToDateNameMessage());
     }
     internal void AddMessage (Packet_ServerMessage_Runtime message_Runtime) {
         if (message_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
 
-        AddMessage(NetConfig.ToLineFormat(message_Runtime, Server.NetServer.Name), message_Runtime.timestamp);
+        AddMessage(message_Runtime.ToDateNameMessage());
     }
     internal void AddMessageDate (long timestamp) {
         DateTime date = NetConfig.long_time(timestamp);

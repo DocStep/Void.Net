@@ -5,8 +5,8 @@ using System.Text;
 namespace VoidNet;
 
 
-internal class CrashHandlers {
-    internal static void SetupCrashHandlers () {
+public class CrashHandlers {
+    public static void SetupCrashHandlers () {
 
         /// WinForms UI thread
         Application.ThreadException += (sender, e) => {
@@ -28,7 +28,7 @@ internal class CrashHandlers {
 
 
     private static readonly object _lock = new object();
-    internal static void WriteCrashLog (Exception ex, string source) {
+    public static void WriteCrashLog (Exception ex, string source) {
         try {
             string log =
                 "========== CRASH ==========\n" +
@@ -38,7 +38,7 @@ internal class CrashHandlers {
                 $"StackTrace:\n{ex.StackTrace}\n" +
                 $"Inner:\n{ex.InnerException}\n\n";
 
-            string path = Path.Combine(Directory.GetCurrentDirectory(), "crash.log");
+            string path = Path.Combine(Dirs.workingFolderPath, "crash.log");
             lock (_lock) {
                 File.WriteAllText(path, log, Encoding.UTF8);
             }

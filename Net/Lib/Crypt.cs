@@ -6,12 +6,12 @@ using System.Security.Cryptography;
 namespace VoidNet;
 
 
-internal static class Crypt {
+public static class Crypt {
 
-    internal const string password = "blocked";
+    public const string password = "blocked";
 
 
-    /*internal static string Encrypt (string plainText, string password) {
+    /*public static string Encrypt (string plainText, string password) {
         byte[] salt = RandomNumberGenerator.GetBytes(16);
 
         using var key = new Rfc2898DeriveBytes(password, salt, 100_000, HashAlgorithmName.SHA256);
@@ -34,7 +34,7 @@ internal static class Crypt {
         return Convert.ToBase64String(result);
     }
 
-    internal static string Decrypt (string encryptedText, string password) {
+    public static string Decrypt (string encryptedText, string password) {
         byte[] data = Convert.FromBase64String(encryptedText);
 
         byte[] salt = data[..16];

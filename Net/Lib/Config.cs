@@ -4,45 +4,46 @@ namespace VoidNet;
 
 
 [JsonObject(MemberSerialization.Fields)]
-internal class Config {
+public class Config {
     [JsonConstructor]
     public Config () { }
 
-    [JsonIgnore] internal const bool doReshost = true;
+    [JsonIgnore] public const bool doReshost = true;
 
     /// Permanent
-    [JsonProperty("login")] internal string login = string.Empty;
-    [JsonProperty("password")] internal string password = string.Empty;
-    [JsonProperty("host")] internal bool host = true;
-    [JsonProperty("autoLogin")] internal bool autoLogin = false;
-    [JsonProperty("width")] internal int width = 900;
-    [JsonProperty("height")] internal int height = 600;
+    [JsonProperty("login")] public string login = string.Empty;
+    [JsonIgnore] public string name = string.Empty;
+    [JsonProperty("password")] public string password = string.Empty;
+    [JsonProperty("autoLogin")] public bool autoLogin = false;
+    [JsonProperty("host")] public bool host = true;
+    [JsonProperty("width")] public int width = 900;
+    [JsonProperty("height")] public int height = 600;
 
     /// Temp
-    [JsonIgnore] internal string newPassword = string.Empty;
-    internal void ChangePassword () {
+    [JsonIgnore] public string newPassword = string.Empty;
+    public void ChangePassword () {
         password = newPassword;
         newPassword = string.Empty;
         Save();
     }
 
-    [JsonIgnore] internal const string configFileFolder = @"/";
-    [JsonIgnore] internal const string configFileName = "config.json";
+    [JsonIgnore] public const string configFileFolder = @"/";
+    [JsonIgnore] public const string configFileName = "config.json";
 
 
 
-    internal static Config Init () {
+    public static Config Init () {
         Config config = Load();
         if (config is null) config = Create();
         return config;
     }
-    internal static Config Create () {
+    public static Config Create () {
         Config config = new Config();
         config.Save();
         return config;
     }
-    internal static Config Load () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+    public static Config Load () {
+        string path = Path.Combine(Dirs.workingFolderPath, configFileName);
         if (File.Exists(path)) {
             string json = File.ReadAllText(path);
             Config config = Json.ToObj<Config>(json);
@@ -53,8 +54,8 @@ internal class Config {
         }
         return null;
     }
-    internal void Save () {
-        string path = Path.Combine(Directory.GetCurrentDirectory(), configFileName);
+    public void Save () {
+        string path = Path.Combine(Dirs.workingFolderPath, configFileName);
         File.WriteAllText(path, this.ToJson(pretty: true));
         Console.WriteLine("Config saved");
     }

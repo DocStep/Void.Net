@@ -42,6 +42,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Net\Net.csproj" />
+    <ProjectReference Include="..\WinLib\WinLib.csproj" />
   </ItemGroup>
 
   <ItemGroup>

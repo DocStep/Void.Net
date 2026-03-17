@@ -1,36 +1,58 @@
-﻿namespace VoidNet;
+﻿using System.Collections.ObjectModel;
+using Newtonsoft.Json;
 
-internal enum RoomType {
+namespace VoidNet;
+
+public enum RoomType {
     DM,
     Room,
 }
 
 
-[Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-internal class Room {
-    [Newtonsoft.Json.JsonConstructor]
-    protected Room (Guid chatGuid) { this.chatGuid = chatGuid; }
-    internal Room (string name) {
+[JsonObject(MemberSerialization.Fields)]
+public class Room {
+    [JsonConstructor]
+    protected Room () { }
+    public Room (string name) {
         chatGuid = NetConfig.guid;
         this.name = name;
     }
-    internal Room (RoomMeta meta) {
+    public Room (RoomMeta meta) {
         chatGuid = meta.roomGuid;
         name = meta.name;
         MemberGuids = meta.MemberGuids;
     }
 
-    [Newtonsoft.Json.JsonIgnore] internal static readonly Guid message_roomDefaultGuid = Guid.Empty;
-    [Newtonsoft.Json.JsonIgnore] internal const string nameDefault = "General";
+    [JsonIgnore] public static readonly Guid message_roomDefaultGuid = Guid.Empty;
+    [JsonIgnore] public const string nameDefault = "General";
 
-    internal Guid chatGuid;
-    internal string name;
+    public Guid chatGuid;
+    public string name;
     //public RoomType type = RoomType.DM;
 
-    internal List<Guid> MemberGuids = new List<Guid>();
+    public List<Guid> MemberGuids = new List<Guid>();
 
-    internal List<Packet_Chat_Server> Messages = new List<Packet_Chat_Server>();
-    [Newtonsoft.Json.JsonIgnore]
-    internal List<Packet_ServerMessage_Runtime> Messages_Runtime = new List<Packet_ServerMessage_Runtime>();
+    public ObservableCollection<Chat_Message> Messages = new ObservableCollection<Chat_Message>();
+
+
+
+    public async void Save () {
+        Dirs.DirectoryExists(Dirs.roomFolderPath(chatGuid.ToString()));
+        string guidString = chatGuid.ToString();
+
+        RoomMeta meta = new RoomMeta(this);
+        await File.WriteAllTextAsync(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
+
+        string text = string.Empty;
+        for (int i = 0; i < Messages.Count; i++) {
+            if (Messages[i] is not Packet_Chat_Server) continue;
+            text += Json.ToJson(Messages[i]) + Environment.NewLine;
+        }
+        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text);
+    }
+
+    public override string ToString () {
+        return name;
+    }
 
 }

@@ -1,0 +1,26 @@
+{
+    "profiles": {
+        "Void.Net": {
+            "commandName": "Project",
+            "commandLineArgs": "",
+            "nativeDebugging": false
+        },
+        "Void.Net -console": {
+            "commandName": "Project",
+            "commandLineArgs": "-console",
+            "nativeDebugging": false
+        },
+        "Void.Net +console": {
+            "commandName": "Project",
+            "commandLineArgs": "+console"
+        },
+        "Void.Net -client": {
+            "commandName": "Project",
+            "commandLineArgs": "-client"
+        },
+        "Void.Net +client": {
+            "commandName": "Project",
+            "commandLineArgs": "+client"
+        }
+    }
+}

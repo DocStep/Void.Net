@@ -1,8 +1,8 @@
 ﻿namespace VoidNet;
 
 
-internal interface IPacketResolver {
-    internal static IPacketResolver res;
+public interface IPacketResolver {
+    public static IPacketResolver res;
 
-    internal async Task Execute (System.Net.Sockets.TcpClient tcpClient, PacketTypes type, byte[] payload) { }
+    public async Task Execute (System.Net.Sockets.TcpClient tcpClient, PacketTypes type, byte[] payload) { }
 }

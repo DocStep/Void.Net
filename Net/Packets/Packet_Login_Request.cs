@@ -2,19 +2,19 @@
 
 
 [Newtonsoft.Json.JsonObject(Newtonsoft.Json.MemberSerialization.Fields)]
-internal class Packet_Login_Request {
+public class Packet_Login_Request {
     [Newtonsoft.Json.JsonConstructor]
     public Packet_Login_Request () { }
-    internal Packet_Login_Request (string netVersion, string login, string password, bool hostable) {
+    public Packet_Login_Request (string netVersion, string login, string password, bool hostable) {
         this.netVersion = netVersion;
         this.login = login;
         this.password = password;
         this.hostable = hostable;
     }
 
-    internal string netVersion;
-    internal string login;
-    internal string password;
-    internal bool hostable;
+    public string netVersion;
+    public string login;
+    public string password;
+    public bool hostable;
 
 }

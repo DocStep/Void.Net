@@ -7,12 +7,14 @@ using System.Net.Sockets;
 namespace VoidNet;
 
 
-internal class NetMember {
-    internal NetMember (string name) {
+public class NetMember {
+    public NetMember (string name) {
         this.name = name;
         guid = NetConfig.guid;
+
+        if (libn.usesConsole) Console.Title = NetConfig.TitleName(name);
     }
-    internal readonly string name = string.Empty;
+    public readonly string name = string.Empty;
     protected Guid guid;
 
 
@@ -34,7 +36,7 @@ internal class NetMember {
                     await Task.Delay(100);
                     continue;
                 }
-                (int typeI, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(), 
+                (int typeI, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(),
                     debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
@@ -45,7 +47,7 @@ internal class NetMember {
                 }
 
                 PacketTypes type = (PacketTypes)typeI;
-                HandleMessage(tcpClient, type, payload);
+                await HandleMessage(tcpClient, type, payload);
             }
         } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
             LogError("Error: Server connection reset (unexpected disconnect)");
@@ -62,7 +64,7 @@ internal class NetMember {
 
     protected virtual async Task HandleConnectionLost (TcpClient tcpClient) { }
 
-    internal async Task<(int typeI, byte[] payload)> StreamListenerParser (
+    public async Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
         byte[] header = new byte[NetConfig.headerSize];
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
@@ -92,7 +94,7 @@ internal class NetMember {
         }
     }
 
-    protected virtual async void HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
+    protected virtual async Task HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
         
     }
     protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {
@@ -133,7 +135,7 @@ internal class NetMember {
     }
 
     /*private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
-    internal async Task SendAsync (NetworkStream stream, byte[] packet) {
+    public async Task SendAsync (NetworkStream stream, byte[] packet) {
         await _sendLock.WaitAsync();
         try {
             await stream.WriteAsync(packet, 0, packet.Length);
@@ -195,49 +197,49 @@ internal class NetMember {
     }
 
 
-    internal virtual void Console_WriteUsers () {
+    public virtual void Console_WriteUsers () {
 
     }
-    internal virtual void Console_WriteRooms () {
+    public virtual void Console_WriteRooms () {
 
     }
 
 
     protected static readonly object block = new object();
 
-    internal string ToLineFormat (string name, string text) {
+    public string ToLineFormat (string name, string text) {
         if (name == Server.NetServer.Name) return ToLineFormat_Server(name, text);
         else return ToLineFormat_Client(name, text);
     }
-    internal string ToLineFormat_Server (string name, string text) {
+    public string ToLineFormat_Server (string name, string text) {
         return string.Concat('<', name, "> ", text);
     }
-    internal string ToLineFormat_Client (string name, string text) {
+    public string ToLineFormat_Client (string name, string text) {
         return string.Concat('[', name, "] ", text);
     }
 
-    internal virtual void LogSimple (string text, string name = null) {
+    public virtual void LogSimple (string text, string name = null) {
         Console.WriteLine(ToLineFormat(nameResolve(name), text));
     }
 
-    internal string nameResolve(string name) => name = name != null ? name : this.name;
-    internal virtual void Log (string text, string name = null) {
+    public string nameResolve(string name) => name = name != null ? name : this.name;
+    public virtual void Log (string text, string name = null) {
         if (nameResolve(name) == NetClient.Name && !NetConfig.consoleClient) return;
 
         Console.ForegroundColor = colorLog;
         LogSimple(text, name);
     }
-    internal virtual void LogInfo (string text, string name = null) {
+    public virtual void LogInfo (string text, string name = null) {
         Console.ForegroundColor = colorLogInfo;
         LogSimple(text, name);
         Console.ForegroundColor = colorLog;
     }
-    internal virtual void LogWarning (string text, string name = null) {
+    public virtual void LogWarning (string text, string name = null) {
         Console.ForegroundColor = colorLogWarning;
         LogSimple(text, name);
         Console.ForegroundColor = colorLog;
     }
-    internal virtual void LogError (string text, string name = null) {
+    public virtual void LogError (string text, string name = null) {
         Console.ForegroundColor = colorLogError;
         LogSimple(text, name);
         Console.ForegroundColor = colorLog;
