@@ -128,17 +128,17 @@ public class NetClient : NetMember {
         for (int i = 0; i < NetConfig.connectAttempts; i++) {
             await udpClient.SendAsync(data, data.Length, broadcast);
 
-            var receiveTask = udpClient.ReceiveAsync();
-            var delayTask = Task.Delay(NetConfig.connectDelay);
-
-            var completed = await Task.WhenAny(receiveTask, delayTask);
-            if (completed == receiveTask) {
-                UdpReceiveResult result = receiveTask.Result;
+            using var cts = new CancellationTokenSource(NetConfig.connectDelay);
+            try {
+                var result = await udpClient.ReceiveAsync(cts.Token);
                 string response = Encoding.UTF8.GetString(result.Buffer);
 
                 if (response.StartsWith(DISCOVER_MESSAGE_RESPONSE))
                     return result.RemoteEndPoint;
+            } catch (OperationCanceledException) {
+                // Timeout occurred, continue to next attempt
             }
+
             message = NetConfig.message_connectionAttempt(i+1);
             Log(message);
             de_ConnectionAttempt?.Invoke(message);
