@@ -3,71 +3,104 @@
         xmlns:vm="using:AvaloniaUI.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="500"
-        x:Class="AvaloniaUI.Views.MainWindow"
-        x:DataType="vm:MainWindowViewModel"
+        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
+        x:Class="AvaloniaUI.Views.WindowLogin"
+        x:DataType="vm:WindowLogin_ViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Background="Black"
-        Width="500"
-        Height="500"
+        Background="#00000000"
+        Width="400"
+        Height="450"
         Title="AvaloniaUI"
+        CanResize="False"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="32">
 
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainWindowViewModel/>
+        <vm:WindowLogin_ViewModel/>
 
     </Design.DataContext>
 
-    <Border Background="#111"
-            CornerRadius="10"
-            Grid.Row="1"
-            Height="400"
-            Width="400">
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <StackPanel Width="300" Spacing="10">
+    <Border
+        Background="#111"
+        CornerRadius="10"
+        PointerPressed="DragWindow"
+        Grid.Row="1">
+        <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Center">
+            <StackPanel Margin="50,0,50,0" Spacing="10">
                 <TextBlock
                     Text="Void.Net"
                     Foreground="MediumPurple"
+                    FontFamily="Consolas"
                     FontSize="30" HorizontalAlignment="Center"/>
+
                 <TextBlock
-                    Padding="10,0,0,0"
+                    Margin="10,0,0,0"
                     Text="Login"
+                    FontFamily="Consolas"
                     FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
                     FontSize="16"
                     Foreground="LightGray"
+                    FontFamily="Consolas"
                     Background="#222"/>
                 <TextBlock
-                    Padding="10,0,0,0"
+                    Margin="10,0,0,0"
                     Text="Password"
+                    FontFamily="Consolas"
                     FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
                     FontSize="16"
+                    FontFamily="Consolas"
                     Foreground="LightGray"
                     Background="#222"
-                    RevealPassword="False"/>
+                    RevealPassword="False"
+                    PasswordChar="•"/>
                 <TextBlock
-                    Padding="10,0,0,0"
+                    Margin="10,0,0,0"
+                    FontFamily="Consolas"
                     Text="Repeat/change password"
                     FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
                     FontSize="16"
+                    FontFamily="Consolas"
                     Foreground="LightGray"
                     Background="#222"
-                    RevealPassword="False"/>
+                    RevealPassword="False"
+                    PasswordChar="•"/>
+
+                <Grid ColumnDefinitions="*,*" Margin="10,0,10,0">
+                    <CheckBox
+                        Grid.Column="0"
+                        Content="Auto login"
+                        Foreground="LightGray"
+                        HorizontalAlignment="Left"/>
+                    <CheckBox
+                        Grid.Column="1"
+                        Content="Host"
+                        Foreground="LightGray"
+                        HorizontalAlignment="Right"/>
+                </Grid>
+
                 <Button
+                    x:Name="Login_Button"
+                    Classes="main"
                     Margin="0,10,0,0"
+                    FontFamily="Consolas"
                     Content="Login"
+                    CornerRadius="10"
                     Foreground="LightGray"
                     FontSize="20"
+                    Height="40"
+                    Width="120"
                     Background="MediumPurple"
-                    HorizontalAlignment="Center"/>
+                    HorizontalAlignment="Center"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"/>
             </StackPanel>
         </StackPanel>
     </Border>

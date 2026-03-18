@@ -37,6 +37,8 @@ public static class NetConfig {
 
     public static readonly string console_chat = "Chat";
 
+    public const string passwordMask = "•";
+
 
     public static void Params (string[] args) {
         if (args.Contains("-console")) {
