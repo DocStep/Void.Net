@@ -37,8 +37,8 @@ public static class Dirs {
     }
 
 
-    internal const string filesFolder = @"Files";
-    internal static string chatFileFolderPath (string guidString) => Path.Combine(roomFolderPath(guidString), filesFolder);
+    public const string filesFolder = @"Files";
+    public static string chatFileFolderPath (string guidString) => Path.Combine(roomFolderPath(guidString), filesFolder);
 
 
     public static void Write (string path, string text, bool append) {

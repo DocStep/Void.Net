@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AvaloniaUI.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="500"
+        x:Class="AvaloniaUI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Background="Black"
+        Width="500"
+        Height="500"
+        Title="AvaloniaUI"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="32">
+
+    <Design.DataContext>
+        <!-- This only sets the DataContext for the previewer in an IDE,
+        to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <vm:MainWindowViewModel/>
+
+    </Design.DataContext>
+
+    <Border Background="#111"
+            CornerRadius="10"
+            Grid.Row="1"
+            Height="400"
+            Width="400">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Width="300" Spacing="10">
+                <TextBlock
+                    Text="Void.Net"
+                    Foreground="MediumPurple"
+                    FontSize="30" HorizontalAlignment="Center"/>
+                <TextBlock
+                    Padding="10,0,0,0"
+                    Text="Login"
+                    FontSize="16"
+                    Foreground="LightGray" />
+                <TextBox
+                    FontSize="16"
+                    Foreground="LightGray"
+                    Background="#222"/>
+                <TextBlock
+                    Padding="10,0,0,0"
+                    Text="Password"
+                    FontSize="16"
+                    Foreground="LightGray" />
+                <TextBox
+                    FontSize="16"
+                    Foreground="LightGray"
+                    Background="#222"
+                    RevealPassword="False"/>
+                <TextBlock
+                    Padding="10,0,0,0"
+                    Text="Repeat/change password"
+                    FontSize="16"
+                    Foreground="LightGray" />
+                <TextBox
+                    FontSize="16"
+                    Foreground="LightGray"
+                    Background="#222"
+                    RevealPassword="False"/>
+                <Button
+                    Margin="0,10,0,0"
+                    Content="Login"
+                    Foreground="LightGray"
+                    FontSize="20"
+                    Background="MediumPurple"
+                    HorizontalAlignment="Center"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+
+</Window>

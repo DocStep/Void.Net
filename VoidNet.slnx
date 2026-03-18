@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="AvaloniaUI/AvaloniaUI.csproj" Id="44bdd468-8f92-413f-83da-80253025a835" />
   <Project Path="MAUI/MAUI.csproj" Id="8f7fd6f6-a015-44a2-bf34-c836b3a8f396">
     <Deploy />
   </Project>
