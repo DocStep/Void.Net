@@ -1,13 +1,362 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Avalonia.Interactivity;
+using Avalonia.Input;
+using VoidNet;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System;
+using System.IO;
 
 namespace AvaloniaUI;
 
-public partial class WindowChat : Window
-{
-    public WindowChat()
-    {
+
+public partial class WindowChat : Window {
+    public WindowChat () {
         InitializeComponent();
+
+        Loaded += (s, e) => {
+            //Window.Title = NetConfig.NameChat(NetClient.instance.Config.login);
+            this.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();
+
+            Account_Button.Content = NetClient.instance.Config.login;
+        };
+        SizeChanged += (s, e) => {
+            resizeReleaseTimer.Stop();
+            resizeReleaseTimer.Start();
+        };
+        resizeReleaseTimer.Elapsed += (s, e) => {
+            //MainThread.BeginInvokeOnMainThread(() => {
+            if (NetClient.instance.Config.width == (int)this.Width &&
+            NetClient.instance.Config.height == (int)this.Height)
+                return;
+
+            NetClient.instance.Config.width = (int)this.Width;
+            NetClient.instance.Config.height = (int)this.Height;
+            NetClient.instance.Config.Save();
+            //});
+        };
+
+
+        UsersOnline_ListView.SelectionChanged += (sender, e) => {
+            if (UsersOnline_ListView.SelectedItem != null)
+                UsersAll_ListView.SelectedItem = null;
+        };
+        UsersAll_ListView.SelectionChanged += (sender, e) => {
+            if (UsersAll_ListView.SelectedItem != null)
+                UsersOnline_ListView.SelectedItem = null;
+        };
+
+        UsersOnline_ListView.ItemsSource = NetClient.instance.UsersOnline;
+        UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
+
+        Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
+
+        //Settings_Button.Button_Actions();
+        //Users_Button.Button_Actions();
+        //Account_Button.Button_Actions();
+        //Send_Button.Button_Actions();
+
+
+        if (0 < NetClient.instance.Rooms.Count)
+            Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
+
+
+        NetClient.instance.de_Server_Message_Status += Server_Status_Received;
+
+        NetClient.instance.de_File_Server += Server_Status_Received;
+        NetClient.instance.de_File_Server_Finished += Server_Status_Received;
+
+        Text_TextField.Focus();
     }
+
+
+    System.Timers.Timer resizeReleaseTimer = new System.Timers.Timer(200) { AutoReset = false };
+    private DateTime lastDate;
+
+
+    public void User_Text_RightTapped (object? sender, RoutedEventArgs e) {
+        var text = sender as TextBlock;
+        if (text is null) return;
+
+        // Start with the logical parent as StyledElement
+        StyledElement? parent = text.Parent as StyledElement;
+
+        while (parent != null && parent is not ListBox)
+            parent = parent.Parent as StyledElement;
+
+        var list = parent as ListBox;
+        if (list == null) return;
+
+        // Set the selected item to this TextBlock's DataContext
+        list.SelectedItem = text.DataContext;
+    }
+
+    /*public void UserStartChat (object? sender, RoutedEventArgs e) {
+        var item = (MenuItem)sender;
+        if (item is null) return;
+        var user = item.CommandParameter;
+        if (user is null) return;
+
+        
+        Console.WriteLine($"debug start chat: {user.ToString()}");
+    }*/
+
+    private async void RoomStartOnline (object? sender, RoutedEventArgs e) {
+        Guid userGuid = NetClient.instance.UsersOnline.ElementAt(UsersOnline_ListView.SelectedIndex).guid;
+        await NetClient.instance.SendMessage_Shared(
+            NetClient.instance.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
+        //Hide();
+        UsersHide();
+    }
+    private async void RoomStartAll (object? sender, RoutedEventArgs e) {
+        Guid userGuid = NetClient.instance.UsersAll.ElementAt(UsersAll_ListView.SelectedIndex).guid;
+        await NetClient.instance.SendMessage_Shared(
+            NetClient.instance.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
+        //Hide();
+        UsersHide();
+    }
+
+    private int roomSelectedI;
+    public void Rooms_ListView_SelectionChanged (object? sender, SelectionChangedEventArgs e) {
+        if (sender is not ListBox list) return;
+        if (list.SelectedItem is not Room room) return;
+
+        roomSelectedI = NetClient.instance.Rooms.IndexOf(room);
+        RoomSelect(room);
+
+        Console.WriteLine($"Rooms_ListView_SelectionChanged {room}");
+    }
+
+
+
+    public void Users_OnClicked (object? sender, RoutedEventArgs e) {
+        UsersToggle();
+    }
+    public void UsersOverlay_OnClicked (object? sender, PointerPressedEventArgs e) {
+        //UsersToggle();
+        e.Handled = true;
+    }
+
+    private void UsersToggle () {
+        if (UsersOverlay.IsVisible) {
+            UsersOverlay.IsVisible = false;
+        } else {
+            UsersOverlay.IsVisible = true;
+        }
+    }
+
+    private void UsersHide (object? sender, PointerPressedEventArgs e) {
+        UsersOverlay.IsVisible = false;
+    }
+    private void UsersHide () {
+        UsersOverlay.IsVisible = false;
+    }
+
+
+    private void TextField_KeyDown (object? sender, KeyEventArgs e) {
+        if (e.Key != Key.Enter) return;
+        Send();
+    }
+    public void Send_OnClicked (object? sender, RoutedEventArgs e) {
+        Send();
+    }
+
+
+    private async void Send () {
+        if (!NetClient.instance.tcpClient.Connected) {
+            NetClient.instance.LogWarning("! Not connected");
+            return;
+        }
+
+        string text = Text_TextField.Text;
+        if (string.IsNullOrEmpty(text)) return;
+
+        string textTrimed = text.Trim();
+        if (string.IsNullOrEmpty(textTrimed)) return;
+
+        if (textTrimed[0] == '/') {
+            string command = text.Substring(1);
+            if (command.Length == 0) return;
+
+            string[] parts = command.Split(" ");
+            switch (parts[0]) {
+                case "cls":
+                    Console.Clear();
+                    break;
+                case "users":
+                    NetClient.instance.Console_WriteUsers();
+                    break;
+                case "rooms":
+                    NetClient.instance.Console_WriteRooms();
+                    break;
+                case "file": {
+                        if (parts.Length < 2) return;
+
+                        string path = command.Substring("file".Length+1);
+                        if (!File.Exists(path)) return;
+
+                        Text_TextField.Text = string.Empty;
+
+                        Guid guidTarget = getSelectedChatGuid();
+                        string guidTargetString = guidTarget.ToString();
+                        Dirs.DirectoryExists(Dirs.chatFileFolderPath(guidTargetString));
+                        string pathNew = Path.Combine(Dirs.chatFileFolderPath(guidTargetString), Path.GetFileName(path));
+
+                        if (!File.Exists(pathNew))
+                            File.Copy(path, pathNew, false);
+
+                        string name = Path.GetFileName(path);
+                        Status_Text.Text = "Sending " + name;
+                        byte[] data = await File.ReadAllBytesAsync(path);
+
+                        Packet_File packet_File = new Packet_File(name, data, guidTarget);
+                        await NetClient.instance.SendMessage_Shared(
+                        NetClient.instance.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
+                        Status_Text.Text = string.Empty;
+
+                        return;
+                    }
+                default:
+                    return;
+            }
+            Text_TextField.Text = string.Empty;
+            return;
+        }
+
+        Guid guid = getSelectedChatGuid();
+
+        Packet_Chat_Client packet_Message_Client = new Packet_Chat_Client(textTrimed, guid);
+        await NetClient.instance.SendMessage_Shared(
+        NetClient.instance.tcpClient, PacketTypes.Chat_Client, packet_Message_Client.ToJson().ToPayload());
+        Text_TextField.Text = string.Empty;
+    }
+
+    internal Guid getSelectedChatGuid () {
+        return NetClient.instance.RoomGuids[roomSelectedI];
+    }
+
+    /*public async void OnAddMessage (object? sender, RoutedEventArgs e) {
+        VisualElement lastView = Messages_ListView.FindByName<VisualElement>("Message_Item");
+        if (lastView != null) {
+            lastView.Opacity = 0;
+            await lastView.FadeTo(1, 50);
+        }
+    }*/
+
+
+    private void Messages_Changed () {
+        var list = NetClient.instance.Rooms[roomSelectedI].Messages;
+        if (list.Count == 0) return;
+
+        Messages_ListView.ScrollIntoView(list[^1]);
+    }
+
+
+    internal async void Server_Status_Received (string message) {
+        Status_Text.Text = message;
+
+        await System.Threading.Tasks.Task.Delay(WinLib.message_status_time);
+        Status_Text.Text = string.Empty;
+    }
+
+
+    /*internal void RoomSelectAt (int idx) {
+        if (idx < 0) return;
+
+        roomSelectedI = idx;
+        Room room = NetClient.instance.Rooms[idx];
+        RoomSelect(room);
+    }*/
+    internal void RoomSelect (Room room) {
+        if (Rooms_ListView.SelectedItem is not null) {
+            ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= 
+                (s, e) => Messages_Changed();
+        }
+        room.Messages.CollectionChanged += (s, e) => Messages_Changed();
+        Rooms_ListView.SelectedItem = room;
+
+        Room_Text.Text = room.ToString();
+        Messages_ListView.ItemsSource = room.Messages;
+
+        Console.WriteLine($"messages {room.Messages.Count}");
+
+        //ParseForDateTime(room);
+    }
+    public void ParseForDateTime (Room room) {
+        bool addFirst = false;
+        if (0 < room.Messages.Count) {
+            lastDate = NetConfig.long_time(room.Messages[^1].timestamp);
+            addFirst = true;
+        } else {
+            lastDate = NetConfig.currectTime;
+        }
+        for (int i = room.Messages.Count-1; 0 <= i; i--) {
+            if (AddMessageDate(room.Messages[i].timestamp, i) && i == 0) addFirst = false;
+        }
+        if (addFirst) {
+            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(room.Messages[^1].timestamp);
+            NetClient.instance.Rooms[roomSelectedI].Messages.Insert(0, chat_Message_TimeStamp);
+        }
+    }
+
+    public bool AddMessageDate (long timestamp, int idx) {
+        DateTime date = NetConfig.long_time(timestamp).Date;
+        if (date < lastDate.Date) {
+            lastDate = date;
+            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(timestamp);
+            NetClient.instance.Rooms[roomSelectedI].Messages.Insert(idx, chat_Message_TimeStamp);
+            return true;
+        }
+        return false;
+    }
+
+
+    void OnDragOver (object? sender, RoutedEventArgs e) {
+
+    }
+    public async void OnDrop (object? sender, RoutedEventArgs e) {
+        var filePaths = new List<string>();
+
+#if WINDOWS
+        if (e.PlatformArgs is not null && e.PlatformArgs.DragEventArgs.DataView.Contains(StandardDataFormats.StorageItems)) {
+            var items = await e.PlatformArgs.DragEventArgs.DataView.GetStorageItemsAsync();
+            if (items.Any()) {
+                foreach (var item in items) {
+                    if (item is StorageFile file)
+                    filePaths.Add(item.Path);
+                }
+            }
+        }
+#endif
+
+        string filePath = filePaths.FirstOrDefault();
+
+        Text_TextField.Text = "/file " + filePath;
+        //Text_TextField.Focus();
+        //Activate();
+    }
+
+
+
+
+    /*private async void RoomDelete (object sender, EventArgs e) {
+    Guid roomGuid = MauiProgram.Client.Rooms[RoomsList.SelectedIndex].chatGuid;
+    await MauiProgram.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
+    }*/
+
+    private Size size;
+    private void FormChat_ResizeBegin (object? sender, RoutedEventArgs e) {
+        //size = Size;
+    }
+    private void FormChat_ResizeEnd (object? sender, RoutedEventArgs e) {
+        //if (size == Size) return;
+        /*
+        MauiProgram.Client.Config.width = Size.Width;
+        MauiProgram.Client.Config.height = Size.Height;
+        MauiProgram.Client.Config.Save();*/
+    }
+
 }

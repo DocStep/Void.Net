@@ -1,11 +1,236 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="AvaloniaUI.WindowChat"
-        Title="WindowChat">
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:AvaloniaUI"
+    x:Class="AvaloniaUI.WindowChat"
+    Background="Black"
+    Width="900"
+    Height="600"
+    Title="WindowChat">
 
+    <Window.Resources>
+        <local:MessagesTemplateSelector x:Key="MessageSelector"/>
+    </Window.Resources>
 
+    <Grid>
 
-</Window>
+        <!-- Main -->
+        <Grid
+            Margin="10"
+            ColumnDefinitions="200,*"
+            ColumnSpacing="10">
+
+            <!-- Left -->
+            <Grid
+                Grid.Column="0"
+                RowDefinitions="Auto,Auto,*"
+                RowSpacing="10">
+                <Grid
+                    Grid.Row="0"
+                    ColumnDefinitions="Auto,*"
+                    ColumnSpacing="5">
+                    <Button
+                        x:Name="Settings_Button"
+                        Grid.Column="0"
+                        Content="⚙"/>
+
+                    <Button
+                        x:Name="Account_Button"
+                        Grid.Column="1"
+                        Content="Account"
+                        FontFamily="Consolas"
+                        HorizontalContentAlignment="Center"
+                        FontSize="16"
+                        Foreground="LightGray"
+                        HorizontalAlignment="Stretch"/>
+                </Grid>
+
+                <Button
+                    x:Name="Users_Button"
+                    Grid.Row="1"
+                    Content="👥 Users"
+                    FontFamily="Consolas"
+                    FontSize="16"
+                    Foreground="LightGray"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Click="Users_OnClicked"/>
+
+                <ListBox
+                    x:Name="Rooms_ListView"
+                    Grid.Row="2"
+                    Background="#101010"
+                    SelectionChanged="Rooms_ListView_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock
+                                Text="{Binding}"
+                                FontFamily="Consolas"
+                                FontSize="16"
+                                Height="15"
+                                VerticalAlignment="Center"
+                                Foreground="LightGray"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <!-- Right -->
+            <Grid
+                Grid.Column="1"
+                RowDefinitions="30,*,Auto,Auto"
+                RowSpacing="5">
+                <!-- Header -->
+                <Border
+                    Grid.Row="0"
+                    Background="#202020"
+                    CornerRadius="4">
+                    <TextBlock
+                        x:Name="Room_Text"
+                        Margin="20,0,0,0"
+                        FontSize="18"
+                        Foreground="LightGray"
+                        VerticalAlignment="Center"/>
+                </Border>
+
+                <!-- MESSAGES -->
+                <Border
+                    Grid.Row="1"
+                    Background="#202020"
+                    CornerRadius="8">
+                    <ListBox
+                        x:Name="Messages_ListView"
+                        Background="#101010"
+                        IsHitTestVisible="False"
+                        ItemTemplate="{StaticResource MessageSelector}"/>
+                </Border>
+
+                <!-- Status -->
+                <TextBlock
+                    x:Name="Status_Text"
+                    Grid.Row="2"
+                    Padding="5,0,0,0"
+                    FontFamily="Consolas"
+                    FontSize="16"
+                    Foreground="DimGray"
+                    Text="Status..."/>
+
+                <!-- Input -->
+                <Grid
+                    Grid.Row="3"
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="5">
+                    <TextBox
+                        x:Name="Text_TextField"
+                        Background="#101010"
+                        Foreground="LightGray"
+                        KeyDown="TextField_KeyDown" />
+
+                    <Button x:Name="Send_Button"
+                            Grid.Column="1"
+                            Content=">"
+                            Click="Send_OnClicked"/>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <!-- Overlay -->
+            <Grid
+                x:Name="UsersOverlay"
+                Background="#B0000000"
+                IsVisible="False"
+                PointerPressed="UsersHide">
+                <Border
+                    Width="500"
+                    Height="400"
+                    Background="#101010"
+                    CornerRadius="8"
+                    Padding="10"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    PointerPressed="UsersOverlay_OnClicked">
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        RowDefinitions="Auto,*"
+                        ColumnSpacing="10">
+
+                        <!-- Online -->
+                        <TextBlock
+                            Text="Online"
+                            Grid.Column="0"
+                            Margin="10,0,0,5"
+                            Foreground="LightGray"/>
+                        <ListBox
+                            x:Name="UsersOnline_ListView"
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Background="#202020">
+
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel
+                                        Margin="0">
+                                        <TextBlock
+                                            Margin="0"
+                                            Padding="0"
+                                            Background="Red"
+                                            Text="{Binding}"
+                                            Foreground="LightGray"
+                                            FontSize="16"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch">
+                                        </TextBlock>
+
+                                        <StackPanel.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem
+                                                    Header="Start chat"
+                                                    Click="RoomStartOnline"
+                                                    CommandParameter="{Binding}"/>
+                                            </ContextMenu>
+                                        </StackPanel.ContextMenu>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- All -->
+                        <TextBlock
+                            Text="All"
+                            Grid.Column="1"
+                            Margin="10,0,0,5"
+                            Foreground="LightGray"/>
+                        <ListBox
+                            x:Name="UsersAll_ListView"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Background="#202020">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="10">
+                                        <TextBlock
+                                            Text="{Binding}"
+                                            Margin="15,0,0,0"
+                                            FontSize="16"
+                                            Foreground="LightGray"
+                                            VerticalAlignment="Center">
+                                            <TextBlock.ContextFlyout>
+                                                <MenuFlyout>
+                                                    <MenuItem
+                                                        Header="Start chat"
+                                                        Click="RoomStartAll"
+                                                        CommandParameter="{Binding}"/>
+                                                </MenuFlyout>
+                                            </TextBlock.ContextFlyout>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                    </Grid>
+                </Border>
+            </Grid>
+
+        </Grid>
+    </Window>
