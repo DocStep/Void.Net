@@ -7,6 +7,9 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <PackageIcon>appicon.png</PackageIcon>
     <ApplicationIcon>appicon.ico</ApplicationIcon>
+	<ApplicationTitle>Void.Net</ApplicationTitle>
+	<ApplicationId>com.docstep.voidnet</ApplicationId>
+	<AssemblyName>Void.Net</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,6 +39,11 @@
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Net\Net.csproj" />
+    <ProjectReference Include="..\WinLib\WinLib.csproj" />
   </ItemGroup>
 
   <ItemGroup>

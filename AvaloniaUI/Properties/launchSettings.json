@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "AvaloniaUI": {
+      "commandName": "Project"
+    },
+    "AvaloniaUI +client": {
+      "commandName": "Project",
+      "commandLineArgs": "+client"
+    }
+  }
+}

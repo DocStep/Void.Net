@@ -42,6 +42,7 @@
                     FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
+                    x:Name="Login_TextField"
                     FontSize="16"
                     Foreground="LightGray"
                     FontFamily="Consolas"
@@ -53,6 +54,7 @@
                     FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
+                    x:Name="Password_TextField"
                     FontSize="16"
                     FontFamily="Consolas"
                     Foreground="LightGray"
@@ -66,6 +68,7 @@
                     FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
+                    x:Name="NewPassword_TextField"
                     FontSize="16"
                     FontFamily="Consolas"
                     Foreground="LightGray"
@@ -75,11 +78,13 @@
 
                 <Grid ColumnDefinitions="*,*" Margin="10,0,10,0">
                     <CheckBox
+                        x:Name="AutoLogin_CheckBox"
                         Grid.Column="0"
                         Content="Auto login"
                         Foreground="LightGray"
                         HorizontalAlignment="Left"/>
                     <CheckBox
+                        x:Name="Host_CheckBox"
                         Grid.Column="1"
                         Content="Host"
                         Foreground="LightGray"
@@ -100,7 +105,17 @@
                     Background="MediumPurple"
                     HorizontalAlignment="Center"
                     HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center"/>
+                    VerticalContentAlignment="Center"
+                    Click="OnLoginClicked"/>
+
+                <TextBlock
+                    x:Name="Status_Text"
+                    Margin="10,0,0,0"
+                    Text="Status..."
+                    FontFamily="Consolas"
+                    FontSize="16"
+                    Foreground="DimGray"
+                    HorizontalAlignment="Center"/>
             </StackPanel>
         </StackPanel>
     </Border>
