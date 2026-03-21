@@ -11,7 +11,9 @@
 
     <Application.Styles>
         <FluentTheme />
-        <StyleInclude Source="avares://Void.Net/Styles/Message_ListBox_Style.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/Messages_ListBox_Style.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/Users_ListBox_Style.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/Rooms_ListBox_Style.axaml"/>
     </Application.Styles>
 
 </Application>

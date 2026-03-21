@@ -114,18 +114,21 @@ public partial class WindowChat : Window {
         Console.WriteLine($"debug start chat: {user.ToString()}");
     }*/
 
-    private async void RoomStartOnline (object? sender, RoutedEventArgs e) {
-        Guid userGuid = NetClient.instance.UsersOnline.ElementAt(UsersOnline_ListView.SelectedIndex).guid;
+    private async void RoomStart (object? sender, RoutedEventArgs e) {
+        ClientInfo? infoOnline = UsersOnline_ListView.SelectedItem as ClientInfo;
+        ClientInfo? infoAll = UsersAll_ListView.SelectedItem as ClientInfo;
+        if (infoOnline is null && infoAll is null) return;
+
+        Guid userGuid;
+        if (infoOnline is not null) {
+            userGuid = infoOnline.guid;
+        } else {
+            userGuid = infoAll!.guid;
+        }
+
         await NetClient.instance.SendMessage_Shared(
             NetClient.instance.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
-        //Hide();
-        UsersHide();
-    }
-    private async void RoomStartAll (object? sender, RoutedEventArgs e) {
-        Guid userGuid = NetClient.instance.UsersAll.ElementAt(UsersAll_ListView.SelectedIndex).guid;
-        await NetClient.instance.SendMessage_Shared(
-            NetClient.instance.tcpClient, PacketTypes.Room_Create, userGuid.ToString().ToPayload());
-        //Hide();
+
         UsersHide();
     }
 
@@ -293,7 +296,7 @@ public partial class WindowChat : Window {
         //Messages_ListView.SelectedIndex = Messages_ListView.Items.Count-1;
         Console.WriteLine($"messages {room.Messages.Count}");
 
-        ParseForDateTime(room);
+        //ParseForDateTime(room);
 
         Messages_ListView.ScrollToEnd();
     }

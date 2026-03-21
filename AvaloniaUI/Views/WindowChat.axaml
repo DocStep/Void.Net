@@ -2,6 +2,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:AvaloniaUI"
+    xmlns:system="using:System"
+    xmlns:voidnet="using:VoidNet"
     x:Class="AvaloniaUI.WindowChat"
     Background="Black"
     Width="900"
@@ -160,44 +162,23 @@
                             Foreground="LightGray"/>
                         <ListBox
                             x:Name="UsersOnline_ListView"
+                            Classes="Users"
                             Grid.Row="1"
-                            Grid.Column="0"
-                            Background="#202020">
-
-                            <ListBox.ItemContainerTheme>
-                                <ControlTheme TargetType="ListBoxItem">
-                                    <Setter Property="IsEnabled" Value="False" />
-                                    <Setter Property="Margin" Value="0" />
-                                </ControlTheme>
-                            </ListBox.ItemContainerTheme>
+                            Grid.Column="0">
 
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel>
-                                        <Grid VerticalAlignment="Stretch">
-                                            <TextBlock
-                                                Margin="0"
-                                                Padding="0"
-                                                Background="Red"
-                                                Text="{Binding}"
-                                                Foreground="LightGray"
-                                                FontSize="16"
-                                                HorizontalAlignment="Stretch"
-                                                VerticalAlignment="Stretch">
-                                            </TextBlock>
-                                        </Grid>
-
-                                        <StackPanel.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem
-                                                    Header="Start chat"
-                                                    Click="RoomStartOnline"
-                                                    CommandParameter="{Binding}"/>
-                                            </ContextMenu>
-                                        </StackPanel.ContextMenu>
-                                    </StackPanel>
+                                    <TextBlock Text="{Binding}" />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
+
+                            <ListBox.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuItem
+                                        Header="Start chat"
+                                        Click="RoomStart" />
+                                </MenuFlyout>
+                            </ListBox.ContextFlyout>
                         </ListBox>
 
                         <!-- All -->
@@ -208,30 +189,24 @@
                             Foreground="LightGray"/>
                         <ListBox
                             x:Name="UsersAll_ListView"
+                            Classes="Users"
                             Grid.Row="1"
-                            Grid.Column="1"
-                            Background="#202020">
+                            Grid.Column="1">
+
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Height="10">
-                                        <TextBlock
-                                            Text="{Binding}"
-                                            Margin="15,0,0,0"
-                                            FontSize="16"
-                                            Foreground="LightGray"
-                                            VerticalAlignment="Center">
-                                            <TextBlock.ContextFlyout>
-                                                <MenuFlyout>
-                                                    <MenuItem
-                                                        Header="Start chat"
-                                                        Click="RoomStartAll"
-                                                        CommandParameter="{Binding}"/>
-                                                </MenuFlyout>
-                                            </TextBlock.ContextFlyout>
-                                        </TextBlock>
-                                    </Grid>
+                                    <TextBlock Text="{Binding}" />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
+
+                            <ListBox.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuItem
+                                        x:DataType="voidnet:ClientInfo"
+                                        Header="Start chat"
+                                        Click="RoomStart" />
+                                </MenuFlyout>
+                            </ListBox.ContextFlyout>
                         </ListBox>
 
                     </Grid>

@@ -1,13 +1,16 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.PreviewWith>
-        <ListBox Width="200" Height="100">
-            <TextBlock Classes="Messages" Text="123"/>
-            <TextBlock Classes="Messages" Text="123"/>
-            <TextBlock Classes="Messages" Text="123"/>
-            <TextBlock Classes="Messages" Text="123"/>
-            <TextBlock Classes="Messages" Text="123"/>
-            <TextBlock Classes="Messages" Text="123"/>
+        <ListBox
+            Classes="Messages"
+            Width="200"
+            Height="100">
+            <TextBlock Text="123"/>
+            <TextBlock Text="123"/>
+            <TextBlock Text="123"/>
+            <TextBlock Text="123"/>
+            <TextBlock Text="123"/>
+            <TextBlock Text="123"/>
         </ListBox>
     </Design.PreviewWith>
 
