@@ -101,8 +101,8 @@
                     <ListBox
                         x:Name="Messages_ListView"
                         Background="#101010"
-                        IsHitTestVisible="False"
-                        ItemTemplate="{StaticResource MessageSelector}"/>
+                        ItemTemplate="{StaticResource MessageSelector}">
+                    </ListBox>
                 </Border>
 
                 <!-- Status -->

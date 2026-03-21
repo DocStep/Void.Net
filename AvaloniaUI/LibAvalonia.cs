@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.VisualTree;
+using System.Linq;
 
 namespace AvaloniaUI;
 
@@ -84,6 +85,17 @@ public static class LibAvalonia {
             );
         }
         return window;
+    }
+
+
+    public static void ScrollToEnd (this ListBox listBox) {
+        var scrollViewer = listBox.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (scrollViewer is null) return;
+
+        scrollViewer.Offset = new Vector(
+            scrollViewer.Offset.X,
+            scrollViewer.Extent.Height
+        );
     }
 
 }

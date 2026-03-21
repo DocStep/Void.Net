@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using System.IO;
+using Avalonia.VisualTree;
 
 namespace AvaloniaUI;
 
@@ -22,6 +23,11 @@ public partial class WindowChat : Window {
             this.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();
 
             Account_Button.Content = NetClient.instance.Config.login;
+
+            /*if (0 < NetClient.instance.Rooms.Count) {
+                Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
+                Rooms_ListView.ScrollToEnd();
+            }*/
         };
         SizeChanged += (s, e) => {
             resizeReleaseTimer.Stop();
@@ -54,14 +60,6 @@ public partial class WindowChat : Window {
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
 
-        //Settings_Button.Button_Actions();
-        //Users_Button.Button_Actions();
-        //Account_Button.Button_Actions();
-        //Send_Button.Button_Actions();
-
-
-        if (0 < NetClient.instance.Rooms.Count)
-            Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
 
 
         NetClient.instance.de_Server_Message_Status += Server_Status_Received;
@@ -69,7 +67,14 @@ public partial class WindowChat : Window {
         NetClient.instance.de_File_Server += Server_Status_Received;
         NetClient.instance.de_File_Server_Finished += Server_Status_Received;
 
+
+        if (0 < NetClient.instance.Rooms.Count) {
+            Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
+            //Rooms_ListView.ScrollToEnd();
+        }
+
         Text_TextField.Focus();
+
     }
 
 
@@ -129,7 +134,6 @@ public partial class WindowChat : Window {
 
         Console.WriteLine($"Rooms_ListView_SelectionChanged {room}");
     }
-
 
 
     public void Users_OnClicked (object? sender, RoutedEventArgs e) {
@@ -279,8 +283,9 @@ public partial class WindowChat : Window {
         Rooms_ListView.SelectedItem = room;
 
         Room_Text.Text = room.ToString();
-        Messages_ListView.ItemsSource = room.Messages;
 
+        Messages_ListView.ItemsSource = room.Messages;
+        //Messages_ListView.SelectedIndex = Messages_ListView.Items.Count-1;
         Console.WriteLine($"messages {room.Messages.Count}");
 
         //ParseForDateTime(room);
