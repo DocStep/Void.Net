@@ -5,7 +5,7 @@ using Avalonia.Media;
 namespace AvaloniaUI;
 
 
-public class MessagesTemplateSelector : IDataTemplate {
+public class MessagesStyles : IDataTemplate {
 
     public Control Build (object? data) {
         string text = data?.ToString() ?? "";

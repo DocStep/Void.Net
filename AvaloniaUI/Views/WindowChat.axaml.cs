@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Interactivity;
 using Avalonia.Input;
+using Avalonia.Threading;
 using VoidNet;
 using System.Collections;
 using System.Collections.Generic;
@@ -34,15 +35,14 @@ public partial class WindowChat : Window {
             resizeReleaseTimer.Start();
         };
         resizeReleaseTimer.Elapsed += (s, e) => {
-            //MainThread.BeginInvokeOnMainThread(() => {
-            if (NetClient.instance.Config.width == (int)this.Width &&
-            NetClient.instance.Config.height == (int)this.Height)
-                return;
+            Dispatcher.UIThread.Post(() => {
+                if (NetClient.instance.Config.width == (int)Width && NetClient.instance.Config.height == (int)Height) 
+                    return;
 
-            NetClient.instance.Config.width = (int)this.Width;
-            NetClient.instance.Config.height = (int)this.Height;
-            NetClient.instance.Config.Save();
-            //});
+                NetClient.instance.Config.width = (int)Width;
+                NetClient.instance.Config.height = (int)Height;
+                NetClient.instance.Config.Save();
+            });
         };
 
 
@@ -73,10 +73,15 @@ public partial class WindowChat : Window {
             //Rooms_ListView.ScrollToEnd();
         }
 
+        Messages_ListView.SelectionChanged += MessageSelected;
         Text_TextField.Focus();
 
     }
 
+    private void MessageSelected (object? sender, SelectionChangedEventArgs e) {
+        e.Handled = true;
+
+    }
 
     System.Timers.Timer resizeReleaseTimer = new System.Timers.Timer(200) { AutoReset = false };
     private DateTime lastDate;
@@ -288,7 +293,9 @@ public partial class WindowChat : Window {
         //Messages_ListView.SelectedIndex = Messages_ListView.Items.Count-1;
         Console.WriteLine($"messages {room.Messages.Count}");
 
-        //ParseForDateTime(room);
+        ParseForDateTime(room);
+
+        Messages_ListView.ScrollToEnd();
     }
     public void ParseForDateTime (Room room) {
         bool addFirst = false;

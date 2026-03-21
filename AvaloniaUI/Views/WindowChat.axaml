@@ -6,11 +6,8 @@
     Background="Black"
     Width="900"
     Height="600"
-    Title="WindowChat">
-
-    <Window.Resources>
-        <local:MessagesTemplateSelector x:Key="MessageSelector"/>
-    </Window.Resources>
+    Title="WindowChat"
+    RequestedThemeVariant="Dark">
 
     <Grid>
 
@@ -93,17 +90,18 @@
                         VerticalAlignment="Center"/>
                 </Border>
 
-                <!-- MESSAGES -->
-                <Border
-                    Grid.Row="1"
-                    Background="#202020"
-                    CornerRadius="8">
-                    <ListBox
-                        x:Name="Messages_ListView"
-                        Background="#101010"
-                        ItemTemplate="{StaticResource MessageSelector}">
-                    </ListBox>
-                </Border>
+                <!-- Messages -->
+                <ListBox
+                    x:Name="Messages_ListView"
+                    Classes="Messages"
+                    Grid.Row="1">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock
+                                Text="{Binding}"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
 
                 <!-- Status -->
                 <TextBlock
@@ -166,20 +164,28 @@
                             Grid.Column="0"
                             Background="#202020">
 
+                            <ListBox.ItemContainerTheme>
+                                <ControlTheme TargetType="ListBoxItem">
+                                    <Setter Property="IsEnabled" Value="False" />
+                                    <Setter Property="Margin" Value="0" />
+                                </ControlTheme>
+                            </ListBox.ItemContainerTheme>
+
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel
-                                        Margin="0">
-                                        <TextBlock
-                                            Margin="0"
-                                            Padding="0"
-                                            Background="Red"
-                                            Text="{Binding}"
-                                            Foreground="LightGray"
-                                            FontSize="16"
-                                            HorizontalAlignment="Stretch"
-                                            VerticalAlignment="Stretch">
-                                        </TextBlock>
+                                    <StackPanel>
+                                        <Grid VerticalAlignment="Stretch">
+                                            <TextBlock
+                                                Margin="0"
+                                                Padding="0"
+                                                Background="Red"
+                                                Text="{Binding}"
+                                                Foreground="LightGray"
+                                                FontSize="16"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Stretch">
+                                            </TextBlock>
+                                        </Grid>
 
                                         <StackPanel.ContextMenu>
                                             <ContextMenu>
