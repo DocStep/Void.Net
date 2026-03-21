@@ -57,6 +57,7 @@
 
                 <ListBox
                     x:Name="Rooms_ListView"
+                    Classes="Rooms"
                     Grid.Row="2"
                     Background="#101010"
                     SelectionChanged="Rooms_ListView_SelectionChanged">

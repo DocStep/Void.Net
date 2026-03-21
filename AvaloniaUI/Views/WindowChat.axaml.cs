@@ -62,23 +62,27 @@ public partial class WindowChat : Window {
 
 
 
-        NetClient.instance.de_Server_Message_Status += Server_Status_Received;
-
-        NetClient.instance.de_File_Server += Server_Status_Received;
-        NetClient.instance.de_File_Server_Finished += Server_Status_Received;
-
+        Messages_ListView.ResourcesChanged += Messages_ListView_ResourcesChanged;
 
         if (0 < NetClient.instance.Rooms.Count) {
             Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
             //Rooms_ListView.ScrollToEnd();
         }
 
-        Messages_ListView.SelectionChanged += MessageSelected;
+        Messages_ListView.SelectionChanged += Messages_ListView_SelectionChanged;
         Text_TextField.Focus();
+        
+
+        /// Net
+        NetClient.instance.de_Server_Message_Status += Server_Status_Received;
+
+        NetClient.instance.de_File_Server += Server_Status_Received;
+        NetClient.instance.de_File_Server_Finished += Server_Status_Received;
 
     }
 
-    private void MessageSelected (object? sender, SelectionChangedEventArgs e) {
+
+    private void Messages_ListView_SelectionChanged (object? sender, SelectionChangedEventArgs e) {
         e.Handled = true;
 
     }
@@ -139,8 +143,6 @@ public partial class WindowChat : Window {
 
         roomSelectedI = NetClient.instance.Rooms.IndexOf(room);
         RoomSelect(room);
-
-        Console.WriteLine($"Rooms_ListView_SelectionChanged {room}");
     }
 
 
@@ -282,7 +284,7 @@ public partial class WindowChat : Window {
         Room room = NetClient.instance.Rooms[idx];
         RoomSelect(room);
     }*/
-    internal void RoomSelect (Room room) {
+    void RoomSelect (Room room) {
         if (Rooms_ListView.SelectedItem is not null) {
             ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= 
                 (s, e) => Messages_Changed();
@@ -292,30 +294,48 @@ public partial class WindowChat : Window {
 
         Room_Text.Text = room.ToString();
 
+        //Messages_ListView.ItemsSource = null;
+
+        ParseForDateTime(room.Messages);
+        int count = 0;
+        for (int i = room.Messages.Count-1; 0 <= i; i--) {
+            if (room.Messages[i] is Chat_Message_TimeStamp)
+                count++;
+        }
+
         Messages_ListView.ItemsSource = room.Messages;
-        //Messages_ListView.SelectedIndex = Messages_ListView.Items.Count-1;
-        Console.WriteLine($"messages {room.Messages.Count}");
-
-        //ParseForDateTime(room);
-
         Messages_ListView.ScrollToEnd();
+        //Messages_ListView.UpdateLayout();
+        
+        //Console.WriteLine($"Room: {room.name} ({room.Messages.Count})");
     }
-    public void ParseForDateTime (Room room) {
+    void ParseForDateTime (System.Collections.ObjectModel.ObservableCollection<Chat_Message> Messages) {
+        for (int i = Messages.Count-1; 0 <= i; i--) {
+            if (Messages[i] is Chat_Message_TimeStamp)
+                Messages.RemoveAt(i);
+        }
+
         bool addFirst = false;
-        if (0 < room.Messages.Count) {
-            lastDate = NetConfig.long_time(room.Messages[^1].timestamp);
+        if (0 < Messages.Count) {
+            lastDate = NetConfig.long_time(Messages[^1].timestamp);
             addFirst = true;
         } else {
             lastDate = NetConfig.currectTime;
         }
-        for (int i = room.Messages.Count-1; 0 <= i; i--) {
-            if (AddMessageDate(room.Messages[i].timestamp, i) && i == 0) addFirst = false;
+        for (int i = Messages.Count-1; 0 <= i; i--) {
+            if (AddMessageDate(Messages[i].timestamp, i) && i == 0) addFirst = false;
         }
         if (addFirst) {
-            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(room.Messages[^1].timestamp);
-            NetClient.instance.Rooms[roomSelectedI].Messages.Insert(0, chat_Message_TimeStamp);
+            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(Messages[^1].timestamp);
+            Messages.Insert(0, chat_Message_TimeStamp);
         }
     }
+    private void Messages_ListView_ResourcesChanged (object? sender, ResourcesChangedEventArgs e) {
+
+        //Messages_ListView.ScrollToEnd();
+        //Messages_ListView.UpdateLayout();
+    }
+
 
     public bool AddMessageDate (long timestamp, int idx) {
         DateTime date = NetConfig.long_time(timestamp).Date;
