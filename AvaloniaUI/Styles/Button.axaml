@@ -10,8 +10,7 @@
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="Padding" Value="0,0,0,0"/>
         <Setter Property="Margin" Value="0,0,0,0"/>
-        <Setter Property="Foreground"
-                Value="{Binding Background, RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
         <Setter Property="Background" Value="MediumPurple"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -23,14 +22,12 @@
 
     <Style Selector="Button:pointerover ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
-        <Setter Property="Foreground" Value="{Binding Background,
-                RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
     </Style>
 
     <Style Selector="Button:pressed ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
-        <Setter Property="Foreground" Value="{Binding Background,
-                RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
     </Style>
 
 

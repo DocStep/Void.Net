@@ -27,7 +27,6 @@
     <Style Selector="TextBox:pointerover">
         <Setter Property="Foreground" Value="{StaticResource Brush.Foreground}"/>
         <Setter Property="Background" Value="{StaticResource Brush.BackgroundInner}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Brush.Accent}"/>
     </Style>
 
 

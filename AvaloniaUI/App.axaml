@@ -45,13 +45,16 @@
     <Application.Styles>
         <FluentTheme />
 
+        <StyleInclude Source="avares://Void.Net/Styles/Border.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/Button.axaml"/>
-        <StyleInclude Source="avares://Void.Net/Styles/TextBlock.axaml"/>
-        <StyleInclude Source="avares://Void.Net/Styles/TextBox.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/CheckBox.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/ListBox.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/ListBox_Messages.axaml"/>
-        <StyleInclude Source="avares://Void.Net/Styles/ListBox_Users.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/ListBox_Rooms.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/ListBox_Users.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/TextBlock.axaml"/>
+        <StyleInclude Source="avares://Void.Net/Styles/TextBox.axaml"/>
+
     </Application.Styles>
 
 </Application>

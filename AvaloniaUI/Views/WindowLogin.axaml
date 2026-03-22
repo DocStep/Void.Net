@@ -21,43 +21,36 @@
     </Design.DataContext>
 
     <Border
-        Background="#111"
-        CornerRadius="8"
+        CornerRadius="20"
+        Background="{StaticResource Brush.Background}"
         PointerPressed="DragWindow">
 
         <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Center">
-            <StackPanel Margin="50,0,50,0" Spacing="10">
+            <StackPanel Margin="50,0,50,-20" Spacing="10">
                 <TextBlock
                     Text="Void.Net"
-                    Foreground="MediumPurple"
-                    FontSize="30" HorizontalAlignment="Center"/>
+                    FontSize="30"
+                    Foreground="{StaticResource Brush.Accent}"
+                    HorizontalAlignment="Center"/>
 
                 <TextBlock
                     Margin="10,0,0,0"
-                    Text="Login"
-                    Foreground="LightGray" />
+                    Text="Login" />
                 <TextBox
-                    x:Name="Login_TextField"
-                    Foreground="LightGray"
-                    Background="#222"/>
+                    x:Name="Login_TextField"/>
                 <TextBlock
                     Margin="10,0,0,0"
-                    Text="Password"
-                    Foreground="LightGray" />
+                    Text="Password"/>
                 <TextBox
                     x:Name="Password_TextField"
-                    Foreground="LightGray"
-                    Background="#222"
                     RevealPassword="False"
                     PasswordChar="•"/>
                 <TextBlock
                     Margin="10,0,0,0"
-                    Text="Repeat/change password"
-                    Foreground="LightGray" />
+                    Text="Repeat/change password" />
                 <TextBox
                     x:Name="NewPassword_TextField"
                     Foreground="LightGray"
-                    Background="#222"
                     RevealPassword="False"
                     PasswordChar="•"/>
 
@@ -66,13 +59,11 @@
                         x:Name="AutoLogin_CheckBox"
                         Grid.Column="0"
                         Content="Auto login"
-                        Foreground="LightGray"
                         HorizontalAlignment="Left"/>
                     <CheckBox
                         x:Name="Host_CheckBox"
                         Grid.Column="1"
                         Content="Host"
-                        Foreground="LightGray"
                         HorizontalAlignment="Right"/>
                 </Grid>
 
@@ -82,22 +73,17 @@
                     Margin="0,10,0,0"
                     Content="Login"
                     CornerRadius="10"
-                    Foreground="LightGray"
                     FontSize="20"
                     Height="40"
                     Width="120"
-                    Background="MediumPurple"
-                    HorizontalAlignment="Center"
-                    HorizontalContentAlignment="Center"
-                    VerticalContentAlignment="Center"
                     Click="OnLoginClicked"/>
 
                 <TextBlock
                     x:Name="Status_Text"
-                    Margin="10,0,0,0"
                     Text="Status..."
                     Foreground="DimGray"
                     HorizontalAlignment="Center"/>
+
             </StackPanel>
         </StackPanel>
     </Border>
