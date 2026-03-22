@@ -2,7 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.PreviewWith>
         <ListBox
-            Classes="Messages"
             Width="200"
             Height="100">
             <TextBlock Text="1"/>
@@ -15,7 +14,7 @@
 
 
     <Style Selector="ListBox">
-        <Setter Property="Background" Value="#222"/>
+        <Setter Property="Background" Value="{StaticResource Brush.BackgroundInner}"/>
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="0,0,0,0"/>
     </Style>
@@ -25,18 +24,19 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Padding" Value="10,1,0,1" />
         <Setter Property="Margin" Value="0" />
-    </Style>
-    <Style Selector="ListBox TextBlock">
-        <Setter Property="Foreground" Value="MediumPurple"/>
+        <Setter Property="Foreground" Value="Red"/>
     </Style>
 
-    <Style Selector="ListBox ListBoxItem:selected">
-        <Setter Property="Background" Value="Transparent"/>
+    <Style Selector="ListBox ListBoxItem:pointerover ContentPresenter">
+        <Setter Property="Foreground" Value="Red"/>
+        <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
     </Style>
 
-    <Style Selector="ListBox ListBoxItem:pointerover">
-        <Setter Property="Background" Value="Transparent"/>
+    <Style Selector="ListBox ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Foreground" Value="Red"/>
+        <Setter Property="Background" Value="{StaticResource Brush.Select}"/>
     </Style>
+
 
 
 </Styles>

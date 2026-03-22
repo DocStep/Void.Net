@@ -10,6 +10,38 @@
         <local:ViewLocator/>
     </Application.DataTemplates>
 
+    <Application.Resources>
+
+        <!-- Colors -->
+        <Color x:Key="Color.Foreground">LightGray</Color>
+        <Color x:Key="Color.Background">#080808</Color>
+        <Color x:Key="Color.BackgroundInner">#181818</Color>
+        <Color x:Key="Color.Accent">MediumPurple</Color>
+        <Color x:Key="Color.AccentAlt">MediumOrchid</Color>
+        <Color x:Key="Color.Hover">#40444444</Color>
+        <Color x:Key="Color.Select">#40A0A0A0</Color>
+
+        <!-- Brushes -->
+        <SolidColorBrush x:Key="Brush.Foreground" Color="{StaticResource Color.Foreground}" />
+        <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}" />
+        <SolidColorBrush x:Key="Brush.BackgroundInner" Color="{StaticResource Color.BackgroundInner}" />
+        <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
+        <SolidColorBrush x:Key="Brush.AccentAlt" Color="{StaticResource Color.AccentAlt}" />
+        <SolidColorBrush x:Key="Brush.Hover" Color="{StaticResource Color.Hover}" />
+        <SolidColorBrush x:Key="Brush.Select" Color="{StaticResource Color.Select}" />
+
+        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource Color.Foreground}" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource Color.BackgroundInner}" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource Color.BackgroundInner}" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource Color.Accent}" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource Color.Accent}" />
+
+        <SolidColorBrush x:Key="TextControlCaretBrush" Color="{StaticResource Color.AccentAlt}" />
+
+
+    </Application.Resources>
+
+
     <Application.Styles>
         <FluentTheme />
 
@@ -21,21 +53,5 @@
         <StyleInclude Source="avares://Void.Net/Styles/ListBox_Users.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/ListBox_Rooms.axaml"/>
     </Application.Styles>
-
-    <Application.Resources>
-
-        <!-- Colors -->
-        <Color x:Key="Color.Background">#101010</Color>
-        <Color x:Key="Color.Foreground">LightGray</Color>
-        <Color x:Key="Color.Accent">MediumPurple</Color>
-        <Color x:Key="Color.AccentHover">MediumOrchid</Color>
-
-        <!-- Brushes -->
-        <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}" />
-        <SolidColorBrush x:Key="Brush.Foreground" Color="{StaticResource Color.Foreground}" />
-        <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
-        <SolidColorBrush x:Key="Brush.AccentHover" Color="{StaticResource Color.AccentHover}" />
-
-    </Application.Resources>
 
 </Application>

@@ -5,8 +5,8 @@
     xmlns:system="using:System"
     xmlns:voidnet="using:VoidNet"
     x:Class="AvaloniaUI.WindowChat"
-    Background="#111"
-    Foreground="Red"
+    Background="{StaticResource Brush.Background}"
+    Foreground="{StaticResource Brush.Foreground}"
     Width="900"
     Height="600"
     Title="WindowChat"
@@ -15,6 +15,7 @@
     <Window.Resources>
         <system:Double x:Key="HeaderHeight">32</system:Double>
         <GridLength x:Key="HeaderHeightL">32</GridLength>
+        <GridLength x:Key="OverlayMarginTop">40</GridLength>
     </Window.Resources>
 
     <!-- All -->
@@ -82,8 +83,7 @@
                                 <TextBlock
                                     Text="{Binding}"
                                     Height="15"
-                                    VerticalAlignment="Center"
-                                    Foreground="LightGray"/>
+                                    VerticalAlignment="Center"/>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
@@ -101,6 +101,7 @@
                         Text="Room"
                         Margin="15,0,0,0"
                         FontSize="18"
+                        VerticalAlignment="Center"
                         HorizontalAlignment="Left"/>
                 </Border>
 
@@ -142,8 +143,6 @@
 
                         <TextBox
                             x:Name="Text_TextField"
-                            Background="#101010"
-                            Foreground="LightGray"
                             KeyDown="TextField_KeyDown" />
 
                         <Button
@@ -168,7 +167,7 @@
         <!-- Overlay -->
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="{StaticResource HeaderHeightL}"/>
+                <RowDefinition Height="{StaticResource OverlayMarginTop}"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
@@ -183,7 +182,7 @@
                 <Border
                     Width="500"
                     Height="400"
-                    Background="#111"
+                    Background="{StaticResource Brush.Background}"
                     CornerRadius="8"
                     Padding="10"
                     HorizontalAlignment="Center"

@@ -63,7 +63,7 @@ public partial class WindowChat : Window {
             Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
         }
 
-        Text_TextField.Focus();
+        //Text_TextField.Focus();
         
 
         /// Net

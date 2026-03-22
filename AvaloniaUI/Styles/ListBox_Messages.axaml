@@ -14,8 +14,13 @@
     </Design.PreviewWith>
 
 
-    <Style Selector="ListBox.Messages ListBoxItem">
-        <Setter Property="IsEnabled" Value="False" />
+    <Style Selector="ListBox.Messages ListBoxItem:selected ContentPresenter">
+        <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox.Messages ListBoxItem:pointerover ContentPresenter">
+        <Setter Property="Foreground" Value="{StaticResource Brush.Accent}"/>
+        <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
     </Style>
 
 
