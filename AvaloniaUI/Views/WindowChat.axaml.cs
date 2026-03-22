@@ -291,29 +291,22 @@ public partial class WindowChat : Window {
     }
 
 
-    void OnDragOver (object? sender, RoutedEventArgs e) {
-
+    void OnDragOver (object? sender, DragEventArgs e) {
+        var files = e.DataTransfer.TryGetFiles();
+        if (files is not null) {
+            e.DragEffects = DragDropEffects.Copy;
+        } else {
+            e.DragEffects = DragDropEffects.None;
+        }
     }
-    public async void OnDrop (object? sender, RoutedEventArgs e) {
-        var filePaths = new List<string>();
-
-#if WINDOWS
-        if (e.PlatformArgs is not null && e.PlatformArgs.DragEventArgs.DataView.Contains(StandardDataFormats.StorageItems)) {
-            var items = await e.PlatformArgs.DragEventArgs.DataView.GetStorageItemsAsync();
-            if (items.Any()) {
-                foreach (var item in items) {
-                    if (item is StorageFile file)
-                    filePaths.Add(item.Path);
-                }
+    async void OnDrop (object? sender, DragEventArgs e) {
+        var files = e.DataTransfer.TryGetFiles();
+        if (files is not null) {
+            foreach (var file in files) {
+                var path = file.Path.LocalPath;
+                Text_TextField.Text = "/file " + path;
             }
         }
-#endif
-
-        string? filePath = filePaths.FirstOrDefault();
-
-        Text_TextField.Text = "/file " + filePath;
-        //Text_TextField.Focus();
-        //Activate();
     }
 
 

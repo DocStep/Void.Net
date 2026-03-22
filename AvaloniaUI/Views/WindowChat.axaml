@@ -109,7 +109,10 @@
                 <Grid
                     Grid.Column="1"
                     Grid.Row="1"
-                    RowDefinitions="*,Auto,Auto">
+                    RowDefinitions="*,Auto,Auto"
+                    DragDrop.AllowDrop="True"
+                    DragDrop.Drop="OnDrop"
+                    DragDrop.DragOver="OnDragOver">
 
                     <!-- Messages -->
                     <ListBox
