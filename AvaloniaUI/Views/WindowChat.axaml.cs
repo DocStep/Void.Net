@@ -25,7 +25,8 @@ public partial class WindowChat : Window {
             //Window.Title = NetConfig.NameChat(NetClient.instance.Config.login);
             this.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();
 
-            //Account_Button.Content = NetClient.instance.Config.login;
+            Account_Button.Content = NetClient.instance.Config.login;
+
             if (0 < NetClient.instance.Rooms.Count) {
                 RoomSelect(NetClient.instance.Rooms[0]);
             }
@@ -63,9 +64,6 @@ public partial class WindowChat : Window {
         UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
-
-
-        
 
 
         /// Net

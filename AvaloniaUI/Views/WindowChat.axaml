@@ -50,22 +50,30 @@
                     <Button
                         x:Name="Settings_Button"
                         Grid.Column="0"
-                        Content="⚙"
                         Width="30"
-                        Height="30"/>
+                        Height="30">
+                        <Image
+                            Source="{SvgImage /Assets/settings.svg}"
+                            Margin="4"/>
+                    </Button>
 
                     <Button
                         x:Name="Users_Button"
                         Grid.Column="1"
-                        Content="👥"
                         Width="30"
-                        Click="Users_OnClicked"/>
+                        Click="Users_OnClicked">
+                        <Image
+                            Source="{SvgImage /Assets/users.svg}"
+                            Margin="4"/>
+                    </Button>
 
                     <Button
                         x:Name="Account_Button"
                         Grid.Column="2"
                         Content="Account"
+                        FontSize="18"
                         Height="30"
+                        FontFamily="Consolas"
                         HorizontalAlignment="Stretch"/>
                 </Grid>
 
@@ -152,11 +160,12 @@
                             x:Name="Send_Button"
                             Grid.Column="1"
                             FontSize="24"
-                            Padding="5"
                             Height="32"
                             Width="{Binding $self.Height}"
                             Click="Send_OnClicked" >
-                            <Image Source="{SvgImage /Assets/send-horizontal.svg}" />
+                            <Image
+                                Source="{SvgImage /Assets/send-horizontal.svg}"
+                                Margin="4" />
                         </Button>
 
                     </Grid>

@@ -303,6 +303,7 @@ public class NetClient : NetMember {
                     queue = packet_Sync_Finished.queue;
 
                     de_Login_Accepted?.Invoke();
+                    LogInfo($"Logged as {Config.login}");
                     //de_Sync_Finished?.Invoke(packet_Sync_Finished);
                     /*for (int r = 0; r < Rooms.Count; r++) {
                         ChatMessage_Runtime chatMessage_Runtime = 

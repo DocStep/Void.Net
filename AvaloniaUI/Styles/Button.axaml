@@ -28,6 +28,9 @@
     <Style Selector="Button:pressed ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
+        <Setter Property="RenderTransform">
+            <ScaleTransform ScaleX="0.98" ScaleY="0.98"/>
+        </Setter>
     </Style>
 
 

@@ -35,6 +35,7 @@ public class Config {
     public static Config Init () {
         Config config = Load();
         if (config is null) config = Create();
+        config.name = config.login;
         return config;
     }
     public static Config Create () {

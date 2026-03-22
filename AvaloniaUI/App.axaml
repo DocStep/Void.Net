@@ -15,7 +15,7 @@
         <!-- Colors -->
         <Color x:Key="Color.Foreground">LightGray</Color>
         <Color x:Key="Color.Background">#080808</Color>
-        <Color x:Key="Color.BackgroundInner">#181818</Color>
+        <Color x:Key="Color.BackgroundInner">#101010</Color>
         <Color x:Key="Color.Accent">MediumPurple</Color>
         <Color x:Key="Color.AccentAlt">MediumOrchid</Color>
         <Color x:Key="Color.Hover">#40444444</Color>
@@ -38,6 +38,7 @@
 
         <SolidColorBrush x:Key="TextControlCaretBrush" Color="{StaticResource Color.AccentAlt}" />
 
+        <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource Color.Accent}" />
 
     </Application.Resources>
 

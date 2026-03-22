@@ -16,6 +16,8 @@
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
     <AvaloniaResource Include="..\src\**" />
+    <AvaloniaResource Include="..\src\settings.svg" Link="Assets/settings.svg" />
+    <AvaloniaResource Include="..\src\users.svg" Link="Assets/users.svg" />
     <AvaloniaResource Include="..\src\send-horizontal.svg" Link="Assets/send-horizontal.svg" />
   </ItemGroup>
 

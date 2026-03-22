@@ -573,10 +573,15 @@ public sealed class NetServer : NetMember {
     }
     public List<TcpClient> clientsToSend_Except (List<Guid> guids, Guid guid) {
         List<TcpClient> tcpClients = new List<TcpClient>();
+        var list = ClientsLoggedIn.Keys.ToList();
         for (int g = 0; g < guids.Count; g++) {
-            if (guids[g] == guid) continue;
+            //if (guids[g] == guid) continue;
             TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
-            if (tcpClient != null) tcpClients.Add(tcpClient);
+            if (tcpClient is not null) {
+                tcpClients.Add(tcpClient);
+                int index = list.IndexOf(tcpClient);
+                LogError($"{list.IndexOf(tcpClient)} {ClientsLoggedIn[tcpClient].name} {ClientsLoggedIn[tcpClient].guid}");
+            }
         }
         return tcpClients;
     }
