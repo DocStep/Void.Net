@@ -9,7 +9,9 @@
         <Setter Property="FontFamily" Value="Consolas"/>
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="Padding" Value="0,0,0,0"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Margin" Value="0,0,0,0"/>
+        <Setter Property="Foreground"
+                Value="{Binding Background, RelativeSource={RelativeSource AncestorType=Window}}"/>
         <Setter Property="Background" Value="MediumPurple"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -19,11 +21,11 @@
         <Setter Property="CornerRadius" Value="6"/>
     </Style>
 
-    <Style Selector="Button:pointerover /template/ ContentPresenter">
+    <Style Selector="Button:pointerover ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
     </Style>
 
-    <Style Selector="Button:pressed /template/ ContentPresenter">
+    <Style Selector="Button:pressed ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
     </Style>
 

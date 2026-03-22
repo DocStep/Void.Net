@@ -21,7 +21,6 @@ public partial class WindowChat : Window {
     public WindowChat () {
         InitializeComponent();
 
-
         Loaded += (s, e) => {
             //Window.Title = NetConfig.NameChat(NetClient.instance.Config.login);
             this.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();

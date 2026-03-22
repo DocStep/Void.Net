@@ -15,7 +15,7 @@
 
 
     <Style Selector="ListBox.Users">
-        <Setter Property="Background" Value="#202020"/>
+        <Setter Property="Background" Value="#222"/>
     </Style>
 
     <Style Selector="ListBox.Users ListBoxItem">

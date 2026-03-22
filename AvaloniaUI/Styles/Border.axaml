@@ -10,6 +10,7 @@
     <Style Selector="Border">
         <Setter Property="Margin" Value="0"/>
         <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="10"/>
     </Style>
 
 

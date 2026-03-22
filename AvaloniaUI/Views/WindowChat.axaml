@@ -5,44 +5,47 @@
     xmlns:system="using:System"
     xmlns:voidnet="using:VoidNet"
     x:Class="AvaloniaUI.WindowChat"
-    Background="Black"
+    Background="#111"
+    Foreground="Red"
     Width="900"
     Height="600"
     Title="WindowChat"
     ExtendClientAreaToDecorationsHint="True">
 
     <Window.Resources>
-        <system:Double x:Key="HeaderHeightI">35</system:Double>
-        <GridLength x:Key="HeaderHeight">35</GridLength>
+        <system:Double x:Key="HeaderHeight">32</system:Double>
+        <GridLength x:Key="HeaderHeightL">32</GridLength>
     </Window.Resources>
 
-
+    <!-- All -->
     <Grid>
-        <!-- Header -->
-        <Grid
-            x:Name="Header"
-            Height="{StaticResource HeaderHeightI}"
-            VerticalAlignment="Top"
-            PointerPressed="Header_PointerPressed">
-        </Grid>
 
         <!-- Main -->
-        <Grid
-            Grid.Row="1"
-            Margin="5,5,5,5"
-            ColumnDefinitions="200,*"
-            ColumnSpacing="8">
+        <Grid>
 
-            <!-- Left -->
+            <!-- Header -->
             <Grid
-                Grid.Column="0"
+                x:Name="Header"
+                Height="{StaticResource HeaderHeight}"
+                VerticalAlignment="Top"
+                PointerPressed="Header_PointerPressed">
+            </Grid>
+
+            <!-- Main -->
+            <Grid
+                Margin="5,5,5,5"
+                ColumnDefinitions="200,*"
+                ColumnSpacing="5"
                 RowDefinitions="Auto,*"
-                RowSpacing="8">
+                RowSpacing="5">
+
+                <!-- Menu -->
                 <Grid
-                    Grid.Row="0"
+                    Height="{StaticResource HeaderHeight}"
                     ColumnDefinitions="Auto,Auto,*"
                     ColumnSpacing="4"
                     VerticalAlignment="Stretch">
+
                     <Button
                         x:Name="Settings_Button"
                         Grid.Column="0"
@@ -65,33 +68,31 @@
                         HorizontalAlignment="Stretch"/>
                 </Grid>
 
-                <ListBox
-                    x:Name="Rooms_ListView"
-                    Classes="Rooms"
-                    Grid.Row="1"
-                    Background="#101010"
-                    SelectionChanged="Rooms_ListView_SelectionChanged">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock
-                                Text="{Binding}"
-                                FontSize="16"
-                                Height="15"
-                                VerticalAlignment="Center"
-                                Foreground="LightGray"/>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
+                <!-- Left -->
+                <Grid
+                    Grid.Column="0"
+                    Grid.Row="1">
 
-            <!-- Right -->
-            <Grid
-                Grid.Column="1"
-                RowDefinitions="30,*,Auto,Auto"
-                RowSpacing="5">
+                    <ListBox
+                        x:Name="Rooms_ListView"
+                        Classes="Rooms"
+                        SelectionChanged="Rooms_ListView_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock
+                                    Text="{Binding}"
+                                    Height="15"
+                                    VerticalAlignment="Center"
+                                    Foreground="LightGray"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                </Grid>
 
                 <!-- Room Name -->
                 <Border
+                    Grid.Column="1"
                     Grid.Row="0"
                     CornerRadius="4"
                     IsHitTestVisible="False">
@@ -100,143 +101,159 @@
                         Text="Room"
                         Margin="15,0,0,0"
                         FontSize="18"
-                        VerticalAlignment="Center"
                         HorizontalAlignment="Left"/>
                 </Border>
 
-                <!-- Messages -->
-                <ListBox
-                    x:Name="Messages_ListView"
-                    Classes="Messages"
-                    Grid.Row="1">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock
-                                Text="{Binding}"/>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-                <!-- Status -->
-                <TextBlock
-                    x:Name="Status_Text"
-                    Grid.Row="2"
-                    Padding="5,0,0,0"
-                    FontSize="16"
-                    Foreground="DimGray"
-                    Text="Status..."/>
-
-                <!-- Input -->
+                <!-- Right -->
                 <Grid
-                    Grid.Row="3"
-                    ColumnDefinitions="*,Auto"
-                    ColumnSpacing="4">
-                    <TextBox
-                        x:Name="Text_TextField"
-                        Background="#101010"
-                        Foreground="LightGray"
-                        KeyDown="TextField_KeyDown" />
-
-                    <Button
-                        x:Name="Send_Button"
-                        Grid.Column="1"
-                        Content=">"
-                        Height="32"
-                        Width="{Binding $self.Height}"
-                        Click="Send_OnClicked"/>
-                    </Grid>
-                </Grid>
-            </Grid>
-
-            <!-- Overlay -->
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="{StaticResource HeaderHeight}"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0" />
-
-                <Grid
-                    x:Name="UsersOverlay"
+                    Grid.Column="1"
                     Grid.Row="1"
-                    Background="#B0000000"
-                    IsVisible="False"
-                    PointerPressed="UsersHide">
-                    <Border
-                        Width="500"
-                        Height="400"
-                        Background="#101010"
-                        CornerRadius="8"
-                        Padding="10"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        PointerPressed="UsersOverlay_OnClicked">
-                        <Grid
-                            ColumnDefinitions="*,*"
-                            RowDefinitions="Auto,*"
-                            ColumnSpacing="10">
+                    RowDefinitions="*,Auto,Auto">
 
-                            <!-- Online -->
-                            <TextBlock
-                                Text="Online"
-                                Grid.Column="0"
-                                Margin="10,0,0,5"
-                                Foreground="LightGray"/>
-                            <ListBox
-                                x:Name="UsersOnline_ListView"
-                                Classes="Users"
-                                Grid.Row="1"
-                                Grid.Column="0">
+                    <!-- Messages -->
+                    <ListBox
+                        x:Name="Messages_ListView"
+                        Classes="Messages"
+                        Grid.Column="1"
+                        Grid.Row="0">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
 
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" />
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
+                    <!-- Status -->
+                    <TextBlock
+                        x:Name="Status_Text"
+                        Grid.Column="1"
+                        Grid.Row="1"
+                        Padding="5,0,0,0"
+                        FontSize="16"
+                        Foreground="DimGray"
+                        Text="Status..."/>
 
-                                <ListBox.ContextFlyout>
-                                    <MenuFlyout>
-                                        <MenuItem
-                                            Header="Start chat"
-                                            Click="RoomStart" />
-                                    </MenuFlyout>
-                                </ListBox.ContextFlyout>
-                            </ListBox>
+                    <!-- Input -->
+                    <Grid
+                        Grid.Column="1"
+                        Grid.Row="2"
+                        ColumnDefinitions="*,Auto"
+                        ColumnSpacing="4">
 
-                            <!-- All -->
-                            <TextBlock
-                                Text="All"
-                                Grid.Column="1"
-                                Margin="10,0,0,5"
-                                Foreground="LightGray"/>
-                            <ListBox
-                                x:Name="UsersAll_ListView"
-                                Classes="Users"
-                                Grid.Row="1"
-                                Grid.Column="1">
+                        <TextBox
+                            x:Name="Text_TextField"
+                            Background="#101010"
+                            Foreground="LightGray"
+                            KeyDown="TextField_KeyDown" />
 
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" />
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
+                        <Button
+                            x:Name="Send_Button"
+                            Grid.Column="1"
+                            FontSize="24"
+                            Padding="5"
+                            Height="32"
+                            Width="{Binding $self.Height}"
+                            Click="Send_OnClicked" >
+                            <Image Source="{SvgImage /Assets/send-horizontal.svg}" />
+                        </Button>
 
-                                <ListBox.ContextFlyout>
-                                    <MenuFlyout>
-                                        <MenuItem
-                                            x:DataType="voidnet:ClientInfo"
-                                            Header="Start chat"
-                                            Click="RoomStart" />
-                                    </MenuFlyout>
-                                </ListBox.ContextFlyout>
-                            </ListBox>
+                    </Grid>
 
-                        </Grid>
-                    </Border>
                 </Grid>
-            </Grid>
 
+            </Grid>
 
         </Grid>
-    </Window>
+
+        <!-- Overlay -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="{StaticResource HeaderHeightL}"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" />
+
+            <Grid
+                x:Name="UsersOverlay"
+                Grid.Row="1"
+                Background="#B0000000"
+                IsVisible="False"
+                PointerPressed="UsersHide">
+                <Border
+                    Width="500"
+                    Height="400"
+                    Background="#111"
+                    CornerRadius="8"
+                    Padding="10"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    PointerPressed="UsersOverlay_OnClicked">
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        RowDefinitions="Auto,*"
+                        ColumnSpacing="10">
+
+                        <!-- Online -->
+                        <TextBlock
+                            Text="Online"
+                            Grid.Column="0"
+                            Margin="10,0,0,5"
+                            Foreground="LightGray"/>
+                        <ListBox
+                            x:Name="UsersOnline_ListView"
+                            Classes="Users"
+                            Grid.Row="1"
+                            Grid.Column="0">
+
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+
+                            <ListBox.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuItem
+                                        Header="Start chat"
+                                        Click="RoomStart" />
+                                </MenuFlyout>
+                            </ListBox.ContextFlyout>
+                        </ListBox>
+
+                        <!-- All -->
+                        <TextBlock
+                            Text="All"
+                            Grid.Column="1"
+                            Margin="10,0,0,5"
+                            Foreground="LightGray"/>
+                        <ListBox
+                            x:Name="UsersAll_ListView"
+                            Classes="Users"
+                            Grid.Row="1"
+                            Grid.Column="1">
+
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+
+                            <ListBox.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuItem
+                                        x:DataType="voidnet:ClientInfo"
+                                        Header="Start chat"
+                                        Click="RoomStart" />
+                                </MenuFlyout>
+                            </ListBox.ContextFlyout>
+                        </ListBox>
+
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+    </Grid>
+
+</Window>

@@ -13,20 +13,6 @@
     <Application.Styles>
         <FluentTheme />
 
-        <Style Selector="TextBlock">
-            <Setter Property="FontFamily" Value="Consolas"/>
-            <Setter Property="FontSize" Value="16"/>
-        </Style>
-
-
-
-        <Style Selector="Button">
-            <Setter Property="FontFamily" Value="Consolas"/>
-            <Setter Property="FontSize" Value="18"/>
-        </Style>
-
-
-
         <StyleInclude Source="avares://Void.Net/Styles/Button.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/TextBlock.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/TextBox.axaml"/>
@@ -35,5 +21,21 @@
         <StyleInclude Source="avares://Void.Net/Styles/ListBox_Users.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/ListBox_Rooms.axaml"/>
     </Application.Styles>
+
+    <Application.Resources>
+
+        <!-- Colors -->
+        <Color x:Key="Color.Background">#101010</Color>
+        <Color x:Key="Color.Foreground">LightGray</Color>
+        <Color x:Key="Color.Accent">MediumPurple</Color>
+        <Color x:Key="Color.AccentHover">MediumOrchid</Color>
+
+        <!-- Brushes -->
+        <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}" />
+        <SolidColorBrush x:Key="Brush.Foreground" Color="{StaticResource Color.Foreground}" />
+        <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
+        <SolidColorBrush x:Key="Brush.AccentHover" Color="{StaticResource Color.AccentHover}" />
+
+    </Application.Resources>
 
 </Application>

@@ -1,19 +1,20 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:AvaloniaUI.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
-        x:Class="AvaloniaUI.Views.WindowLogin"
-        x:DataType="vm:WindowLogin_ViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Background="#00000000"
-        Width="400"
-        Height="450"
-        Title="AvaloniaUI"
-        CanResize="False"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="32">
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:AvaloniaUI.ViewModels"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450"
+    x:Class="AvaloniaUI.Views.WindowLogin"
+    x:DataType="vm:WindowLogin_ViewModel"
+    Icon="/Assets/avalonia-logo.ico"
+    Background="Transparent"
+    Width="400"
+    Height="450"
+    Title="AvaloniaUI"
+    CanResize="False"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaTitleBarHeightHint="32">
 
     <Design.DataContext>
         <vm:WindowLogin_ViewModel/>
@@ -21,9 +22,9 @@
 
     <Border
         Background="#111"
-        CornerRadius="10"
-        PointerPressed="DragWindow"
-        Grid.Row="1">
+        CornerRadius="8"
+        PointerPressed="DragWindow">
+
         <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Center">
             <StackPanel Margin="50,0,50,0" Spacing="10">
                 <TextBlock
