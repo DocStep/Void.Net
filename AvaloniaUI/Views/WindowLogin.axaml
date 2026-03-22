@@ -29,45 +29,32 @@
                 <TextBlock
                     Text="Void.Net"
                     Foreground="MediumPurple"
-                    FontFamily="Consolas"
                     FontSize="30" HorizontalAlignment="Center"/>
 
                 <TextBlock
                     Margin="10,0,0,0"
                     Text="Login"
-                    FontFamily="Consolas"
-                    FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
                     x:Name="Login_TextField"
-                    FontSize="16"
                     Foreground="LightGray"
-                    FontFamily="Consolas"
                     Background="#222"/>
                 <TextBlock
                     Margin="10,0,0,0"
                     Text="Password"
-                    FontFamily="Consolas"
-                    FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
                     x:Name="Password_TextField"
-                    FontSize="16"
-                    FontFamily="Consolas"
                     Foreground="LightGray"
                     Background="#222"
                     RevealPassword="False"
                     PasswordChar="•"/>
                 <TextBlock
                     Margin="10,0,0,0"
-                    FontFamily="Consolas"
                     Text="Repeat/change password"
-                    FontSize="16"
                     Foreground="LightGray" />
                 <TextBox
                     x:Name="NewPassword_TextField"
-                    FontSize="16"
-                    FontFamily="Consolas"
                     Foreground="LightGray"
                     Background="#222"
                     RevealPassword="False"
@@ -92,7 +79,6 @@
                     x:Name="Login_Button"
                     Classes="main"
                     Margin="0,10,0,0"
-                    FontFamily="Consolas"
                     Content="Login"
                     CornerRadius="10"
                     Foreground="LightGray"
@@ -109,8 +95,6 @@
                     x:Name="Status_Text"
                     Margin="10,0,0,0"
                     Text="Status..."
-                    FontFamily="Consolas"
-                    FontSize="16"
                     Foreground="DimGray"
                     HorizontalAlignment="Center"/>
             </StackPanel>

@@ -1,0 +1,26 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <ListBox
+            Classes="Room"
+            Width="200"
+            Height="100">
+            <TextBlock Text="1"/>
+            <TextBlock Text="22"/>
+            <TextBlock Text="333"/>
+            <TextBlock Text="4444"/>
+            <TextBlock Text="55555"/>
+        </ListBox>
+    </Design.PreviewWith>
+
+
+    <Style Selector="ListBox.Users">
+        <Setter Property="Background" Value="#202020"/>
+    </Style>
+
+    <Style Selector="ListBox.Users ListBoxItem">
+        <Setter Property="Height" Value="30" />
+    </Style>
+
+
+</Styles>

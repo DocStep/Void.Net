@@ -11,6 +11,8 @@ using System.Linq;
 using System;
 using System.IO;
 using Avalonia.VisualTree;
+using System.Collections.Specialized;
+using Avalonia.Media;
 
 namespace AvaloniaUI;
 
@@ -19,16 +21,12 @@ public partial class WindowChat : Window {
     public WindowChat () {
         InitializeComponent();
 
+
         Loaded += (s, e) => {
             //Window.Title = NetConfig.NameChat(NetClient.instance.Config.login);
             this.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();
 
-            Account_Button.Content = NetClient.instance.Config.login;
-
-            /*if (0 < NetClient.instance.Rooms.Count) {
-                Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
-                Rooms_ListView.ScrollToEnd();
-            }*/
+            //Account_Button.Content = NetClient.instance.Config.login;
         };
         SizeChanged += (s, e) => {
             resizeReleaseTimer.Stop();
@@ -59,17 +57,13 @@ public partial class WindowChat : Window {
         UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
-
-
-
         Messages_ListView.ResourcesChanged += Messages_ListView_ResourcesChanged;
+
 
         if (0 < NetClient.instance.Rooms.Count) {
             Rooms_ListView.SelectedItem = NetClient.instance.Rooms[0];
-            //Rooms_ListView.ScrollToEnd();
         }
 
-        Messages_ListView.SelectionChanged += Messages_ListView_SelectionChanged;
         Text_TextField.Focus();
         
 
@@ -81,11 +75,6 @@ public partial class WindowChat : Window {
 
     }
 
-
-    private void Messages_ListView_SelectionChanged (object? sender, SelectionChangedEventArgs e) {
-        e.Handled = true;
-
-    }
 
     System.Timers.Timer resizeReleaseTimer = new System.Timers.Timer(200) { AutoReset = false };
     private DateTime lastDate;
@@ -108,15 +97,6 @@ public partial class WindowChat : Window {
         list.SelectedItem = text.DataContext;
     }
 
-    /*public void UserStartChat (object? sender, RoutedEventArgs e) {
-        var item = (MenuItem)sender;
-        if (item is null) return;
-        var user = item.CommandParameter;
-        if (user is null) return;
-
-        
-        Console.WriteLine($"debug start chat: {user.ToString()}");
-    }*/
 
     private async void RoomStart (object? sender, RoutedEventArgs e) {
         ClientInfo? infoOnline = UsersOnline_ListView.SelectedItem as ClientInfo;
@@ -185,7 +165,7 @@ public partial class WindowChat : Window {
             return;
         }
 
-        string text = Text_TextField.Text;
+        string text = Text_TextField.Text!;
         if (string.IsNullOrEmpty(text)) return;
 
         string textTrimed = text.Trim();
@@ -228,7 +208,7 @@ public partial class WindowChat : Window {
 
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
                         await NetClient.instance.SendMessage_Shared(
-                        NetClient.instance.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
+                            NetClient.instance.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
                         Status_Text.Text = string.Empty;
 
                         return;
@@ -252,21 +232,6 @@ public partial class WindowChat : Window {
         return NetClient.instance.RoomGuids[roomSelectedI];
     }
 
-    /*public async void OnAddMessage (object? sender, RoutedEventArgs e) {
-        VisualElement lastView = Messages_ListView.FindByName<VisualElement>("Message_Item");
-        if (lastView != null) {
-            lastView.Opacity = 0;
-            await lastView.FadeTo(1, 50);
-        }
-    }*/
-
-
-    private void Messages_Changed () {
-        var list = NetClient.instance.Rooms[roomSelectedI].Messages;
-        if (list.Count == 0) return;
-
-        Messages_ListView.ScrollIntoView(list[^1]);
-    }
 
 
     internal async void Server_Status_Received (string message) {
@@ -277,24 +242,14 @@ public partial class WindowChat : Window {
     }
 
 
-    /*internal void RoomSelectAt (int idx) {
-        if (idx < 0) return;
-
-        roomSelectedI = idx;
-        Room room = NetClient.instance.Rooms[idx];
-        RoomSelect(room);
-    }*/
     void RoomSelect (Room room) {
         if (Rooms_ListView.SelectedItem is not null) {
-            ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= 
-                (s, e) => Messages_Changed();
+            ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= Messages_Changed;
         }
-        room.Messages.CollectionChanged += (s, e) => Messages_Changed();
+        room.Messages.CollectionChanged += Messages_Changed;
         Rooms_ListView.SelectedItem = room;
 
         Room_Text.Text = room.ToString();
-
-        //Messages_ListView.ItemsSource = null;
 
         ParseForDateTime(room.Messages);
         int count = 0;
@@ -304,11 +259,14 @@ public partial class WindowChat : Window {
         }
 
         Messages_ListView.ItemsSource = room.Messages;
-        Messages_ListView.ScrollToEnd();
-        //Messages_ListView.UpdateLayout();
-        
-        //Console.WriteLine($"Room: {room.name} ({room.Messages.Count})");
+        //Messages_ListView.ScrollToEnd();
+        Messages_ListView.ScrollIntoView(Messages_ListView.Items[^1]!);
     }
+
+    private void Messages_Changed (object? sender, NotifyCollectionChangedEventArgs e) {
+        
+    }
+
     void ParseForDateTime (System.Collections.ObjectModel.ObservableCollection<Chat_Message> Messages) {
         for (int i = Messages.Count-1; 0 <= i; i--) {
             if (Messages[i] is Chat_Message_TimeStamp)

@@ -15,8 +15,7 @@ public static class LibAvalonia {
     public static void ApplyButtonStyle (Button button) {
         if (button is null) return;
 
-        button.FontFamily = new FontFamily("Consolas");
-        button.FontSize = 18;
+        //button.FontSize = 18;
 
         // Base colors
         button.Background = Brushes.MediumPurple;
@@ -31,8 +30,7 @@ public static class LibAvalonia {
     public static void Button_Actions (this Button button) {
         if (button is null) return;
 
-        button.FontFamily = new FontFamily("Consolas");
-        button.FontSize = 18;
+        //button.FontSize = 18;
         button.Background = Brushes.MediumPurple;
         button.Foreground = Brushes.LightGray;
 

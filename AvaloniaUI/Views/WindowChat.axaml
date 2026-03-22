@@ -27,20 +27,20 @@
                 <Grid
                     Grid.Row="0"
                     ColumnDefinitions="Auto,*"
-                    ColumnSpacing="5">
+                    ColumnSpacing="5"
+                    VerticalAlignment="Stretch">
                     <Button
                         x:Name="Settings_Button"
                         Grid.Column="0"
-                        Content="⚙"/>
+                        Content="⚙"
+                        Width="30"
+                        Height="30"/>
 
                     <Button
                         x:Name="Account_Button"
                         Grid.Column="1"
                         Content="Account"
-                        FontFamily="Consolas"
-                        HorizontalContentAlignment="Center"
-                        FontSize="16"
-                        Foreground="LightGray"
+                        Height="30"
                         HorizontalAlignment="Stretch"/>
                 </Grid>
 
@@ -48,11 +48,8 @@
                     x:Name="Users_Button"
                     Grid.Row="1"
                     Content="👥 Users"
-                    FontFamily="Consolas"
-                    FontSize="16"
-                    Foreground="LightGray"
+                    Height="30"
                     HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
                     Click="Users_OnClicked"/>
 
                 <ListBox
@@ -65,7 +62,6 @@
                         <DataTemplate>
                             <TextBlock
                                 Text="{Binding}"
-                                FontFamily="Consolas"
                                 FontSize="16"
                                 Height="15"
                                 VerticalAlignment="Center"
@@ -111,7 +107,6 @@
                     x:Name="Status_Text"
                     Grid.Row="2"
                     Padding="5,0,0,0"
-                    FontFamily="Consolas"
                     FontSize="16"
                     Foreground="DimGray"
                     Text="Status..."/>
@@ -127,10 +122,13 @@
                         Foreground="LightGray"
                         KeyDown="TextField_KeyDown" />
 
-                    <Button x:Name="Send_Button"
-                            Grid.Column="1"
-                            Content=">"
-                            Click="Send_OnClicked"/>
+                    <Button
+                        x:Name="Send_Button"
+                        Grid.Column="1"
+                        Content=">"
+                        Height="30"
+                        Width="{Binding Height, RelativeSource={RelativeSource Self}}"
+                        Click="Send_OnClicked"/>
                     </Grid>
                 </Grid>
             </Grid>

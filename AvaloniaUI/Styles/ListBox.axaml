@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.PreviewWith>
+        <ListBox
+            Classes="Messages"
+            Width="200"
+            Height="100">
+            <TextBlock Text="1"/>
+            <TextBlock Text="22"/>
+            <TextBlock Text="333"/>
+            <TextBlock Text="4444"/>
+            <TextBlock Text="55555"/>
+        </ListBox>
+    </Design.PreviewWith>
+
+
+    <Style Selector="ListBox">
+        <Setter Property="Background" Value="#101010"/>
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Padding" Value="0,0,0,0"/>
+    </Style>
+
+    <Style Selector="ListBox ListBoxItem">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="10,1,0,1" />
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="ListBox TextBlock">
+        <Setter Property="Foreground" Value="MediumPurple"/>
+    </Style>
+
+    <Style Selector="ListBox ListBoxItem:selected">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+    <Style Selector="ListBox ListBoxItem:pointerover">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+
+</Styles>
