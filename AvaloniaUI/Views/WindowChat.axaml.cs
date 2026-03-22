@@ -292,12 +292,12 @@ public partial class WindowChat : Window {
 
 
     void OnDragOver (object? sender, DragEventArgs e) {
-        var files = e.DataTransfer.TryGetFiles();
-        if (files is not null) {
-            e.DragEffects = DragDropEffects.Copy;
-        } else {
-            e.DragEffects = DragDropEffects.None;
-        }
+        //var files = e.DataTransfer.TryGetFiles();
+        //if (files is not null) {
+        //    e.DragEffects = DragDropEffects.Copy;
+        //} else {
+        //    e.DragEffects = DragDropEffects.None;
+        //}
     }
     async void OnDrop (object? sender, DragEventArgs e) {
         var files = e.DataTransfer.TryGetFiles();

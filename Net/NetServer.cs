@@ -36,6 +36,7 @@ public sealed class NetServer : NetMember {
         if (!res) LogError($"Can't add tcpClient {clientInfo}");
     }
     public void InfoLoggedRemove (TcpClient tcpClient) {
+        Console.WriteLine($"InfoLoggedRemove");
         if (ClientsLoggedIn.ContainsKey(tcpClient)) 
             ClientsLoggedIn.Remove(tcpClient);
         else LogError($"Can't remove tcpClient");
@@ -100,7 +101,7 @@ public sealed class NetServer : NetMember {
 
     /*protected override async Task HandleClient (TcpClient tcpClient, bool debug) {
         await base.HandleClient(tcpClient, debug);
-        await ClientDisconnect(tcpClient);
+        await Client_Disconnected(tcpClient);
     }*/
 
 
@@ -622,7 +623,7 @@ public sealed class NetServer : NetMember {
 
         ClientInfo clientInfo = Tcp_Info(tcpClient);
         string payloadString = NetConfig.message_clientDisconnected(clientInfo.name);
-        LogWarning(payloadString);
+        //LogWarning(payloadString);
 
         /// Disconect for Client
         /*if (tcpClient.Connected) 
