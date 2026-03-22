@@ -16,13 +16,14 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="Height" Value="30"/>
+        <Setter Property="CornerRadius" Value="6"/>
     </Style>
 
-    <Style Selector="Button:pointerover">
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
     </Style>
 
-    <Style Selector="Button:pressed">
+    <Style Selector="Button:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="MediumOrchid"/>
     </Style>
 

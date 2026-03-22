@@ -325,7 +325,7 @@ public partial class WindowChat : Window {
         }
 #endif
 
-        string filePath = filePaths.FirstOrDefault();
+        string? filePath = filePaths.FirstOrDefault();
 
         Text_TextField.Text = "/file " + filePath;
         //Text_TextField.Focus();
@@ -333,7 +333,11 @@ public partial class WindowChat : Window {
     }
 
 
-
+    private void Header_PointerPressed (object sender, PointerPressedEventArgs e) {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) {
+            BeginMoveDrag(e);
+        }
+    }
 
     /*private async void RoomDelete (object sender, EventArgs e) {
     Guid roomGuid = MauiProgram.Client.Rooms[RoomsList.SelectedIndex].chatGuid;
