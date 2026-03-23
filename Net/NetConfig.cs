@@ -134,7 +134,8 @@ public static class NetConfig {
     
 
 
-    public static readonly string message_alreadyConnected = $"Already connected";
+    public static string message_alreadyConnected (string login) => $"Already connected {login}";
+    public static readonly string message_alreadyConnectedLogin = $"Already connected";
     public static readonly string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
     public static readonly string message_connecting = $"Connecting";
     public static readonly string message_connected = $"Connected";

@@ -22,6 +22,12 @@ Console.WriteLine($"{}");
 	- [ ] connect - already connected (but no in users) 
 
 
+- start connect doc
+- start connect test
+- close test
+- start
+- connect test -> connected test + already connected, no login
+
 
 
 

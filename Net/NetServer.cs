@@ -113,7 +113,6 @@ public sealed class NetServer : NetMember {
                     string payloadString = NetConfig.ToPayloadString(payload);
                     Packet_Login_Request message_Login_Request = Json.ToObj<Packet_Login_Request>(payloadString);
                     ClientInfo clientInfo = login_info(message_Login_Request.login);
-
                     Packet_ServerMessage_Status packet_ServerMessage_Status = null;
                     switch (CanConnectClient(tcpClient, message_Login_Request, clientInfo)) {
                         case LoginCodes.Accepted:
@@ -138,7 +137,7 @@ public sealed class NetServer : NetMember {
                             break;
                         case LoginCodes.AlreadyConnected:
                             packet_ServerMessage_Status = 
-                                new Packet_ServerMessage_Status(NetConfig.message_alreadyConnected);
+                                new Packet_ServerMessage_Status(NetConfig.message_alreadyConnected(message_Login_Request.login));
                             break;
                         case LoginCodes.InvalidPassword:
                             packet_ServerMessage_Status = 
@@ -239,7 +238,7 @@ public sealed class NetServer : NetMember {
                         Room roomChanged = roomsChanged.ElementAt(r);
                         for (int u = 0; u < roomChanged.MemberGuids.Count; u++) {
                             Guid memberGuidToUpdate = roomChanged.MemberGuids[u];
-                            KeyValuePair<TcpClient, ClientInfo> clientKV = guid_clientInfoKV(memberGuidToUpdate);
+                            KeyValuePair<TcpClient, ClientInfo> clientKV = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == memberGuidToUpdate);
                             if (clientKV.Key == null) continue;
 
                             if (!clientsRoomsToSend.ContainsKey(memberGuidToUpdate))
@@ -252,7 +251,7 @@ public sealed class NetServer : NetMember {
                     /// Update Except Client
                     foreach (var roomKV in clientsRoomsToSend) {
                         Guid guid = roomKV.Key;
-                        TcpClient tcpClientToUpdate = guid_clientInfoKV(roomKV.Key).Key;
+                        TcpClient tcpClientToUpdate = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == roomKV.Key).Key;
                         if (tcpClientToUpdate == tcpClient) continue;
 
                         await SendMessage(tcpClientToUpdate, PacketTypes.Sync_Server_Rooms, roomKV.Value.ToJson().ToPayload(), true);
@@ -358,7 +357,7 @@ public sealed class NetServer : NetMember {
                     RoomMeta roomMeta = new RoomMeta(room);
                     await SendMessage(tcpClient, PacketTypes.Room_Create, roomMeta.ToJson());
 
-                    TcpClient tcpClientWith = guid_clientInfoKV(userGuidTarget).Key;
+                    TcpClient tcpClientWith = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == userGuidTarget).Key;
                     if (tcpClientWith == default) return;
                     await SendMessage(tcpClientWith, PacketTypes.Room_Create, roomMeta.ToJson());
                 }
@@ -502,21 +501,28 @@ public sealed class NetServer : NetMember {
 
 
     public LoginCodes CanConnectClient (TcpClient tcpClient, Packet_Login_Request message_Login_Request, ClientInfo clientInfo) {
-        if (!NetConfig.isValidVersion(message_Login_Request.netVersion, NetConfig.versionMin, NetConfig.versionMax)) 
+        if (!NetConfig.isValidVersion(message_Login_Request.netVersion, NetConfig.versionMin, NetConfig.versionMax))
             return LoginCodes.Version_Incompatible;
-        
-        if (!NetConfig.isValidPassword(message_Login_Request.password)) 
+
+        if (!NetConfig.isValidPassword(message_Login_Request.password))
             return LoginCodes.InvalidPassword;
 
-        if (clientInfo != null) {
+        if (clientInfo is not null) {
             /// Registered
-            ClientInfo clientInfoLogged = login_clientInfoKV(message_Login_Request.login).Value;
-            if (clientInfoLogged is not null) {
-                Console_WriteUsers();
-                return LoginCodes.AlreadyConnected;
+            KeyValuePair<TcpClient, ClientInfo> clientKV = ClientsLoggedIn.FirstOrDefault(x => x.Value.login == message_Login_Request.login);
+
+            /// Connected
+            if (clientKV.Key is not null) {
+                if (clientKV.Key.Connected) {
+                    /// Connected
+                    Console_WriteUsers();
+                    return LoginCodes.AlreadyConnected;
+                } else {
+                    InfoLoggedRemove(clientKV.Key);
+                }
             }
 
-            if (!PasswordHasher.Verify(message_Login_Request.password, clientInfo)) 
+            if (!PasswordHasher.Verify(message_Login_Request.password, clientInfo))
                 return LoginCodes.WrongPassword;
         } else {
             /// Not registered
@@ -586,16 +592,7 @@ public sealed class NetServer : NetMember {
         return tcpClients;
     }
 
-    private KeyValuePair<TcpClient, ClientInfo> login_clientInfoKV (string login) {
-        KeyValuePair<TcpClient, ClientInfo> client =
-            ClientsLoggedIn.FirstOrDefault(x => x.Value.login == login);
-        return client;
-    }
-    private KeyValuePair<TcpClient, ClientInfo> guid_clientInfoKV (Guid guid) {
-        KeyValuePair<TcpClient, ClientInfo> client =
-            ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guid);
-        return client;
-    }
+
     private ClientInfo login_info (string login) {
         ClientInfo clientInfo = ClientLogins.FirstOrDefault(x => x.login == login);
         return clientInfo;
@@ -627,6 +624,10 @@ public sealed class NetServer : NetMember {
         LogWarning($"ClientDisconnected");
 
         ClientInfo clientInfo = Tcp_Info(tcpClient);
+        if (clientInfo is null) {
+            return;
+        }
+
         string payloadString = NetConfig.message_clientDisconnected(clientInfo.name);
         //LogWarning(payloadString);
 
@@ -646,6 +647,7 @@ public sealed class NetServer : NetMember {
                 for (int m = 0; m < Rooms[r].MemberGuids.Count; m++) {
                     TcpClient tcpClientTo = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[m]).Key;
                     if (tcpClientTo is null) continue;
+
                     await SendMessage(tcpClientTo, PacketTypes.Server_Message, json);
                 }
             }
@@ -662,7 +664,7 @@ public sealed class NetServer : NetMember {
     public override void Console_WriteUsers () {
         LogInfo($"Logins {ClientLogins.Count}:");
         for (int r = 0; r < ClientLogins.Count; r++) {
-            LogInfo($"[{r}] ({ClientLogins[r].guid}) {ClientLogins[r].login}-{ClientLogins[r].name}");
+            LogInfo($"[{r}] ({ClientLogins[r].guid}) {ClientLogins[r].login}");
         }
 
         LogInfo($"Users {ClientsLoggedIn.Count}:");

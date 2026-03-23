@@ -166,7 +166,7 @@ public class NetClient : NetMember {
         if (serverEndPoint == null) return false;
 
         if (tcpClient.Connected) {
-            Log(NetConfig.message_alreadyConnected);
+            Log(NetConfig.message_alreadyConnectedLogin);
             IPEndPoint remote = (IPEndPoint)tcpClient.Client.RemoteEndPoint;
             if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) return true;
 
@@ -445,9 +445,14 @@ public class NetClient : NetMember {
 
 
     public override void Console_WriteUsers () {
-        LogInfo($"Users {UsersOnline.Count}:");
+        LogInfo($"Users Online {UsersOnline.Count}:");
         for (int u = 0; u < UsersOnline.Count; u++) {
-            LogInfo($"[{u}] {UsersOnline[u].name} ({UsersOnline[u].guid})");
+            LogInfo($"[{u}] {UsersOnline[u].login} ({UsersOnline[u].guid})");
+        }
+
+        LogInfo($"Users All {UsersAll.Count}:");
+        for (int u = 0; u < UsersAll.Count; u++) {
+            LogInfo($"[{u}] {UsersAll[u].login} ({UsersAll[u].guid})");
         }
     }
     public override void Console_WriteRooms () {

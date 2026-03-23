@@ -9,6 +9,8 @@
     Foreground="{StaticResource Brush.Foreground}"
     Width="900"
     Height="600"
+    MinWidth="450"
+    MinHeight="120"
     Title="WindowChat"
     ExtendClientAreaToDecorationsHint="True">
 
@@ -51,7 +53,8 @@
                         x:Name="Settings_Button"
                         Grid.Column="0"
                         Width="30"
-                        Height="30">
+                        Height="30"
+                        Background="Gray">
                         <Image
                             Source="{SvgImage /Assets/settings.svg}"
                             Margin="4"/>
@@ -61,6 +64,7 @@
                         x:Name="Users_Button"
                         Grid.Column="1"
                         Width="30"
+                        Height="30"
                         Click="Users_OnClicked">
                         <Image
                             Source="{SvgImage /Assets/users.svg}"
@@ -71,6 +75,7 @@
                         x:Name="Account_Button"
                         Grid.Column="2"
                         Content="Account"
+                        FontWeight="Bold"
                         FontSize="18"
                         Height="30"
                         FontFamily="Consolas"
@@ -107,13 +112,14 @@
                     <TextBlock
                         x:Name="Room_Text"
                         Text="Room"
-                        Margin="15,0,0,0"
                         FontSize="18"
+                        Margin="15,0,0,0"
+                        Padding="0,0,150,0"
                         VerticalAlignment="Center"
-                        HorizontalAlignment="Left"/>
+                        HorizontalAlignment="Center"/>
                 </Border>
 
-                <!-- Right -->
+                <!-- Main Right -->
                 <Grid
                     Grid.Column="1"
                     Grid.Row="1"
