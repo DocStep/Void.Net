@@ -104,20 +104,27 @@
                 </Grid>
 
                 <!-- Room Name -->
-                <Border
+                <Grid
                     Grid.Column="1"
                     Grid.Row="0"
-                    CornerRadius="4"
-                    IsHitTestVisible="False">
-                    <TextBlock
-                        x:Name="Room_Text"
-                        Text="Room"
-                        FontSize="18"
-                        Margin="15,0,0,0"
-                        Padding="0,0,150,0"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center"/>
-                </Border>
+                    ColumnDefinitions="*,140">
+
+                    <Border
+                        Grid.Column="0"
+                        CornerRadius="4"
+                        IsHitTestVisible="False">
+                        <TextBlock
+                            x:Name="Room_Text"
+                            Text="Room"
+                            FontSize="18"
+                            Margin="15,0,0,0"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center"/>
+                    </Border>
+
+                    <Grid Grid.Column="1" />
+
+                </Grid>
 
                 <!-- Main Right -->
                 <Grid
