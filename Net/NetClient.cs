@@ -82,8 +82,8 @@ public class NetClient : NetMember {
     public Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
     public void RoomAdd (Room room) {
         Rooms.Add(room);
-        RoomGuids.Add(room.chatGuid);
-        RoomNames.Add(room.chatGuid, room.name);
+        RoomGuids.Add(room.guid);
+        RoomNames.Add(room.guid, room.name);
         room.Save();
     }
     public void RoomsReset () {
@@ -322,7 +322,6 @@ public class NetClient : NetMember {
                 return;
             case PacketTypes.Sync_Server_User_Connected_All: {
                     List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload.ToPayloadString());
-                    //UsersReset();
                     UsersOnline.Clear();
                     for (int c = 0; c < clientsLoggedIn.Count; c++) {
                         UsersOnline.Add(clientsLoggedIn[c]);
@@ -331,12 +330,19 @@ public class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Sync_Server_User_Disconnected: {
-                    Guid guid = Guid.Parse(payload.ToPayloadString());
-                    ClientInfo info = UsersOnline.First(x => x.guid == guid);
+                    Packet_ServerMessage_Runtime packet_ServerMessage = 
+                        Json.ToObj<Packet_ServerMessage_Runtime>(payload.ToPayloadString());
 
-                    int idx = UsersOnline.IndexOf(info);
+                    Guid guid = Guid.Parse(packet_ServerMessage.message);
+                    ClientInfo clientInfo = UsersOnline.First(x => x.guid == guid);
+                    packet_ServerMessage.message = NetConfig.message_clientDisconnected(clientInfo.name);
+
+                    int idx = UsersOnline.IndexOf(clientInfo);
                     UsersOnline.RemoveAt(idx);
                     de_Server_Client_Disconnect?.Invoke(idx);
+
+                    Room room = Rooms.First(x => x.guid == packet_ServerMessage.roomGuid);
+                    room.Messages.Add(packet_ServerMessage);
                 }
                 return;
 
@@ -346,11 +352,11 @@ public class NetClient : NetMember {
             case PacketTypes.Server_Message: {
                     string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Runtime packet_ServerMessage = Json.ToObj<Packet_ServerMessage_Runtime>(payloadString);
-                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_ServerMessage.chatGuid);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
                     if (room is null) return;
 
                     Packet_ServerMessage_Runtime chatMessage_Runtime = 
-                        new Packet_ServerMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.chatGuid);
+                        new Packet_ServerMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.roomGuid);
                     room.Messages.Add(chatMessage_Runtime);
                     de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
                 }
@@ -374,7 +380,7 @@ public class NetClient : NetMember {
             case PacketTypes.Chat_Server: {
                     string payloadString = payload.ToPayloadString();
                     Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payloadString);
-                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Server.chatGuid);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Server.roomGuid);
                     if (room == null) return;
 
                     room.Messages.Add(packet_Message_Server);
@@ -437,7 +443,7 @@ public class NetClient : NetMember {
     
     private async void Message_Save (Packet_Chat_Server packet_Message_Server) {
         Dirs.DirectoryExists(Dirs.roomsFolderPath);
-        string guidString = packet_Message_Server.chatGuid.ToString();
+        string guidString = packet_Message_Server.roomGuid.ToString();
         string path = Dirs.chatFilePath(guidString);
         File.AppendAllText(path, packet_Message_Server.ToJson() + Environment.NewLine);
     }
@@ -458,7 +464,7 @@ public class NetClient : NetMember {
     public override void Console_WriteRooms () {
         LogInfo($"Rooms {Rooms.Count}:");
         for (int r = 0; r < Rooms.Count; r++) {
-            LogInfo($"[{r}] {Rooms[r].name} ({Rooms[r].chatGuid}): {Rooms[r].Messages.Count}");
+            LogInfo($"[{r}] {Rooms[r].name} ({Rooms[r].guid}): {Rooms[r].Messages.Count}");
         }
     }
 

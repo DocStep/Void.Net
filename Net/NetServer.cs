@@ -23,24 +23,24 @@ public sealed class NetServer : NetMember {
     public Action de_OnExit;
 
     private List<ClientInfo> ClientLogins = new List<ClientInfo>();
-    public Dictionary<TcpClient, ClientInfo> ClientsLoggedIn = new Dictionary<TcpClient, ClientInfo>();
+    public Dictionary<TcpClient, ClientInfo> ClientsLogged = new Dictionary<TcpClient, ClientInfo>();
 
     public ClientInfo Tcp_Info (TcpClient tcpClient) {
-        ClientsLoggedIn.TryGetValue(tcpClient, out ClientInfo clientInfo);
+        ClientsLogged.TryGetValue(tcpClient, out ClientInfo clientInfo);
         if (clientInfo is null) LogError($"No tcpClient found");
         return clientInfo;
     }
 
     public void InfoLoggedAdd (TcpClient tcpClient, ClientInfo clientInfo) {
-        bool res = ClientsLoggedIn.TryAdd(tcpClient, clientInfo);
+        bool res = ClientsLogged.TryAdd(tcpClient, clientInfo);
         if (!res) LogError($"Can't add tcpClient {clientInfo}");
     }
 
-    public void InfoLoggedRemove (TcpClient tcpClient) {
-        if (ClientsLoggedIn.ContainsKey(tcpClient))
-            ClientsLoggedIn.Remove(tcpClient);
+    /*public void InfoLoggedRemove (TcpClient tcpClient) {
+        if (ClientsLogged.ContainsKey(tcpClient))
+            ClientsLogged.Remove(tcpClient);
         else LogError($"Can't remove tcpClient");
-    }
+    }*/
 
     private List<Room> Rooms = new List<Room>();
     private Room RoomGeneral;
@@ -59,7 +59,7 @@ public sealed class NetServer : NetMember {
         ClientLogins.AddRange(clientInfos);
 
         RoomGeneral = new Room(Room.nameDefault);
-        RoomGeneral!.chatGuid = Room.message_roomDefaultGuid;
+        RoomGeneral!.guid = Room.message_roomDefaultGuid;
         Rooms.Add(RoomGeneral);
 
         TcpListener tcpListener = new TcpListener(IPAddress.Any, NetConfig.port);
@@ -164,7 +164,7 @@ public sealed class NetServer : NetMember {
                     }
 
                     // Users
-                    var payloadNew = ClientsLoggedIn.Values.ToList().ToJson();
+                    var payloadNew = ClientsLogged.Values.ToList().ToJson();
                     await SendMessage(tcpClient, PacketTypes.Sync_Server_User_Connected_All, payloadNew.ToPayload(), false);
 
                     clientInfo = Tcp_Info(tcpClient);
@@ -176,7 +176,7 @@ public sealed class NetServer : NetMember {
                     HashSet<Room> roomsChanged = new HashSet<Room>();
                     for (int r = 0; r < packet_Sync_Data.Rooms.Count; r++) {
                         Room room_packet = packet_Sync_Data.Rooms[r];
-                        Room room_Found = Rooms.FirstOrDefault(x => x.chatGuid == room_packet.chatGuid);
+                        Room room_Found = Rooms.FirstOrDefault(x => x.guid == room_packet.guid);
                         if (room_Found != null) {
                             for (int g = 0; g < room_packet.MemberGuids.Count; g++) {
                                 if (!Rooms[r].MemberGuids.Contains(room_packet.MemberGuids[g])) {
@@ -245,10 +245,10 @@ public sealed class NetServer : NetMember {
                         string newPayloadString = NetConfig.message_clientConnected(clientInfo.name);
                         for (int r = 0; r < Rooms.Count; r++) {
                             for (int g = 0; g < Rooms[r].MemberGuids.Count; g++) {
-                                var tcpClientKV = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[g]);
+                                var tcpClientKV = ClientsLogged.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[g]);
                                 if (tcpClientKV.Key is null) continue;
                                 Packet_ServerMessage_Runtime packet_ServerMessage =
-                                    new Packet_ServerMessage_Runtime(newPayloadString, Rooms[r].chatGuid);
+                                    new Packet_ServerMessage_Runtime(newPayloadString, Rooms[r].guid);
                                 await SendMessage(tcpClientKV.Key, PacketTypes.Server_Message, packet_ServerMessage.ToJson());
                             }
                         }
@@ -257,7 +257,7 @@ public sealed class NetServer : NetMember {
                     int Queue () {
                         int q = -1;
                         bool first = true;
-                        foreach (var clientsLoggedInKV in ClientsLoggedIn) {
+                        foreach (var clientsLoggedInKV in ClientsLogged) {
                             if (first) {
                                 first = false;
                                 continue;
@@ -343,14 +343,14 @@ public sealed class NetServer : NetMember {
 
                     string payloadString = payload.ToPayloadString();
                     Packet_Chat_Client packet_Message_Client = Json.ToObj<Packet_Chat_Client>(payloadString);
-                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_Message_Client.chatGuid);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Client.chatGuid);
                     if (room == null) {
                         LogWarning(NetConfig.message_noTargetRoom(packet_Message_Client.chatGuid));
                         return;
                     }
 
                     Packet_Chat_Server packet_Message_Server = new Packet_Chat_Server(packet_Message_Client, clientInfo.guid);
-                    packet_Message_Server.chatGuid = room.chatGuid;
+                    packet_Message_Server.roomGuid = room.guid;
                     room.Messages.Add(packet_Message_Server);
                     var list = clientsInRoom(room);
                     await SendMessage_List(list, PacketTypes.Chat_Server, packet_Message_Server.ToJson());
@@ -364,7 +364,7 @@ public sealed class NetServer : NetMember {
                     LogWarning($"File_Server received: {payload.Length}");
                     string payloadString = payload.ToPayloadString();
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
-                    Room room = Rooms.FirstOrDefault(x => x.chatGuid == packet_File.chatGuid);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.chatGuid);
                     if (room == null) return;
 
                     List<TcpClient> clientsFile = clientsToSend_Except(room.MemberGuids, clientInfo.guid)!;
@@ -404,7 +404,7 @@ public sealed class NetServer : NetMember {
     public async Task SendMessage_All (PacketTypes type, byte[] payload) {
         if (NetConfig.console) Log($"Send_All: {type}:{payload.Length}");
 
-        foreach (var clientConnectKV in ClientsLoggedIn) {
+        foreach (var clientConnectKV in ClientsLogged) {
             TcpClient client = clientConnectKV.Key;
             if (client.Connected)
                 await SendMessage(client, type, payload, debug: false);
@@ -416,7 +416,7 @@ public sealed class NetServer : NetMember {
         else Log($"Send_All: {type}");
 
         byte[] payload = NetConfig.ToPayload(payloadS);
-        foreach (var clientConnectKV in ClientsLoggedIn) {
+        foreach (var clientConnectKV in ClientsLogged) {
             TcpClient client = clientConnectKV.Key;
             if (client.Connected)
                 await SendMessage(client, type, payload, debug: false);
@@ -446,7 +446,7 @@ public sealed class NetServer : NetMember {
     public async Task SendMessage_Except (TcpClient tcpClientException, PacketTypes type, byte[] payload) {
         if (NetConfig.console) Log($"Send_Except: {type}:{payload.Length}");
 
-        foreach (var clientConnectKV in ClientsLoggedIn) {
+        foreach (var clientConnectKV in ClientsLogged) {
             TcpClient client = clientConnectKV.Key;
             if (client == tcpClientException) continue;
             if (client.Connected)
@@ -459,7 +459,7 @@ public sealed class NetServer : NetMember {
         else Log($"Send_Except: {type}");
 
         byte[] payload = NetConfig.ToPayload(payloadS);
-        foreach (var clientConnectKV in ClientsLoggedIn) {
+        foreach (var clientConnectKV in ClientsLogged) {
             TcpClient client = clientConnectKV.Key;
             if (client == tcpClientException) continue;
             if (client.Connected)
@@ -481,7 +481,8 @@ public sealed class NetServer : NetMember {
                     Console_WriteUsers();
                     return LoginCodes.AlreadyConnected;
                 } else {
-                    InfoLoggedRemove(existingClient.Key);
+                    ClientsLogged.Remove(tcpClient);
+                    //InfoLoggedRemove(existingClient.Key);
                 }
             }
 
@@ -505,7 +506,7 @@ public sealed class NetServer : NetMember {
     public List<TcpClient> clientsInRoom (Room room) {
         List<TcpClient> tcpClients = new List<TcpClient>();
         for (int g = 0; g < room.MemberGuids.Count; g++) {
-            TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == room.MemberGuids[g]).Key;
+            TcpClient tcpClient = ClientsLogged.FirstOrDefault(x => x.Value.guid == room.MemberGuids[g]).Key;
             if (tcpClient is null) continue;
             tcpClients.Add(tcpClient);
         }
@@ -513,7 +514,7 @@ public sealed class NetServer : NetMember {
     }
 
     public List<Room> clientRooms (TcpClient tcpClient) {
-        if (!ClientsLoggedIn.TryGetValue(tcpClient, out ClientInfo clientInfo)) return null;
+        if (!ClientsLogged.TryGetValue(tcpClient, out ClientInfo clientInfo)) return null;
 
         List<Room> rooms = new List<Room>();
         for (int r = 0; r < Rooms.Count; r++) {
@@ -527,7 +528,7 @@ public sealed class NetServer : NetMember {
     public List<TcpClient> clientsToSend (List<Guid> guids) {
         List<TcpClient> tcpClients = new List<TcpClient>();
         for (int g = 0; g < guids.Count; g++) {
-            TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
+            TcpClient tcpClient = ClientsLogged.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
             if (tcpClient is null) continue;
 
             tcpClients.Add(tcpClient);
@@ -540,7 +541,7 @@ public sealed class NetServer : NetMember {
         for (int g = 0; g < guids.Count; g++) {
             if (guids[g] == guid) continue;
 
-            TcpClient tcpClient = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
+            TcpClient tcpClient = ClientsLogged.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
             if (tcpClient != null) tcpClients.Add(tcpClient);
         }
         return tcpClients;
@@ -548,13 +549,13 @@ public sealed class NetServer : NetMember {
 
     private KeyValuePair<TcpClient, ClientInfo> login_clientInfoKV (string login) {
         KeyValuePair<TcpClient, ClientInfo> client =
-            ClientsLoggedIn.FirstOrDefault(x => x.Value.login == login);
+            ClientsLogged.FirstOrDefault(x => x.Value.login == login);
         return client;
     }
 
     private KeyValuePair<TcpClient, ClientInfo> guid_clientInfoKV (Guid guid) {
         KeyValuePair<TcpClient, ClientInfo> client =
-            ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == guid);
+            ClientsLogged.FirstOrDefault(x => x.Value.guid == guid);
         return client;
     }
 
@@ -576,35 +577,35 @@ public sealed class NetServer : NetMember {
     }
 
     private async Task Client_Disconnected (TcpClient tcpClient) {
-        LogWarning($"ClientDisconnected");
-
-        // Handle case where client disconnected before login
-        if (!ClientsLoggedIn.TryGetValue(tcpClient, out ClientInfo clientInfo)) {
+        if (!ClientsLogged.TryGetValue(tcpClient, out ClientInfo clientInfo)) {
             LogWarning("Client disconnected before login");
             return;
         }
 
-        string payloadString = NetConfig.message_clientDisconnected(clientInfo.name);
-        LogWarning(payloadString);
+        ClientsLogged.Remove(tcpClient);
 
-        /// Notify others
-        await SendMessage_Except(tcpClient, PacketTypes.Sync_Server_User_Disconnected, clientInfo.guid.ToString());
-
-        /// Notify all rooms
+        /// Notify rooms with client
+        string guidS = clientInfo.guid.ToString();
         for (int r = 0; r < Rooms.Count; r++) {
+            Packet_ServerMessage_Runtime packet_ServerMessage = 
+                new Packet_ServerMessage_Runtime(guidS, Rooms[r].guid);
+            string json = packet_ServerMessage.ToJson();
             if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) {
-                Packet_ServerMessage_Runtime packet_ServerMessage = new Packet_ServerMessage_Runtime(payloadString, Rooms[r].chatGuid);
-                string json = packet_ServerMessage.ToJson();
-                for (int m = 0; m < Rooms[r].MemberGuids.Count; m++) {
-                    TcpClient tcpClientTo = ClientsLoggedIn.FirstOrDefault(x => x.Value.guid == Rooms[r].MemberGuids[m]).Key;
-                    if (tcpClientTo is null) continue;
-                    await SendMessage(tcpClientTo, PacketTypes.Server_Message, json);
-                }
+                await SendMessage_room(Rooms[r], PacketTypes.Sync_Server_User_Disconnected, json.ToPayload(), false);
             }
         }
-
-        InfoLoggedRemove(tcpClient);
     }
+
+    private async Task SendMessage_room (Room room, PacketTypes type, byte[] payload, bool debug) {
+        List<Guid> guids = room.MemberGuids;
+        for (int g = 0; g < guids.Count; g++) {
+            TcpClient tcpClient = ClientsLogged.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
+            if (tcpClient is null) continue;
+
+            await SendMessage(tcpClient, type, payload, debug);
+        }
+    }
+
 
     public override void Console_WriteUsers () {
         LogInfo($"Logins {ClientLogins.Count}:");
@@ -612,9 +613,9 @@ public sealed class NetServer : NetMember {
             LogInfo($"[{r}] ({ClientLogins[r].guid}) {ClientLogins[r].login}-{ClientLogins[r].name}");
         }
 
-        LogInfo($"Users {ClientsLoggedIn.Count}:");
+        LogInfo($"Users {ClientsLogged.Count}:");
         int u = 0;
-        foreach (var userKV in ClientsLoggedIn) {
+        foreach (var userKV in ClientsLogged) {
             LogInfo($"[{u}] {userKV.Value} ({userKV.Key})");
             u++;
         }
@@ -623,7 +624,7 @@ public sealed class NetServer : NetMember {
     public override void Console_WriteRooms () {
         LogInfo($"Rooms {Rooms.Count}:");
         for (int r = 0; r < Rooms.Count; r++) {
-            LogInfo($"[{r}] ({Rooms[r].chatGuid}) {Rooms[r].name}: {Rooms[r].Messages.Count}");
+            LogInfo($"[{r}] ({Rooms[r].guid}) {Rooms[r].name}: {Rooms[r].Messages.Count}");
         }
     }
 

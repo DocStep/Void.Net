@@ -10,7 +10,7 @@ public class Packet_ServerMessage_Runtime : Chat_Message {
     public Packet_ServerMessage_Runtime () { }
     public Packet_ServerMessage_Runtime (string message, Guid chatGuid) {
         guid = NetConfig.guid;
-        this.chatGuid = chatGuid;
+        this.roomGuid = chatGuid;
         this.message = message;
         timestamp = NetConfig.currectTimeLong;
     }

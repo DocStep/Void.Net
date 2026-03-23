@@ -4,10 +4,10 @@
 public abstract class Chat_Message {
 
     public Guid guid;
-    public Guid chatGuid;
+    public Guid roomGuid;
     public long timestamp;
 
-    [Newtonsoft.Json.JsonIgnore]
+    [Newtonsoft.Json.JsonIgnore] 
     public virtual string Message => string.Empty;
     [Newtonsoft.Json.JsonIgnore] 
     public virtual string SourceName => string.Empty;

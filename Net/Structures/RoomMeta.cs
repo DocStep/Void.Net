@@ -11,7 +11,7 @@ public class RoomMeta {
         this.MemberGuids = MemberGuids;
     }
     public RoomMeta (Room room) {
-        roomGuid = room.chatGuid;
+        roomGuid = room.guid;
         name = room.name;
         MemberGuids = room.MemberGuids;
     }

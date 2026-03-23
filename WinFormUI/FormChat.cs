@@ -265,7 +265,7 @@ internal partial class FormChat : NetForm {
     }
 
     internal void AddMessage (Packet_Chat_Server packet_Message_Server) {
-        if (packet_Message_Server.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
+        if (packet_Message_Server.roomGuid != Program.Client.Rooms[roomSelectedI].guid) return;
 
         ClientInfo info = Program.Client.UsersOnline.FirstOrDefault(x => x.guid == packet_Message_Server.userGuid);
         string name;
@@ -275,7 +275,7 @@ internal partial class FormChat : NetForm {
         AddMessage(packet_Message_Server.ToDateNameMessage());
     }
     internal void AddMessage (Packet_ServerMessage_Runtime message_Runtime) {
-        if (message_Runtime.chatGuid != Program.Client.Rooms[roomSelectedI].chatGuid) return;
+        if (message_Runtime.roomGuid != Program.Client.Rooms[roomSelectedI].guid) return;
 
         AddMessage(message_Runtime.ToDateNameMessage());
     }
@@ -389,7 +389,7 @@ internal partial class FormChat : NetForm {
 
 
     private async void RoomDelete (object sender, EventArgs e) {
-        Guid roomGuid = Program.Client.Rooms[RoomsList.SelectedIndex].chatGuid;
+        Guid roomGuid = Program.Client.Rooms[RoomsList.SelectedIndex].guid;
         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
     }
 

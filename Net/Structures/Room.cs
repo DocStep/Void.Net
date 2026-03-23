@@ -14,11 +14,11 @@ public class Room {
     [JsonConstructor]
     protected Room () { }
     public Room (string name) {
-        chatGuid = NetConfig.guid;
+        guid = NetConfig.guid;
         this.name = name;
     }
     public Room (RoomMeta meta) {
-        chatGuid = meta.roomGuid;
+        guid = meta.roomGuid;
         name = meta.name;
         MemberGuids = meta.MemberGuids;
     }
@@ -26,7 +26,7 @@ public class Room {
     [JsonIgnore] public static readonly Guid message_roomDefaultGuid = Guid.Empty;
     [JsonIgnore] public const string nameDefault = "General";
 
-    public Guid chatGuid;
+    public Guid guid;
     public string name;
     //public RoomType type = RoomType.DM;
 
@@ -37,8 +37,8 @@ public class Room {
 
 
     public async void Save () {
-        Dirs.DirectoryExists(Dirs.roomFolderPath(chatGuid.ToString()));
-        string guidString = chatGuid.ToString();
+        Dirs.DirectoryExists(Dirs.roomFolderPath(guid.ToString()));
+        string guidString = guid.ToString();
 
         RoomMeta meta = new RoomMeta(this);
         await File.WriteAllTextAsync(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
