@@ -57,6 +57,7 @@ public class CrashHandlers {
             }
         } catch {
             /// Don't throw
+            Console.WriteLine($"(Logger) Error: Can't write log");
         }
         //Environment.FailFast("Error");
     }
