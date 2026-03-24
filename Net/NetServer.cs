@@ -359,22 +359,19 @@ public sealed class NetServer : NetMember {
 
             case PacketTypes.File_Client: {
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
-                    if (clientInfo == null) return;
+                    if (clientInfo == null) return; /// Invalid User
 
                     LogWarning($"File_Server received: {payload.Length}");
                     string payloadString = payload.ToPayloadString();
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.chatGuid);
-                    if (room == null) return;
+                    if (room is null) return; /// Invalid Room
 
-                    List<TcpClient> clientsFile = clientsToSend_Except(room.MemberGuids, clientInfo.guid)!;
-                    List<TcpClient> clientsNotify = new List<TcpClient>(clientsFile)!;
-                    clientsNotify.Add(tcpClient);
                     Packet_ServerMessage_Runtime packet_ServerMessage =
                         new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.name, packet_File.name), packet_File.chatGuid);
-                    await SendMessage_List(clientsNotify, PacketTypes.Server_Message, packet_ServerMessage.ToJson());
+                    await SendMessage_Room(room, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload(), true);
 
-                    await SendMessage_List(clientsFile, PacketTypes.File_Server, payload);
+                    await SendMessage_Room(room, PacketTypes.File_Server, payload, false);
                 }
                 return;
 
@@ -591,12 +588,12 @@ public sealed class NetServer : NetMember {
                 new Packet_ServerMessage_Runtime(guidS, Rooms[r].guid);
             string json = packet_ServerMessage.ToJson();
             if (Rooms[r].MemberGuids.Contains(clientInfo.guid)) {
-                await SendMessage_room(Rooms[r], PacketTypes.Sync_Server_User_Disconnected, json.ToPayload(), false);
+                await SendMessage_Room(Rooms[r], PacketTypes.Sync_Server_User_Disconnected, json.ToPayload(), false);
             }
         }
     }
 
-    private async Task SendMessage_room (Room room, PacketTypes type, byte[] payload, bool debug) {
+    private async Task SendMessage_Room (Room room, PacketTypes type, byte[] payload, bool debug) {
         List<Guid> guids = room.MemberGuids;
         for (int g = 0; g < guids.Count; g++) {
             TcpClient tcpClient = ClientsLogged.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
