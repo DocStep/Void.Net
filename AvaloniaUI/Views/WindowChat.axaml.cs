@@ -198,8 +198,8 @@ public partial class WindowChat : Window {
                         Dirs.DirectoryExists(Dirs.chatFileFolderPath(guidTargetString));
                         string pathNew = Path.Combine(Dirs.chatFileFolderPath(guidTargetString), Path.GetFileName(path));
 
-                        if (!File.Exists(pathNew))
-                            File.Copy(path, pathNew, false);
+                        //if (!File.Exists(pathNew))
+                        //    File.Copy(path, pathNew, false);
 
                         string name = Path.GetFileName(path);
                         Status_Text.Text = "Sending " + name;

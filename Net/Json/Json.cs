@@ -20,23 +20,24 @@ public static class Json {
 
 
 
-    public static Packet_Chat_Server Get_Message_ChatServer (string json) {
+    /*public static Packet_Chat_Server Get_Message_ChatServer (string json) {
         return JsonConvert.DeserializeObject<Packet_Chat_Server>(json, JsonSettings);
-    }
-    public static ClientInfo Get_ClientInfo (string json) {
+    }*/
+    /*public static ClientInfo Get_ClientInfo (string json) {
         return JsonConvert.DeserializeObject<ClientInfo>(json, JsonSettings);
-    }
+    }*/
 
-    public static T ToObj<T> (string json) where T : new() {
+    public static T ToObj<T> (this string json) where T : new() {
         try {
             return JsonConvert.DeserializeObject<T>(json, JsonSettings);
         } catch (Exception) {
-            Console.WriteLine($"JSON ERROR ON: {json}:\n");
+            Console.WriteLine($"[JSON] Error in: {json}:\n");
             return new T();
         }
     }
     public static T ToObj<T> (byte[] payload) where T : new() {
-        return ToObj<T>(payload.ToPayloadString());
+        string json = payload.ToPayloadString();
+        return json.ToObj<T>();
     }
 
     public static string ToJson (object obj, bool pretty = false) {

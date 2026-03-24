@@ -153,7 +153,7 @@ public class NetMember {
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
-                ClientInfo clientInfo = Json.Get_ClientInfo(lines[i]);
+                ClientInfo clientInfo = lines[i].ToObj<ClientInfo>();
                 ClientLogins.Add(clientInfo);
             }
             if (debug) LogInfo($"Logins loaded: {lines.Length} entries");
@@ -175,7 +175,7 @@ public class NetMember {
             if (!Path.Exists(Dirs.metaFilePath(guidString))) continue;
 
             json = File.ReadAllText(Dirs.metaFilePath(guidString));
-            RoomMeta meta = Json.ToObj<RoomMeta>(json);
+            RoomMeta meta = json.ToObj<RoomMeta>();
 
             Room room = new Room(meta);
 
@@ -185,7 +185,7 @@ public class NetMember {
             string[] lines = File.ReadAllLines(chatFilePath);
             for (int i = 0; i < lines.Length; i++) {
                 json = lines[i];
-                Packet_Chat_Server packet_Message_Server = Json.Get_Message_ChatServer(json);
+                Packet_Chat_Server packet_Message_Server = json.ToObj<Packet_Chat_Server>();
                 room.Messages.Add(packet_Message_Server);
             }
 

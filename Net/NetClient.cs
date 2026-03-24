@@ -391,14 +391,15 @@ public class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.File_Server: {
-                    LogWarning($"File_Server received: {payload.Length}");
                     string payloadString = payload.ToPayloadString();
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
                     de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
 
-                    Dirs.DirectoryExists(Dirs.chatFileFolderPath(packet_File.chatGuid.ToString()));
-                    string path = Path.Combine(Dirs.filesFolder, packet_File.name);
-                    await File.WriteAllBytesAsync(Dirs.chatFilePath(packet_File.chatGuid.ToString()), Crypt.Decrypt(packet_File.cypher));
+                    string folder = Dirs.chatFileFolderPath(packet_File.chatGuid.ToString());
+                    Dirs.DirectoryExists(folder);
+                    string path = Path.Combine(folder, packet_File.name);
+
+                    await File.WriteAllBytesAsync(path, Crypt.Decrypt(packet_File.cypher));
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
                 }
                 return;
