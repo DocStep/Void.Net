@@ -28,8 +28,10 @@ public static class NetConfig {
     public static readonly int rehostQueueMax = 1;
 
     /// <summary> 1 byte type + 4 bytes length </summary>
-    public const int headerSize = 5;
-    public const int fileChunk = 8*1024*1024;
+    public const int packet_Header_Size = 5;
+    public const int packet_Length_Size = 4;
+    public const int fileChunk = int.MaxValue;
+
 
     public static readonly string Name = "Void.Net";
     public static readonly string NameLogin = "Void.Net/Login";
@@ -170,7 +172,7 @@ public static class NetConfig {
     public static string message_rehostTry (string name) => $"Try {Server.NetServer.Name} rehost at {name}";
     public static readonly string message_serverLost = $"{Server.NetServer.Name} lost";
 
-    public const long fileChunkSize = 8*1024*1024;
+    public const long fileChunkSize = 8388608;
     public static string message_fileSending (string name, int sent, int length) => 
         $"Sending {name}: {sent/fileChunkSize}/{length/fileChunkSize}";
     public static string message_fileSent (string login, string name) => $"{login} sent: {name}";

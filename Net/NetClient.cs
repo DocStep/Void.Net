@@ -170,7 +170,8 @@ public class NetClient : NetMember {
         if (tcpClient.Connected) {
             Log(NetConfig.message_alreadyConnectedLogin);
             IPEndPoint remote = (IPEndPoint)tcpClient.Client.RemoteEndPoint;
-            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) return true;
+            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) 
+                return true;
 
             tcpClient.Close();
             tcpClient.Dispose();
@@ -233,13 +234,14 @@ public class NetClient : NetMember {
         this.tcpClient.Dispose();
         this.tcpClient = new TcpClient();
 
-        Packet_ServerMessage_Runtime message_Runtime = new Packet_ServerMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
+        Packet_ServerMessage_Runtime message_Runtime = 
+            new Packet_ServerMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
         de_Chat_ServerMessage?.Invoke(message_Runtime);
 
         if (Config.doReshost && Config.host) {
-            LogWarning(NetConfig.message_rehostQueue(queue));
+            LogInfo(NetConfig.message_rehostQueue(queue));
             if (0 <= queue) {
-                LogWarning(NetConfig.message_rehostTry(name));
+                Log(NetConfig.message_rehostTry(name));
                 Reset();
                 await Server.NetServer.Start();
                 _ = HandleClient(this.tcpClient, debug: true);
@@ -255,8 +257,8 @@ public class NetClient : NetMember {
         //if (NetConfig.debugClient) Log($"Received: {type}");
         switch (type) {
             case PacketTypes.Login_Refuse: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
                     de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
                 }
                 return;
@@ -271,8 +273,8 @@ public class NetClient : NetMember {
                 return;
 
             case PacketTypes.Sync_Server_Logins: {
-                    string payloadString = payload.ToPayloadString();
-                    List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payload);
                     UsersAll.Clear();
                     for (int c = 0; c < clientInfos.Count; c++) {
                         UsersAll.Add(clientInfos[c]);
@@ -289,8 +291,8 @@ public class NetClient : NetMember {
                 }
                 return;*/
             case PacketTypes.Sync_Server_Rooms: {
-                    string payloadString = payload.ToPayloadString();
-                    List<Room> rooms = Json.ToObj<List<Room>>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    List<Room> rooms = Json.ToObj<List<Room>>(payload);
                     RoomsReset();
                     for (int r = 0; r < rooms.Count; r++) {
                         RoomAdd(rooms[r]);
@@ -300,8 +302,8 @@ public class NetClient : NetMember {
                 return;
 
             case PacketTypes.Sync_Server_Finished: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_Sync_Finished packet_Sync_Finished = Json.ToObj<Packet_Sync_Finished>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_Sync_Finished packet_Sync_Finished = Json.ToObj<Packet_Sync_Finished>(payload);
                     queue = packet_Sync_Finished.queue;
 
                     de_Login_Accepted?.Invoke();
@@ -317,13 +319,13 @@ public class NetClient : NetMember {
                 return;
 
             case PacketTypes.Sync_Server_User_Connected: {
-                    ClientInfo info = Json.ToObj<ClientInfo>(payload.ToPayloadString());
+                    ClientInfo info = Json.ToObj<ClientInfo>(payload);
                     de_Server_Client_Connect?.Invoke(info);
                     UsersOnline.Add(info);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Connected_All: {
-                    List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload.ToPayloadString());
+                    List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload);
                     UsersOnline.Clear();
                     for (int c = 0; c < clientsLoggedIn.Count; c++) {
                         UsersOnline.Add(clientsLoggedIn[c]);
@@ -333,7 +335,7 @@ public class NetClient : NetMember {
                 return;
             case PacketTypes.Sync_Server_User_Disconnected: {
                     Packet_ServerMessage_Runtime packet_ServerMessage = 
-                        Json.ToObj<Packet_ServerMessage_Runtime>(payload.ToPayloadString());
+                        Json.ToObj<Packet_ServerMessage_Runtime>(payload);
 
                     Guid guid = Guid.Parse(packet_ServerMessage.message);
                     ClientInfo clientInfo = UsersOnline.First(x => x.guid == guid);
@@ -352,8 +354,8 @@ public class NetClient : NetMember {
                 de_PasswordChange_Accepted?.Invoke();
                 return;
             case PacketTypes.Server_Message: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_ServerMessage_Runtime packet_ServerMessage = Json.ToObj<Packet_ServerMessage_Runtime>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_ServerMessage_Runtime packet_ServerMessage = Json.ToObj<Packet_ServerMessage_Runtime>(payload);
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
                     if (room is null) return;
 
@@ -364,8 +366,8 @@ public class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Server_Message_Status: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
                     de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
 
                     LogError($"{PacketTypes.Server_Message_Status}");
@@ -373,15 +375,15 @@ public class NetClient : NetMember {
                 return;
 
             case PacketTypes.Room_Create: {
-                    RoomMeta roomMeta = Json.ToObj<RoomMeta>(payload.ToPayloadString());
+                    RoomMeta roomMeta = Json.ToObj<RoomMeta>(payload);
                     Room room = new Room(roomMeta);
                     RoomAdd(room);
                 }
                 return;
 
             case PacketTypes.Chat_Server: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payload);
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Server.roomGuid);
                     if (room == null) return;
 
@@ -392,17 +394,22 @@ public class NetClient : NetMember {
                     Log(packet_Message_Server.ToDateNameMessage(), NetConfig.console_chat);
                 }
                 return;
-            case PacketTypes.File_Server: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
-                    //de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
+            case PacketTypes.Chat_File: {
 
-                    string folder = Dirs.chatFileFolderPath(packet_File.chatGuid.ToString());
+                    Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
+                    Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
+
+                    string folder = Dirs.chatFileFolderPath(packet_File.roomGuid.ToString());
                     Dirs.DirectoryExists(folder);
                     string path = Path.Combine(folder, packet_File.name);
-                    await File.WriteAllBytesAsync(path, Crypt.Decrypt(packet_File.cypher));
+                    //de_File_Server?.Invoke(NetConfig.message_fileDownloading(packet_File.name));
+                    await File.WriteAllBytesAsync(path, Crypt.Decrypt(payloadFile));
 
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
+
+                    Packet_ServerMessage_Runtime packet_ServerMessage =
+                        new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(
+                            guid_userName(packet_File.roomGuid), packet_File.name), packet_File.roomGuid);
                 }
                 return;
 
@@ -422,9 +429,11 @@ public class NetClient : NetMember {
 
     public async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
-        byte[] data = await File.ReadAllBytesAsync(path);
-        Packet_File packet_File = new Packet_File(name, data, guidTarget);
-        await SendMessage(tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload(), !NetConfig.consoleClient);
+
+        Packet_File packet_File = new Packet_File(name, guidTarget);
+        byte[] payloadFile = await File.ReadAllBytesAsync(path);
+
+        await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient);
     }
 
 

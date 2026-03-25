@@ -213,11 +213,10 @@ public partial class WindowChat : Window {
 
                         string name = Path.GetFileName(path);
                         //Status_Text.Text = "Sending " + name;
-                        byte[] data = await File.ReadAllBytesAsync(path);
+                        //byte[] data = await File.ReadAllBytesAsync(path);
 
-                        Packet_File packet_File = new Packet_File(name, data, guidTarget);
-                        await NetClient.instance.SendMessage_Shared(
-                            NetClient.instance.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
+                        //Packet_File packet_File = new Packet_File(name, data, guidTarget);
+                        await NetClient.instance.SendFile_Shared(NetClient.instance.tcpClient, path, guidTarget);
                         Status_Text.Text = string.Empty;
 
                         return;

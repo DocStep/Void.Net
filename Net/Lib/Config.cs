@@ -13,6 +13,7 @@ public class Config {
     /// Permanent
     [JsonProperty("login")] public string login = string.Empty;
     [JsonIgnore] public string name = string.Empty;
+    [JsonIgnore] public Guid guid = default;
     [JsonProperty("password")] public string password = string.Empty;
     [JsonProperty("autoLogin")] public bool autoLogin = false;
     [JsonProperty("host")] public bool host = true;

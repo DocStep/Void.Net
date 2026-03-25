@@ -2,20 +2,126 @@
 
 
 public static class Packet {
-    public const int HeaderSize = 5; /// 1 byte type + 4 bytes length
 
+    /// byte Sizes
+    public const int ID_Size = 1;
+    public const int Length_Size = 4;
+    public const int Header_Size = ID_Size + Length_Size;
+
+
+    /// [ID] [Length]-[Payload]
     public static byte[] Build (PacketTypes type, byte[] payload) {
-        byte[] packet = new byte[HeaderSize + payload.Length];
+        byte[] packet = new byte[Header_Size + payload.Length];
         packet[0] = (byte)type;
 
         /// Always write Little Endian explicitly
         byte[] length = BitConverter.GetBytes(payload.Length);
-        if (!BitConverter.IsLittleEndian)
-            Array.Reverse(length);
+        if (!BitConverter.IsLittleEndian) Array.Reverse(length);
 
-        Array.Copy(length, 0, packet, 1, 4);
-        Array.Copy(payload, 0, packet, HeaderSize, payload.Length);
+        Array.Copy(length, 0, packet, ID_Size, Length_Size);
+        Array.Copy(payload, 0, packet, Header_Size, payload.Length);
 
         return packet;
     }
+
+    /// [Length]-[Payload]
+    public static byte[] BuildRaw (byte[] payload) {
+        byte[] packet = new byte[Length_Size + payload.Length];
+
+        /// Always write Little Endian explicitly
+        byte[] length = BitConverter.GetBytes(payload.Length);
+        if (!BitConverter.IsLittleEndian) Array.Reverse(length);
+
+        Array.Copy(length, 0, packet, 0, Length_Size);
+        Array.Copy(payload, 0, packet, Length_Size, payload.Length);
+
+        return packet;
+    }
+
+    /// [ID] [Length]-[[Length]-[Meta] [Length]-[Payload]]
+    public static unsafe byte[] BuildFile (PacketTypes type, byte[] meta, byte[] file) {
+        int payloadSize = Packet.Length_Size + meta.Length + Packet.Length_Size + file.Length;
+        byte[] payload = new byte[payloadSize];
+
+        fixed (byte* pPayload = payload)
+        fixed (byte* pMeta = meta)
+        fixed (byte* pFile = file) {
+            byte* ptr = pPayload;
+
+            WriteInt(ptr, meta.Length);
+            ptr += Packet.Length_Size;
+
+            Buffer.MemoryCopy(pMeta, ptr, meta.Length, meta.Length);
+            ptr += meta.Length;
+
+            WriteInt(ptr, file.Length);
+            ptr += Packet.Length_Size;
+
+            Buffer.MemoryCopy(pFile, ptr, file.Length, file.Length);
+        }
+
+        return Build(type, payload);
+    }
+    static unsafe void WriteInt (byte* ptr, int value) {
+        if (BitConverter.IsLittleEndian) {
+            ptr[0] = (byte)value;
+            ptr[1] = (byte)(value >> 8);
+            ptr[2] = (byte)(value >> 16);
+            ptr[3] = (byte)(value >> 24);
+        } else {
+            ptr[0] = (byte)(value >> 24);
+            ptr[1] = (byte)(value >> 16);
+            ptr[2] = (byte)(value >> 8);
+            ptr[3] = (byte)value;
+        }
+    }
+
+
+    public static void ParseFilePayload (byte[] payload, out byte[] payloadMeta, out byte[] payloadFile) {
+        int offset = 0;
+
+        /// read meta length
+        int metaLength = ReadInt(payload, ref offset);
+
+        /// bounds check (important)
+        if (metaLength < 0 || payload.Length < offset + metaLength) {
+            throw new Exception("Invalid meta length");
+        }
+
+        payloadMeta = new byte[metaLength];
+        payload.AsSpan(offset, metaLength).CopyTo(payloadMeta);
+        offset += metaLength;
+
+        /// read file length
+        int fileLength = ReadInt(payload, ref offset);
+
+        if (fileLength < 0 || payload.Length < offset + fileLength) {
+            throw new Exception("Invalid meta length");
+        }
+
+        payloadFile = new byte[fileLength];
+        payload.AsSpan(offset, fileLength).CopyTo(payloadFile);
+
+        Console.WriteLine($"metaLen={metaLength}, fileLen={fileLength}, total={payload.Length}");
+    }
+    static int ReadInt (byte[] buffer, ref int offset) {
+        int value;
+
+        if (BitConverter.IsLittleEndian) {
+            value = buffer[offset]
+                  | (buffer[offset + 1] << 8)
+                  | (buffer[offset + 2] << 16)
+                  | (buffer[offset + 3] << 24);
+        } else {
+            value = (buffer[offset] << 24)
+                  | (buffer[offset + 1] << 16)
+                  | (buffer[offset + 2] << 8)
+                  | buffer[offset + 3];
+        }
+
+        offset += Packet.Length_Size;
+        return value;
+    }
+
+
 }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json;
 using Newtonsoft.Json;
 
 namespace VoidNet;
@@ -20,28 +21,56 @@ public static class Json {
 
 
 
-    /*public static Packet_Chat_Server Get_Message_ChatServer (string json) {
-        return JsonConvert.DeserializeObject<Packet_Chat_Server>(json, JsonSettings);
-    }*/
-    /*public static ClientInfo Get_ClientInfo (string json) {
-        return JsonConvert.DeserializeObject<ClientInfo>(json, JsonSettings);
-    }*/
-
-    public static T ToObj<T> (this string json) where T : new() {
+    public static T ToObjLeight<T> (byte[] payload) {
         try {
-            return JsonConvert.DeserializeObject<T>(json, JsonSettings);
-        } catch (Exception) {
-            Console.WriteLine($"[JSON] Error in: {json}:\n");
-            return new T();
+            var options = new JsonSerializerOptions {
+                IncludeFields = true
+            };
+            return System.Text.Json.JsonSerializer.Deserialize<T>(payload, options);
+        } catch (Exception ex) {
+            Console.WriteLine($"[JSON] Error in: {payload.ToPayloadString()}:\n");
+            CrashHandlers.WriteLog(ex, "JSON");
+            return default;
         }
     }
-    public static T ToObj<T> (byte[] payload) where T : new() {
-        string json = payload.ToPayloadString();
-        return json.ToObj<T>();
+
+    public static T ToObj<T> (this byte[] payload) {
+        try {
+            using var ms = new MemoryStream(payload);
+            using var sr = new StreamReader(ms);
+            using var reader = new JsonTextReader(sr);
+            T obj = Newtonsoft.Json.JsonSerializer.Create(JsonSettings).Deserialize<T>(reader);
+            return obj;
+        } catch (Exception ex) {
+            Console.WriteLine($"[JSON] Error in: {payload.ToPayloadString()}:\n");
+            CrashHandlers.WriteLog(ex, "JSON");
+            return default;
+        }
+    }
+    /*public static T ToObj<T> (byte[] data) {
+        using var ms = new MemoryStream(data);
+        using var reader = new JsonTextReader(new StreamReader(ms, Encoding.UTF8, false, 1024, true));
+        return JsonSerializer.Create().Deserialize<T>(reader);
+    }*/
+
+    public static T ToObj<T> (this string json) {
+        try {
+            return JsonConvert.DeserializeObject<T>(json, JsonSettings);
+        } catch (Exception ex) {
+            Console.WriteLine($"[JSON] Error in: {json}:\n");
+            CrashHandlers.WriteLog(ex, "JSON");
+            return default;
+        }
     }
 
     public static string ToJson (object obj, bool pretty = false) {
-        return JsonConvert.SerializeObject(obj, pretty ? JsonSettingsPretty : JsonSettings);
+        try {
+            return JsonConvert.SerializeObject(obj, pretty ? JsonSettingsPretty : JsonSettings);
+        } catch (Exception ex) {
+            Console.WriteLine($"[JSON] Error in: {obj}:\n");
+            CrashHandlers.WriteLog(ex, "JSON");
+            return default;
+        }
     }
 
 }

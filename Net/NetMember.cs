@@ -44,20 +44,18 @@ public class NetMember {
                     await Task.Delay(100);
                     continue;
                 }
-                (int typeI, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(),
+                (PacketTypes type, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(), 
                     debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
-                    /// <> <?>
-                    //tcpClient.Close();
-                    //LogWarning("payload == null");
+                    LogWarning("payload == null");
                     break;
                 }
 
-                PacketTypes type = (PacketTypes)typeI;
                 await HandleMessage(tcpClient, type, payload);
             }
-        } catch (IOException ex) when (ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.ConnectionReset) {
+        } catch (IOException ex) when (ex.InnerException is SocketException se && 
+            se.SocketErrorCode == SocketError.ConnectionReset) {
             LogError("Error: Server connection reset (unexpected disconnect)");
         } catch (IOException) {
             LogWarning("Error: Server disconnected gracefully");
@@ -69,17 +67,17 @@ public class NetMember {
             await HandleConnectionLost(tcpClient);
         }
     }
-
     protected virtual async Task HandleConnectionLost (TcpClient tcpClient) { }
 
-    private async Task<(int typeI, byte[] payload)> StreamListenerParser (
+
+    protected async Task<(PacketTypes type, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
-        byte[] header = new byte[NetConfig.headerSize];
-        int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
-        /// <> <!>
+        byte[] header = new byte[NetConfig.packet_Header_Size];
+        int read = await stream.ReadAsync(header, 0, NetConfig.packet_Header_Size);
         if (read == 0) {
+            /// Disconnected
             ListenerRead0(debugPrefix, debug);
-            return (-1, null); /// Disconnected
+            return default;
         }
 
         int typeI = header[0];
@@ -87,18 +85,21 @@ public class NetMember {
         if (!BitConverter.IsLittleEndian)
             length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
 
-        //PacketTypes type = (PacketTypes)typeI;
-        //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client) 
-        //    de_PacketReadProgress += de_PacketReadProgress_Shared;
+        PacketTypes type = (PacketTypes)typeI;
+        if (type == PacketTypes.Chat_File) {
+            //de_PacketReadProgress += de_PacketReadProgress_Shared;
+        }
 
         byte[] payload = new byte[length];
         await ReadExactAsync(stream, payload, length);
 
-        //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client) 
-        //    de_PacketReadProgress -= de_PacketReadProgress_Shared;
+        if (type == PacketTypes.Chat_File) {
+            //de_PacketReadProgress -= de_PacketReadProgress_Shared;
+        }
 
-        return (typeI, payload);
+        return (type, payload);
     }
+
     private async Task ReadExactAsync (NetworkStream stream, byte[] payload, int length) {
         int totalRead = 0;
         while (totalRead < length) {
@@ -126,8 +127,26 @@ public class NetMember {
         if (debug) Log($"Send: {type}:{payload.Length}");
         byte[] packet = Packet.Build(type, payload);
         try {
-            //await stream.WriteAsync(packet, 0, packet.Length);
+            await stream.WriteAsync(packet, 0, packet.Length);
+        } catch (IOException ex) {
+            LogError($"Transport-level failure (socket reset):\n{ex}");
+        } catch (ObjectDisposedException ex) {
+            LogError($"Stream closes:\n{ex}");
+        } catch (SocketException ex) {
+            LogError($"Socket exception:\n{ex}");
+        } catch (Exception ex) {
+            LogError($"Send Error:\n{ex}");
+        }
+    }
+    protected async Task SendFile (TcpClient tcpClient, byte[] payloadMeta, byte[] payloadFile, bool debug) {
+        NetworkStream stream = tcpClient.GetStream();
+        if (stream == null || !stream.CanWrite) return;
 
+        if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
+        byte[] packet = Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
+        try {
+            await stream.WriteAsync(packet, 0, packet.Length);
+/*
             int totalSent = 0;
             int length = packet.Length;
 
@@ -146,25 +165,18 @@ public class NetMember {
 
             //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client)
             //    de_PacketSendProgress -= de_PacketSendProgress_Shared;
-
-        } catch (IOException ex) {
-            LogError($"Transport-level failure (socket reset):\n{ex}");
-        } catch (ObjectDisposedException ex) {
-            LogError($"Stream closes:\n{ex}");
-        } catch (SocketException ex) {
-            LogError($"Socket exception:\n{ex}");
+*/
         } catch (Exception ex) {
-            LogError($"Send Error:\n{ex}");
+            LogError($"(Error) SendFile:\n{ex}");
         }
     }
+
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
 
-        if (NetConfig.console) {
-            if (NetConfig.consoleFull) Log($"Send: {type}:{payloadS}");
-            else Log($"Send: {type}:{payloadS.Length}");
-        }
+        if (NetConfig.consoleFull) Log($"Send: {type}:{payloadS}");
+        else Log($"Send: {type}:{payloadS.Length}");
         byte[] payload = NetConfig.ToPayload(payloadS);
         await SendMessage(tcpClient, type, payload, false);
     }

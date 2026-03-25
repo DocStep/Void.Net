@@ -40,6 +40,12 @@ public partial class WindowLogin : Window {
         BeginMoveDrag(e);
     }
 
+    private void OnKeyDown (object? sender, KeyEventArgs e) {
+        if (e.Key == Key.Enter) {
+            LogIn();
+        }
+    }
+
 
     private void ApplyConfig () {
         Login_TextField.Text = NetClient.instance.Config.login;

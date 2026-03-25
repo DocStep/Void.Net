@@ -92,8 +92,8 @@ public sealed class NetServer : NetMember {
         LogInfo($"Received: {type}");
         switch (type) {
             case PacketTypes.Login_Request: {
-                    string payloadString = NetConfig.ToPayloadString(payload);
-                    Packet_Login_Request message_Login_Request = Json.ToObj<Packet_Login_Request>(payloadString);
+                    //string payloadString = NetConfig.ToPayloadString(payload);
+                    Packet_Login_Request message_Login_Request = Json.ToObj<Packet_Login_Request>(payload);
                     ClientInfo clientInfo = login_info(message_Login_Request.login);
 
                     Packet_ServerMessage_Status packet_ServerMessage_Status = null;
@@ -136,8 +136,8 @@ public sealed class NetServer : NetMember {
                 }
                 return;
             case PacketTypes.Sync_Data: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_Sync_Data_Client packet_Sync_Data = Json.ToObj<Packet_Sync_Data_Client>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_Sync_Data_Client packet_Sync_Data = Json.ToObj<Packet_Sync_Data_Client>(payload);
                     ClientInfo clientInfo;
 
                     // Logins
@@ -271,8 +271,8 @@ public sealed class NetServer : NetMember {
                 return;
 
             case PacketTypes.ChangePassword_Client_Reqiest: {
-                    string payloadString = payload.ToPayloadString();
-                    Packet_PasswordChange_Request packet_PasswordChange_Request = Json.ToObj<Packet_PasswordChange_Request>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_PasswordChange_Request packet_PasswordChange_Request = Json.ToObj<Packet_PasswordChange_Request>(payload);
                     ClientInfo clientInfo = login_info(packet_PasswordChange_Request.login);
 
                     if (clientInfo != null) {
@@ -282,7 +282,7 @@ public sealed class NetServer : NetMember {
                         if (!PasswordHasher.Verify(packet_PasswordChange_Request.password, clientInfo)) allowed = false;
 
                         if (!allowed) {
-                            LogWarning(NetConfig.message_passwordChangeRefusedFull(payloadString));
+                            LogWarning(NetConfig.message_passwordChangeRefusedFull(payload.ToPayloadString()));
                             Packet_ServerMessage_Status packet_ServerMessage =
                                 new Packet_ServerMessage_Status(NetConfig.message_passwordChangeRefused);
                             await SendMessage(tcpClient, PacketTypes.Server_Message_Status, packet_ServerMessage.ToJson());
@@ -341,8 +341,8 @@ public sealed class NetServer : NetMember {
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return;
 
-                    string payloadString = payload.ToPayloadString();
-                    Packet_Chat_Client packet_Message_Client = Json.ToObj<Packet_Chat_Client>(payloadString);
+                    //string payloadString = payload.ToPayloadString();
+                    Packet_Chat_Client packet_Message_Client = Json.ToObj<Packet_Chat_Client>(payload);
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Client.chatGuid);
                     if (room == null) {
                         LogWarning(NetConfig.message_noTargetRoom(packet_Message_Client.chatGuid));
@@ -357,21 +357,21 @@ public sealed class NetServer : NetMember {
                 }
                 return;
 
-            case PacketTypes.File_Client: {
+            case PacketTypes.Chat_File: {
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return; /// Invalid User
+                    
+                    Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
+                    Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
-                    LogWarning($"File_Server received: {payload.Length}");
-                    string payloadString = payload.ToPayloadString();
-                    Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
-                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.chatGuid);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.roomGuid);
                     if (room is null) return; /// Invalid Room
 
-                    Packet_ServerMessage_Runtime packet_ServerMessage =
+                    /*Packet_ServerMessage_Runtime packet_ServerMessage = 
                         new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.name, packet_File.name), packet_File.chatGuid);
-                    await SendMessage_Room(room, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload(), true);
+                    await SendMessage_Room(room, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload(), true);*/
 
-                    await SendMessage_Room(room, PacketTypes.File_Server, payload, false);
+                    await SendMessage_Room(room, PacketTypes.Chat_File, payload, false);
                 }
                 return;
 

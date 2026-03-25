@@ -1,4 +1,6 @@
 ﻿public enum PacketTypes : byte {
+    None = 0,
+
     Login_Request = 1,
     //Sync_Client_Logins = 2,
     Sync_Data = 2,
@@ -30,6 +32,5 @@
     Chat_Server = 100,
     Chat_Client = 101,
 
-    File_Client = 110,
-    File_Server = 111,
+    Chat_File = 110,
 }

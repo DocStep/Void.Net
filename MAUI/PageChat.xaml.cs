@@ -180,7 +180,7 @@ public partial class PageChat : ContentPage {
 
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
                         await NetClient.instance.SendMessage_Shared(
-                            NetClient.instance.tcpClient, PacketTypes.File_Client, packet_File.ToJson().ToPayload());
+                            NetClient.instance.tcpClient, PacketTypes.Chat_File, packet_File.ToJson().ToPayload());
                         Status_Text.Text = string.Empty;
 
                         return;

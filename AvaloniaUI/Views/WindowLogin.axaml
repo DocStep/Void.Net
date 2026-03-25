@@ -14,7 +14,8 @@
     Title="AvaloniaUI"
     CanResize="False"
     ExtendClientAreaToDecorationsHint="True"
-    ExtendClientAreaTitleBarHeightHint="32">
+    ExtendClientAreaTitleBarHeightHint="32"
+    KeyDown="OnKeyDown">
 
     <Design.DataContext>
         <vm:WindowLogin_ViewModel/>

@@ -5,14 +5,13 @@
 public class Packet_File {
     [Newtonsoft.Json.JsonConstructor]
     public Packet_File () { }
-    public Packet_File (string name, byte[] payload, Guid chatGuid) {
+    public Packet_File (string name, Guid roomGuid) {
         this.name = name;
-        this.cypher = Crypt.Encrypt(payload);
-        this.chatGuid = chatGuid;
+        this.roomGuid = roomGuid;
     }
 
     public string name;
-    public byte[] cypher;
-    public Guid chatGuid;
+    public Guid userGuid;
+    public Guid roomGuid;
 
 }
