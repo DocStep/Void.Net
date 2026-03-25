@@ -410,8 +410,11 @@ public class NetClient : NetMember {
 
                     Packet_ServerMessage_Runtime packet_ServerMessage =
                         new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(
-                            guid_userName(packet_File.roomGuid), packet_File.name), packet_File.roomGuid);
-                    de_Chat_ServerMessage?.Invoke(packet_ServerMessage);
+                            guid_userName(packet_File.userGuid), packet_File.name), packet_File.roomGuid);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
+                    if (room is not null) {
+                        room.Messages.Add(packet_ServerMessage);
+                    }
                 }
                 return;
 

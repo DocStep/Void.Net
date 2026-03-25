@@ -14,6 +14,10 @@
     </Design.PreviewWith>
 
 
+    <Style Selector="ListBox">
+
+    </Style>
+
     <Style Selector="ListBox.Messages ListBoxItem:selected ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}"/>
         <Setter Property="Background" Value="Transparent"/>

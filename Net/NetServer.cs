@@ -369,6 +369,13 @@ public sealed class NetServer : NetMember {
                     if (room is null) return; /// Invalid Room
 
                     packet_File.userGuid = clientInfo.guid;
+                    byte[] payloadMetaNew = packet_File.ToJson().ToPayload();
+
+                    Console.WriteLine($"len: {payloadMeta.Length}-{payloadMetaNew.Length}");
+
+                    Array.Copy(payloadMetaNew, 0, payload, Packet.Header_Size-Packet.ID_Size, payloadMetaNew.Length);
+
+
                     /*Packet_ServerMessage_Runtime packet_ServerMessage = 
                         new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.name, packet_File.name), packet_File.chatGuid);
                     await SendMessage_Room(room, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload(), true);*/
