@@ -11,20 +11,27 @@ public class VoidStyle {
     public VoidStyle () {
         instance = this;
     }
-    public static VoidStyle instance;
+    public static VoidStyle instance = null;
 
-    public Color ForeColor = Color.Parse("#C7C3A7FF");
-    public Color BackColor = Color.Parse("#1C1C1CFF");
-    public Color FormBackColor = Color.Parse("#101010FF");
+
+    /// Colors ARGB
+    public string Foreground = "#FFFFFF";
+    public string Background = "#101010";
+    public string BackgroundInner = "#181818";
+    public string Accent = "#9370DB";
+    public string AccentAlt = "#BA55D3";
+    public string Hover = "#40444444";
+    public string Select = "#40A0A0A0";
+
 
 
     public static VoidStyle Init () {
-        VoidStyle formStyle = Load();
+        VoidStyle? formStyle = Load();
         if (formStyle is null) formStyle = Create();
         formStyle.Save();
         return formStyle;
     }
-    public static VoidStyle Load () {
+    public static VoidStyle? Load () {
         if (!File.Exists(filePath)) return null;
 
         string json = File.ReadAllText(filePath);

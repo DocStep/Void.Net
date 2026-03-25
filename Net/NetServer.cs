@@ -358,6 +358,7 @@ public sealed class NetServer : NetMember {
                 return;
 
             case PacketTypes.Chat_File: {
+                    //return;
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return; /// Invalid User
                     

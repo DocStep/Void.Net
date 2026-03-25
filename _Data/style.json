@@ -1,20 +1,9 @@
 {
-  "ForeColor": {
-    "A": 199,
-    "R": 195,
-    "G": 167,
-    "B": 255
-  },
-  "BackColor": {
-    "A": 28,
-    "R": 28,
-    "G": 28,
-    "B": 255
-  },
-  "FormBackColor": {
-    "A": 16,
-    "R": 16,
-    "G": 16,
-    "B": 255
-  }
+  "Foreground": "#FFFFFF",
+  "Background": "#101010",
+  "BackgroundInner": "#181818",
+  "Accent": "#9370DB",
+  "AccentAlt": "#BA55D3",
+  "Hover": "#40444444",
+  "Select": "#40A0A0A0"
 }

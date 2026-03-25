@@ -87,14 +87,14 @@ public class NetMember {
 
         PacketTypes type = (PacketTypes)typeI;
         if (type == PacketTypes.Chat_File) {
-            //de_PacketReadProgress += de_PacketReadProgress_Shared;
+            de_PacketReadProgress += de_PacketReadProgress_Shared;
         }
 
         byte[] payload = new byte[length];
         await ReadExactAsync(stream, payload, length);
 
         if (type == PacketTypes.Chat_File) {
-            //de_PacketReadProgress -= de_PacketReadProgress_Shared;
+            de_PacketReadProgress -= de_PacketReadProgress_Shared;
         }
 
         return (type, payload);
@@ -145,13 +145,12 @@ public class NetMember {
         if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
         byte[] packet = Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
         try {
-            await stream.WriteAsync(packet, 0, packet.Length);
-/*
+            //await stream.WriteAsync(packet, 0, packet.Length);
+
             int totalSent = 0;
             int length = packet.Length;
 
-            //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client)
-            //    de_PacketSendProgress += de_PacketSendProgress_Shared;
+            de_PacketSendProgress += de_PacketSendProgress_Shared;
 
             while (totalSent < length) {
                 int chunk = Math.Min(NetConfig.fileChunk, length - totalSent);
@@ -160,12 +159,11 @@ public class NetMember {
                 totalSent += chunk;
 
                 /// Progress
-                //de_PacketSendProgress?.Invoke(fileNameDownloading, totalSent, length);
+                de_PacketSendProgress?.Invoke(fileNameDownloading, totalSent, length);
             }
 
-            //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client)
-            //    de_PacketSendProgress -= de_PacketSendProgress_Shared;
-*/
+            de_PacketSendProgress -= de_PacketSendProgress_Shared;
+
         } catch (Exception ex) {
             LogError($"(Error) SendFile:\n{ex}");
         }

@@ -22,23 +22,23 @@
         <Color x:Key="Color.Select">#40A0A0A0</Color>
 
         <!-- Brushes -->
-        <SolidColorBrush x:Key="Brush.Foreground" Color="{StaticResource Color.Foreground}" />
-        <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Color.Background}" />
-        <SolidColorBrush x:Key="Brush.BackgroundInner" Color="{StaticResource Color.BackgroundInner}" />
-        <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}" />
-        <SolidColorBrush x:Key="Brush.AccentAlt" Color="{StaticResource Color.AccentAlt}" />
-        <SolidColorBrush x:Key="Brush.Hover" Color="{StaticResource Color.Hover}" />
-        <SolidColorBrush x:Key="Brush.Select" Color="{StaticResource Color.Select}" />
+        <SolidColorBrush x:Key="Brush.Foreground" Color="{DynamicResource Color.Foreground}" />
+        <SolidColorBrush x:Key="Brush.Background" Color="{DynamicResource Color.Background}" />
+        <SolidColorBrush x:Key="Brush.BackgroundInner" Color="{DynamicResource Color.BackgroundInner}" />
+        <SolidColorBrush x:Key="Brush.Accent" Color="{DynamicResource Color.Accent}" />
+        <SolidColorBrush x:Key="Brush.AccentAlt" Color="{DynamicResource Color.AccentAlt}" />
+        <SolidColorBrush x:Key="Brush.Hover" Color="{DynamicResource Color.Hover}" />
+        <SolidColorBrush x:Key="Brush.Select" Color="{DynamicResource Color.Select}" />
 
-        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource Color.Foreground}" />
-        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource Color.BackgroundInner}" />
-        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource Color.BackgroundInner}" />
-        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{StaticResource Color.Accent}" />
-        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource Color.Accent}" />
+        <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{DynamicResource Color.Foreground}" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource Color.BackgroundInner}" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{DynamicResource Color.BackgroundInner}" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{DynamicResource Color.Accent}" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource Color.Accent}" />
 
-        <SolidColorBrush x:Key="TextControlCaretBrush" Color="{StaticResource Color.AccentAlt}" />
+        <SolidColorBrush x:Key="TextControlCaretBrush" Color="{DynamicResource Color.AccentAlt}" />
 
-        <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{StaticResource Color.Accent}" />
+        <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="{DynamicResource Color.Accent}" />
 
     </Application.Resources>
 

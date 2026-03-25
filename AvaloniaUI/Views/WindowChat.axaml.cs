@@ -256,30 +256,30 @@ public partial class WindowChat : Window {
             Status_Text.Text = message;
         });
 
-        //await Status_Clear();
+        await Status_Clear();
     }
 
     async void Server_Status_File_Sending (string fileName, int received, int length) {
         //ResetStatusClearToken();
 
-        //Dispatcher.UIThread.Post(() => {
-        //    string message = NetConfig.message_fileSending(fileName, received, length);
-        //    Status_Text.Text = NetConfig.message_fileSending(fileName, received, length);
-        //    Console.WriteLine($"!!! {message}");
-        //});
+        Dispatcher.UIThread.Post(() => {
+            string message = NetConfig.message_fileSending(fileName, received, length);
+            Status_Text.Text = NetConfig.message_fileSending(fileName, received, length);
+            Console.WriteLine($"!!! {message}");
+        });
 
-        //await Status_Clear();
+        await Status_Clear();
     }
     async void Server_Status_File_Receiving (string fileName, int received, int length) {
         //ResetStatusClearToken();
 
-        //Dispatcher.UIThread.Post(() => {
-        //    string message = NetConfig.message_fileDownloading(fileName, received, length);
-        //    Status_Text.Text = NetConfig.message_fileDownloading(fileName, received, length);
-        //    Console.WriteLine($"!!! {message}");
-        //});
+        Dispatcher.UIThread.Post(() => {
+            string message = NetConfig.message_fileDownloading(fileName, received, length);
+            Status_Text.Text = NetConfig.message_fileDownloading(fileName, received, length);
+            Console.WriteLine($"!!! {message}");
+        });
 
-        //await Status_Clear();
+        await Status_Clear();
     }
 
 
@@ -299,6 +299,7 @@ public partial class WindowChat : Window {
             });
         } catch (TaskCanceledException) {
             /// New message arrived (Ignore)
+            Console.WriteLine($"Error: Status_Clear, Ignore");
         }
     }
 

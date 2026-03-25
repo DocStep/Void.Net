@@ -10,8 +10,8 @@
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="Padding" Value="0,0,0,0"/>
         <Setter Property="Margin" Value="0,0,0,0"/>
-        <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
-        <Setter Property="Background" Value="MediumPurple"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -21,13 +21,13 @@
     </Style>
 
     <Style Selector="Button:pointerover ContentPresenter">
-        <Setter Property="Background" Value="MediumOrchid"/>
-        <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.AccentAlt}"/>
     </Style>
 
     <Style Selector="Button:pressed ContentPresenter">
-        <Setter Property="Background" Value="MediumOrchid"/>
-        <Setter Property="Foreground" Value="{StaticResource Brush.BackgroundInner}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.AccentAlt}"/>
         <Setter Property="RenderTransform">
             <ScaleTransform ScaleX="0.98" ScaleY="0.98"/>
         </Setter>

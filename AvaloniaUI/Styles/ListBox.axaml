@@ -14,7 +14,8 @@
 
 
     <Style Selector="ListBox">
-        <Setter Property="Background" Value="{StaticResource Brush.BackgroundInner}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="0,0,0,0"/>
     </Style>
@@ -29,12 +30,12 @@
 
     <Style Selector="ListBox ListBoxItem:pointerover ContentPresenter">
         <Setter Property="Foreground" Value="Red"/>
-        <Setter Property="Background" Value="{StaticResource Brush.Hover}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Hover}" />
     </Style>
 
     <Style Selector="ListBox ListBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Foreground" Value="Red"/>
-        <Setter Property="Background" Value="{StaticResource Brush.Select}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.Select}"/>
     </Style>
 
 
