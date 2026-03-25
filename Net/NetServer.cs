@@ -367,10 +367,16 @@ public sealed class NetServer : NetMember {
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.roomGuid);
                     if (room is null) return; /// Invalid Room
 
+                    packet_File.userGuid = clientInfo.guid;
                     /*Packet_ServerMessage_Runtime packet_ServerMessage = 
                         new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.name, packet_File.name), packet_File.chatGuid);
                     await SendMessage_Room(room, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload(), true);*/
 
+                    //string path = @"G:\Rec\Nvidia\Desktop\Desktop 2026.03.22 - 16.58.09.05.DVR.mp4";
+                    //payloadFile = await File.ReadAllBytesAsync(path);
+                    //byte[] packet = Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
+
+                    //await SendMessage_Room(room, PacketTypes.Chat_File, packet, false);
                     await SendMessage_Room(room, PacketTypes.Chat_File, payload, false);
                 }
                 return;

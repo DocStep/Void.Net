@@ -87,6 +87,7 @@ public static class LibAvalonia {
 
 
     public static void ScrollToEnd (this ListBox listBox) {
+        Console.WriteLine($"ScrollToEnd");
         var scrollViewer = listBox.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         if (scrollViewer is null) return;
 

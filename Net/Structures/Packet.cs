@@ -39,25 +39,25 @@ public static class Packet {
     }
 
     /// [ID] [Length]-[[Length]-[Meta] [Length]-[Payload]]
-    public static unsafe byte[] BuildFile (PacketTypes type, byte[] meta, byte[] file) {
-        int payloadSize = Packet.Length_Size + meta.Length + Packet.Length_Size + file.Length;
+    public static unsafe byte[] BuildFile (PacketTypes type, byte[] payloadMeta, byte[] payloadFile) {
+        int payloadSize = Packet.Length_Size + payloadMeta.Length + Packet.Length_Size + payloadFile.Length;
         byte[] payload = new byte[payloadSize];
 
         fixed (byte* pPayload = payload)
-        fixed (byte* pMeta = meta)
-        fixed (byte* pFile = file) {
+        fixed (byte* pMeta = payloadMeta)
+        fixed (byte* pFile = payloadFile) {
             byte* ptr = pPayload;
 
-            WriteInt(ptr, meta.Length);
+            WriteInt(ptr, payloadMeta.Length);
             ptr += Packet.Length_Size;
 
-            Buffer.MemoryCopy(pMeta, ptr, meta.Length, meta.Length);
-            ptr += meta.Length;
+            Buffer.MemoryCopy(pMeta, ptr, payloadMeta.Length, payloadMeta.Length);
+            ptr += payloadMeta.Length;
 
-            WriteInt(ptr, file.Length);
+            WriteInt(ptr, payloadFile.Length);
             ptr += Packet.Length_Size;
 
-            Buffer.MemoryCopy(pFile, ptr, file.Length, file.Length);
+            Buffer.MemoryCopy(pFile, ptr, payloadFile.Length, payloadFile.Length);
         }
 
         return Build(type, payload);
@@ -85,7 +85,8 @@ public static class Packet {
 
         /// bounds check (important)
         if (metaLength < 0 || payload.Length < offset + metaLength) {
-            throw new Exception("Invalid meta length");
+            Console.WriteLine($"metaL: {metaLength}, payloadL: {payload.Length}, offsetL: {offset}, totalL: {payload.Length}");
+            throw new Exception($"Invalid meta length {metaLength} {payload.Length}");
         }
 
         payloadMeta = new byte[metaLength];
@@ -96,13 +97,12 @@ public static class Packet {
         int fileLength = ReadInt(payload, ref offset);
 
         if (fileLength < 0 || payload.Length < offset + fileLength) {
-            throw new Exception("Invalid meta length");
+            Console.WriteLine($"metaL: {metaLength}, fileL: {fileLength}, totalL: {payload.Length}");
+            throw new Exception($"Invalid meta length {metaLength} {payload.Length}");
         }
 
         payloadFile = new byte[fileLength];
         payload.AsSpan(offset, fileLength).CopyTo(payloadFile);
-
-        Console.WriteLine($"metaLen={metaLength}, fileLen={fileLength}, total={payload.Length}");
     }
     static int ReadInt (byte[] buffer, ref int offset) {
         int value;

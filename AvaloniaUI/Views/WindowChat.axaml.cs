@@ -67,16 +67,22 @@ public partial class WindowChat : Window {
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
 
+        
 
         /// Net
         NetClient.instance.de_Server_Message_Status += Server_Status_Received;
+
+        //NetClient.instance.de_Chat_Message_Received += Chat_Message_Received;
 
         NetClient.instance.de_File_Server += Server_Status_Received;
         NetClient.instance.de_File_Server_Finished += Server_Status_Received;
 
         NetClient.instance.de_PacketSendProgress_Shared += Server_Status_File_Sending;
         NetClient.instance.de_PacketReadProgress_Shared += Server_Status_File_Receiving;
+
+
     }
+
 
     private void OnKeyDown (object? sender, KeyEventArgs e) {
         if (e.Key == Key.Enter) {
@@ -299,16 +305,24 @@ public partial class WindowChat : Window {
 
     void RoomSelect (Room room) {
         ParseForDateTime(room.Messages);
-        Dispatcher.UIThread.Post(() => {
+        Dispatcher.UIThread.Invoke(() => {
+            if (Rooms_ListView.SelectedItem is not null)
+                ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= Chat_Message_Received;
+
             Rooms_ListView.SelectedItem = room;
 
+            room.Messages.CollectionChanged += Chat_Message_Received;
+
             Messages_ListView.ItemsSource = room.Messages;
-            Messages_ListView.ScrollToEnd();
+            //Messages_ListView.ScrollToEnd();
             Room_Text.Text = room.ToString();
         });
     }
 
-    
+    private void Chat_Message_Received (object? sender, NotifyCollectionChangedEventArgs e) {
+        Dispatcher.UIThread.Post(Messages_ListView.ScrollToEnd);
+    }
+
 
     void ParseForDateTime (System.Collections.ObjectModel.ObservableCollection<Chat_Message> Messages) {
         for (int i = Messages.Count-1; 0 <= i; i--) {

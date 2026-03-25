@@ -46,6 +46,7 @@ public class NetClient : NetMember {
 
     public Action<Packet_Chat_Server> de_Chat_Server;
 
+    public Action<Guid> de_Chat_Message_Received;
     public Action<Packet_ServerMessage_Runtime> de_Chat_ServerMessage;
     public Action<string> de_Server_Message_Status;
 
@@ -395,7 +396,6 @@ public class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Chat_File: {
-
                     Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
@@ -403,13 +403,15 @@ public class NetClient : NetMember {
                     Dirs.DirectoryExists(folder);
                     string path = Path.Combine(folder, packet_File.name);
                     //de_File_Server?.Invoke(NetConfig.message_fileDownloading(packet_File.name));
-                    await File.WriteAllBytesAsync(path, Crypt.Decrypt(payloadFile));
+                    //await File.WriteAllBytesAsync(path, Crypt.Decrypt(payloadFile));
+                    await File.WriteAllBytesAsync(path, payloadFile);
 
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
 
                     Packet_ServerMessage_Runtime packet_ServerMessage =
                         new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(
                             guid_userName(packet_File.roomGuid), packet_File.name), packet_File.roomGuid);
+                    de_Chat_ServerMessage?.Invoke(packet_ServerMessage);
                 }
                 return;
 
@@ -429,9 +431,10 @@ public class NetClient : NetMember {
 
     public async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
-
         Packet_File packet_File = new Packet_File(name, guidTarget);
+
         byte[] payloadFile = await File.ReadAllBytesAsync(path);
+        //byte[] payloadFile = [];
 
         await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient);
     }
