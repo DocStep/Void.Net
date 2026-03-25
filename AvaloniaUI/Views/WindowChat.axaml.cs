@@ -314,13 +314,15 @@ public partial class WindowChat : Window {
             room.Messages.CollectionChanged += Chat_Message_Received;
 
             Messages_ListView.ItemsSource = room.Messages;
-            Messages_ListView.ScrollToEnd();
             Room_Text.Text = room.ToString();
+        });
+        Dispatcher.UIThread.Post(() => {
+            Messages_ListView.ScrollToEnd(false);
         });
     }
 
     private void Chat_Message_Received (object? sender, NotifyCollectionChangedEventArgs e) {
-        Dispatcher.UIThread.Post(Messages_ListView.ScrollToEnd);
+        Messages_ListView.ScrollToEnd(false);
     }
 
 
