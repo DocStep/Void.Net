@@ -82,7 +82,7 @@
                 <TextBlock
                     x:Name="Status_Text"
                     Text="Status..."
-                    Foreground="DimGray"
+                    Foreground="{DynamicResource Brush.Support}"
                     HorizontalAlignment="Center"/>
 
             </StackPanel>

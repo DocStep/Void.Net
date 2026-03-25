@@ -14,8 +14,12 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
     </Style>
 
-    <Style Selector="CheckBox:checked /template/ Border">
+    <Style Selector="CheckBox:checked">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
+    </Style>
 
+    <Style Selector="CheckBox:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
     </Style>
 
 

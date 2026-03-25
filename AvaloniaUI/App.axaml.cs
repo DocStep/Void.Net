@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.Media;
 using AvaloniaUI.ViewModels;
 using AvaloniaUI.Views;
+using System;
 using VoidNet;
 
 namespace AvaloniaUI;
@@ -16,13 +17,11 @@ namespace AvaloniaUI;
 public partial class App : Application {
     public override void Initialize () {
         AvaloniaXamlLoader.Load(this);
-
-        VoidStyle.Init();
-        StyleApply(VoidStyle.instance);
     }
 
+
     void StyleApply (VoidStyle style) {
-        var res = Application.Current.Resources;
+        var res = Application.Current!.Resources;
 
         res["Color.Foreground"] = Color.Parse(style.Foreground);
         res["Color.Background"] = Color.Parse(style.Background);
@@ -31,6 +30,7 @@ public partial class App : Application {
         res["Color.AccentAlt"] = Color.Parse(style.AccentAlt);
         res["Color.Hover"] = Color.Parse(style.Hover);
         res["Color.Select"] = Color.Parse(style.Select);
+        res["Color.Support"] = Color.Parse(style.Support);
 
     }
 
@@ -46,7 +46,8 @@ public partial class App : Application {
 
         /// UI
         /// Style
-        
+        VoidStyle.Init();
+        StyleApply(VoidStyle.instance);
 
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
@@ -71,4 +72,5 @@ public partial class App : Application {
             BindingPlugins.DataValidators.Remove(plugin);
         }
     }
+
 }

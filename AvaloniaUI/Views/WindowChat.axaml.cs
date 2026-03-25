@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using System.IO;
 using Avalonia.VisualTree;
 using System.Collections.Specialized;
+using System.Reflection;
 using Avalonia.Media;
 
 namespace AvaloniaUI;

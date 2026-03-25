@@ -13,6 +13,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
         <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Brush.Accent}"/>
         <Setter Property="BorderThickness" Value="0,0,0,2"/>
 
         <Setter Property="VerticalContentAlignment" Value="Center"/>

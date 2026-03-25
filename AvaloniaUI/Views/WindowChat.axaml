@@ -157,7 +157,7 @@
                         Grid.Row="1"
                         Padding="5,0,0,0"
                         FontSize="16"
-                        Foreground="DimGray"
+                        Foreground="{DynamicResource Brush.Support}"
                         Text="Status..."/>
 
                     <!-- Input -->
@@ -225,7 +225,7 @@
                             Text="Online"
                             Grid.Column="0"
                             Margin="10,0,0,5"
-                            Foreground="LightGray"/>
+                            Foreground="{StaticResource Brush.Foreground}"/>
                         <ListBox
                             x:Name="UsersOnline_ListView"
                             Classes="Users"
@@ -252,7 +252,7 @@
                             Text="All"
                             Grid.Column="1"
                             Margin="10,0,0,5"
-                            Foreground="LightGray"/>
+                            Foreground="{StaticResource Brush.Foreground}"/>
                         <ListBox
                             x:Name="UsersAll_ListView"
                             Classes="Users"

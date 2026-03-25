@@ -13,13 +13,14 @@
     <Application.Resources>
 
         <!-- Colors -->
-        <Color x:Key="Color.Foreground">LightGray</Color>
+        <Color x:Key="Color.Foreground">#E0E0E0</Color>
         <Color x:Key="Color.Background">#101010</Color>
         <Color x:Key="Color.BackgroundInner">#181818</Color>
         <Color x:Key="Color.Accent">MediumPurple</Color>
         <Color x:Key="Color.AccentAlt">MediumOrchid</Color>
         <Color x:Key="Color.Hover">#40444444</Color>
         <Color x:Key="Color.Select">#40A0A0A0</Color>
+        <Color x:Key="Color.Support">#696969</Color>
 
         <!-- Brushes -->
         <SolidColorBrush x:Key="Brush.Foreground" Color="{DynamicResource Color.Foreground}" />
@@ -29,6 +30,7 @@
         <SolidColorBrush x:Key="Brush.AccentAlt" Color="{DynamicResource Color.AccentAlt}" />
         <SolidColorBrush x:Key="Brush.Hover" Color="{DynamicResource Color.Hover}" />
         <SolidColorBrush x:Key="Brush.Select" Color="{DynamicResource Color.Select}" />
+        <SolidColorBrush x:Key="Brush.Support" Color="{DynamicResource Color.Support}" />
 
         <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{DynamicResource Color.Foreground}" />
         <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource Color.BackgroundInner}" />

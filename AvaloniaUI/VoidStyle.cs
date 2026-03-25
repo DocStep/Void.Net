@@ -22,6 +22,7 @@ public class VoidStyle {
     public string AccentAlt = "#BA55D3";
     public string Hover = "#40444444";
     public string Select = "#40A0A0A0";
+    public string Support = "#696969";
 
 
 
