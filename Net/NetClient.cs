@@ -51,6 +51,8 @@ public class NetClient : NetMember {
 
     public Action<string> de_File_Server;
     public Action<string> de_File_Server_Finished;
+    //new public Action<string, int, int> de_PacketSendProgress;
+    //new public Action<string, int, int> de_PacketReadProgress;
 
     public Action<ClientInfo> de_Server_Client_Connect;
     public Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
@@ -393,13 +395,13 @@ public class NetClient : NetMember {
             case PacketTypes.File_Server: {
                     string payloadString = payload.ToPayloadString();
                     Packet_File packet_File = Json.ToObj<Packet_File>(payloadString);
-                    de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
+                    //de_File_Server?.Invoke(NetConfig.message_downloading(packet_File.name));
 
                     string folder = Dirs.chatFileFolderPath(packet_File.chatGuid.ToString());
                     Dirs.DirectoryExists(folder);
                     string path = Path.Combine(folder, packet_File.name);
-
                     await File.WriteAllBytesAsync(path, Crypt.Decrypt(packet_File.cypher));
+
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
                 }
                 return;

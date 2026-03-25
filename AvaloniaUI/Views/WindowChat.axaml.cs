@@ -9,6 +9,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.IO;
 using Avalonia.VisualTree;
 using System.Collections.Specialized;
@@ -72,6 +74,14 @@ public partial class WindowChat : Window {
         NetClient.instance.de_File_Server += Server_Status_Received;
         NetClient.instance.de_File_Server_Finished += Server_Status_Received;
 
+        NetClient.instance.de_PacketSendProgress_Shared += Server_Status_File_Sending;
+        NetClient.instance.de_PacketReadProgress_Shared += Server_Status_File_Receiving;
+    }
+
+    private void OnKeyDown (object? sender, KeyEventArgs e) {
+        if (e.Key == Key.Enter) {
+            Send();
+        }
     }
 
 
@@ -202,7 +212,7 @@ public partial class WindowChat : Window {
                         //    File.Copy(path, pathNew, false);
 
                         string name = Path.GetFileName(path);
-                        Status_Text.Text = "Sending " + name;
+                        //Status_Text.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
 
                         Packet_File packet_File = new Packet_File(name, data, guidTarget);
@@ -232,12 +242,59 @@ public partial class WindowChat : Window {
     }
 
 
+    CancellationTokenSource MessageStatus_CTS;
 
     async void Server_Status_Received (string message) {
-        Status_Text.Text = message;
+        //ResetStatusClearToken();
 
-        await System.Threading.Tasks.Task.Delay(WinLib.message_status_time);
-        Status_Text.Text = string.Empty;
+        Dispatcher.UIThread.Post(() => {
+            Status_Text.Text = message;
+        });
+
+        //await Status_Clear();
+    }
+
+    async void Server_Status_File_Sending (string fileName, int received, int length) {
+        //ResetStatusClearToken();
+
+        //Dispatcher.UIThread.Post(() => {
+        //    string message = NetConfig.message_fileSending(fileName, received, length);
+        //    Status_Text.Text = NetConfig.message_fileSending(fileName, received, length);
+        //    Console.WriteLine($"!!! {message}");
+        //});
+
+        //await Status_Clear();
+    }
+    async void Server_Status_File_Receiving (string fileName, int received, int length) {
+        //ResetStatusClearToken();
+
+        //Dispatcher.UIThread.Post(() => {
+        //    string message = NetConfig.message_fileDownloading(fileName, received, length);
+        //    Status_Text.Text = NetConfig.message_fileDownloading(fileName, received, length);
+        //    Console.WriteLine($"!!! {message}");
+        //});
+
+        //await Status_Clear();
+    }
+
+
+    void ResetStatusClearToken () {
+        MessageStatus_CTS?.Cancel();
+        MessageStatus_CTS = new CancellationTokenSource();
+    }
+    async Task Status_Clear () {
+        try {
+            if (MessageStatus_CTS is not null)
+                await Task.Delay(WinLib.message_status_time, MessageStatus_CTS.Token);
+            else
+                await Task.Delay(WinLib.message_status_time);
+
+            await Dispatcher.UIThread.InvokeAsync(() => {
+                Status_Text.Text = string.Empty;
+            });
+        } catch (TaskCanceledException) {
+            /// New message arrived (Ignore)
+        }
     }
 
 

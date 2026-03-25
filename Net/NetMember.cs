@@ -14,9 +14,17 @@ public class NetMember {
 
         if (libn.usesConsole) Console.Title = NetConfig.TitleName(name);
     }
+
+
+    protected Action<string, int, int> de_PacketSendProgress;
+    public Action<string, int, int> de_PacketSendProgress_Shared;
+    protected Action<string, int, int> de_PacketReadProgress;
+    public Action<string, int, int> de_PacketReadProgress_Shared;
+    protected string fileNameDownloading = string.Empty;
+
+
     public readonly string name = string.Empty;
     protected Guid guid;
-
 
     protected const string DISCOVER_MESSAGE = "DISCOVER_VOID_SERVER";
     protected const string DISCOVER_MESSAGE_RESPONSE = "VOID_SERVER";
@@ -64,7 +72,7 @@ public class NetMember {
 
     protected virtual async Task HandleConnectionLost (TcpClient tcpClient) { }
 
-    public async Task<(int typeI, byte[] payload)> StreamListenerParser (
+    private async Task<(int typeI, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
         byte[] header = new byte[NetConfig.headerSize];
         int read = await stream.ReadAsync(header, 0, NetConfig.headerSize);
@@ -79,10 +87,16 @@ public class NetMember {
         if (!BitConverter.IsLittleEndian)
             length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
 
+        //PacketTypes type = (PacketTypes)typeI;
+        //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client) 
+        //    de_PacketReadProgress += de_PacketReadProgress_Shared;
+
         byte[] payload = new byte[length];
         await ReadExactAsync(stream, payload, length);
 
-        string message = NetConfig.ToPayloadString(payload);
+        //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client) 
+        //    de_PacketReadProgress -= de_PacketReadProgress_Shared;
+
         return (typeI, payload);
     }
     private async Task ReadExactAsync (NetworkStream stream, byte[] payload, int length) {
@@ -90,7 +104,11 @@ public class NetMember {
         while (totalRead < length) {
             int bytesRead = await stream.ReadAsync(payload, totalRead, length - totalRead);
             if (bytesRead == 0) break;
+
             totalRead += bytesRead;
+
+            /// Progress
+            //de_PacketReadProgress?.Invoke(fileNameDownloading, totalRead, length);
         }
     }
 
@@ -108,16 +126,33 @@ public class NetMember {
         if (debug) Log($"Send: {type}:{payload.Length}");
         byte[] packet = Packet.Build(type, payload);
         try {
-            await stream.WriteAsync(packet, 0, packet.Length);
-        } catch (IOException) {
-            /// Transport-level failure (socket reset)
-            LogError("Transport-level failure (socket reset)");
-        } catch (ObjectDisposedException) {
-            /// Stream closes
-            LogError("Stream closes");
-        } catch (SocketException) {
-            /// Socket exception
-            LogError("Send Error: Socket exception");
+            //await stream.WriteAsync(packet, 0, packet.Length);
+
+            int totalSent = 0;
+            int length = packet.Length;
+
+            //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client)
+            //    de_PacketSendProgress += de_PacketSendProgress_Shared;
+
+            while (totalSent < length) {
+                int chunk = Math.Min(NetConfig.fileChunk, length - totalSent);
+                await stream.WriteAsync(packet, totalSent, chunk);
+
+                totalSent += chunk;
+
+                /// Progress
+                //de_PacketSendProgress?.Invoke(fileNameDownloading, totalSent, length);
+            }
+
+            //if (type == PacketTypes.File_Server || type == PacketTypes.File_Client)
+            //    de_PacketSendProgress -= de_PacketSendProgress_Shared;
+
+        } catch (IOException ex) {
+            LogError($"Transport-level failure (socket reset):\n{ex}");
+        } catch (ObjectDisposedException ex) {
+            LogError($"Stream closes:\n{ex}");
+        } catch (SocketException ex) {
+            LogError($"Socket exception:\n{ex}");
         } catch (Exception ex) {
             LogError($"Send Error:\n{ex}");
         }

@@ -12,12 +12,14 @@
     MinWidth="450"
     MinHeight="120"
     Title="WindowChat"
-    ExtendClientAreaToDecorationsHint="True">
+    ExtendClientAreaToDecorationsHint="True"
+    KeyDown="OnKeyDown">
 
     <Window.Resources>
         <system:Double x:Key="HeaderHeight">32</system:Double>
         <GridLength x:Key="HeaderHeightL">32</GridLength>
-        <GridLength x:Key="OverlayMarginTop">40</GridLength>
+        <system:Double x:Key="OverlayMarginTop">40</system:Double>
+        <GridLength x:Key="OverlayMarginTopL">40</GridLength>
     </Window.Resources>
 
     <!-- All -->
@@ -29,7 +31,7 @@
             <!-- Header -->
             <Grid
                 x:Name="Header"
-                Height="{StaticResource HeaderHeight}"
+                Height="{StaticResource OverlayMarginTop}"
                 VerticalAlignment="Top"
                 PointerPressed="Header_PointerPressed">
             </Grid>
@@ -192,7 +194,7 @@
         <!-- Overlay -->
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="{StaticResource OverlayMarginTop}"/>
+                <RowDefinition Height="{StaticResource OverlayMarginTopL}"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 

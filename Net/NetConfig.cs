@@ -29,6 +29,7 @@ public static class NetConfig {
 
     /// <summary> 1 byte type + 4 bytes length </summary>
     public const int headerSize = 5;
+    public const int fileChunk = 8*1024*1024;
 
     public static readonly string Name = "Void.Net";
     public static readonly string NameLogin = "Void.Net/Login";
@@ -169,9 +170,12 @@ public static class NetConfig {
     public static string message_rehostTry (string name) => $"Try {Server.NetServer.Name} rehost at {name}";
     public static readonly string message_serverLost = $"{Server.NetServer.Name} lost";
 
-
+    public const long fileChunkSize = 8*1024*1024;
+    public static string message_fileSending (string name, int sent, int length) => 
+        $"Sending {name}: {sent/fileChunkSize}/{length/fileChunkSize}";
     public static string message_fileSent (string login, string name) => $"{login} sent: {name}";
-    public static string message_downloading (string name) => $"Downloading {name}";
+    public static string message_fileDownloading (string name, int received, int length) => 
+        $"Downloading {name}: {received/fileChunkSize}/{length/fileChunkSize}";
     public static string message_downloaded (string name) => $"Downloaded {name}";
     
 
