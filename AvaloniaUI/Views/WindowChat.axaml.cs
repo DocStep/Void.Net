@@ -314,7 +314,7 @@ public partial class WindowChat : Window {
             room.Messages.CollectionChanged += Chat_Message_Received;
 
             Messages_ListView.ItemsSource = room.Messages;
-            //Messages_ListView.ScrollToEnd();
+            Messages_ListView.ScrollToEnd();
             Room_Text.Text = room.ToString();
         });
     }
