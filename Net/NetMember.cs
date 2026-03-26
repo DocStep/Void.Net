@@ -157,7 +157,7 @@ public class NetMember {
 
                 totalSent += chunk;
 
-                Log($"File sent chunk: {chunkCount}");
+                //Log($"File sent chunk: {chunkCount}");
 
                 /// Progress
                 de_PacketSendProgress_Shared?.Invoke(fileNameDownloading, totalSent, length);
@@ -166,7 +166,7 @@ public class NetMember {
             }
 
             //de_PacketSendProgress -= de_PacketSendProgress_Shared;
-            LogInfo($"File sent");
+            LogInfo($"File sent chunks");
             //});
         } catch (Exception ex) {
             LogError($"(Error) SendFile:\n{ex}");

@@ -359,12 +359,12 @@ public sealed class NetServer : NetMember {
 
             case PacketTypes.Chat_File: {
                     //return;
-                    LogWarning($"Chat_File");
+                    //LogWarning($"Chat_File");
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return; /// Invalid User
 
                     Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
-                    LogWarning($"File Payload {payload.Length}");
+                    //LogWarning($"File Payload {payload.Length}");
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.roomGuid);
@@ -373,11 +373,8 @@ public sealed class NetServer : NetMember {
                     packet_File.userGuid = clientInfo.guid;
                     byte[] payloadMetaNew = packet_File.ToJson().ToPayload();
 
-                    //await Task.Run(async () => {
-                        Array.Copy(payloadMetaNew, 0, payload, Packet.Header_Size-Packet.ID_Size, payloadMetaNew.Length);
-                    //});
+                    Array.Copy(payloadMetaNew, 0, payload, Packet.Header_Size-Packet.ID_Size, payloadMetaNew.Length);
 
-                    //LogInfo("File Send");
                     await SendMessage_Room(room, PacketTypes.Chat_File, payload, false);
                     //await SendFile_Room(room, payload, false);
                 }

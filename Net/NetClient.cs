@@ -396,21 +396,16 @@ public class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Chat_File: {
-                    LogWarning($"Chat_File");
                     Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
                     string folder = Dirs.chatFileFolderPath(packet_File.roomGuid.ToString());
                     Dirs.DirectoryExists(folder);
                     string path = Path.Combine(folder, packet_File.name);
-                    //de_File_Server?.Invoke(NetConfig.message_fileDownloading(packet_File.name));
-                    //await File.WriteAllBytesAsync(path, Crypt.Decrypt(payloadFile));
 
-                    //await Task.Run(async () => {
-                        await File.WriteAllBytesAsync(path, payloadFile);
-                    //});
-                    
-                    LogInfo($"File saved");
+                    await File.WriteAllBytesAsync(path, payloadFile);
+
+                    LogInfo($"File saved: {packet_File.name}");
 
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
 
@@ -462,10 +457,10 @@ public class NetClient : NetMember {
             Buffer.BlockCopy(buffer, 0, result, offset, bytesRead);
             offset += bytesRead;
 
-            Log($"File read chunk: {chunkCount}");
+            //Log($"File read chunk: {chunkCount}");
             chunkCount++;
         }
-        LogInfo($"File read");
+        LogInfo($"File read chunks");
 
         return result;
     }
