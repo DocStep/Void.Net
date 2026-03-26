@@ -358,13 +358,10 @@ public sealed class NetServer : NetMember {
                 return;
 
             case PacketTypes.Chat_File: {
-                    //return;
-                    //LogWarning($"Chat_File");
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return; /// Invalid User
 
                     Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
-                    //LogWarning($"File Payload {payload.Length}");
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.roomGuid);

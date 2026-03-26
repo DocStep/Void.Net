@@ -157,8 +157,6 @@ public class NetMember {
 
                 totalSent += chunk;
 
-                //Log($"File sent chunk: {chunkCount}");
-
                 /// Progress
                 de_PacketSendProgress_Shared?.Invoke(fileNameDownloading, totalSent, length);
 

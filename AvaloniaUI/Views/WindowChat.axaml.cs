@@ -68,7 +68,8 @@ public partial class WindowChat : Window {
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
 
-        
+        Status_Text.Text = string.Empty;
+
 
         /// Net
         NetClient.instance.de_Server_Message_Status += Server_Status_Received;
