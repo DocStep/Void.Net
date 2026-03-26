@@ -130,6 +130,7 @@
 
                 <!-- Main Right -->
                 <Grid
+                    x:Name="RightPanel"
                     Grid.Column="1"
                     Grid.Row="1"
                     RowDefinitions="*,Auto,Auto"

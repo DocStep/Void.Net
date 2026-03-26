@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.Interactivity;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using VoidNet;
 using System.Collections;
@@ -13,6 +15,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.IO;
 using Avalonia.VisualTree;
+using Avalonia.Platform.Storage;
 using System.Collections.Specialized;
 using System.Reflection;
 using Avalonia.Media;
@@ -67,6 +70,24 @@ public partial class WindowChat : Window {
         UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
+
+        RightPanel.AddHandler(KeyDownEvent, async (sender, e) => {
+            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.V) {
+                if (Clipboard is not null) {
+                    var files = Clipboard.TryGetFilesAsync();
+                    if (files?.Result is not null) {
+                        foreach (var file in files.Result) {
+                            string path = file.Path.LocalPath;
+                            Console.WriteLine($"Copied file path: {path}");
+                            Text_TextField.Text = NetConfig.command_file_embed(path);
+                        }
+                    }
+                }
+                //e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+
+
 
         Status_Text.Text = string.Empty;
 
@@ -375,9 +396,9 @@ public partial class WindowChat : Window {
     async void OnDrop (object? sender, DragEventArgs e) {
         var files = e.DataTransfer.TryGetFiles();
         if (files is not null) {
-            foreach (var file in files) {
-                var path = file.Path.LocalPath;
-                Text_TextField.Text = "/file " + path;
+            if (0 < files.Length) {
+                string path = files[0].Path.LocalPath;
+                Text_TextField.Text = NetConfig.command_file_embed(path);
             }
         }
     }

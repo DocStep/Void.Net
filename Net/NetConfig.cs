@@ -115,8 +115,8 @@ public static class NetConfig {
         }
     }*/
 
-    public static readonly string dateFormat = "-- dd/MM/yy --";
-    public static readonly string timeFormat = "HH:mm ";
+    public const string dateFormat = "-- dd/MM/yy --";
+    public const string timeFormat = "HH:mm ";
 
     public static long currectTimeLong => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     public static DateTime currectTime => DateTimeOffset.FromUnixTimeMilliseconds(currectTimeLong).UtcDateTime;
@@ -133,15 +133,15 @@ public static class NetConfig {
         $"Start {NetClient.Name} ({guid})";
 
     public static string message_connectionAttempt (int attempt) => $"Waiting for {Server.NetServer.Name}...{attempt}";
-    public static readonly string message_noBroadcaster = $"No {Server.NetServer.nameBroadcasterConsole}...";
+    public const string message_noBroadcaster = $"No {Server.NetServer.nameBroadcasterConsole}...";
     
 
 
     public static string message_alreadyConnected (string login) => $"Already connected {login}";
-    public static readonly string message_alreadyConnectedLogin = $"Already connected";
-    public static readonly string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
-    public static readonly string message_connecting = $"Connecting";
-    public static readonly string message_connected = $"Connected";
+    public const string message_alreadyConnectedLogin = $"Already connected";
+    public const string message_searchingServer = $"Searching {Server.NetServer.nameBroadcasterConsole}...";
+    public const string message_connecting = $"Connecting";
+    public const string message_connected = $"Connected";
     public static string message_connectingTo (IPAddress ip, int port) => $"Connecting to {ip}:{port}...";
     public static string message_connectedTo (IPAddress ip, int port) => $"Connected to {ip}:{port}";
     public static string message_connectionFailedFull (Exception ex) => $"TCP connection failed: \n{ex}";
@@ -151,14 +151,14 @@ public static class NetConfig {
 
     public static string message_resgistered (string login) => $"Registered: {login}";
     public static string message_notRegistered (string login) => $"Not registered: {login}";
-    public static readonly string message_invalidPassword = "Invalid password";
-    public static readonly string message_invalidNewPassword = "Invalid new password";
-    public static readonly string message_wrongPassword = "Wrong password";
-    public static readonly string message_refused = "Refused";
-    public static readonly string message_passwordChangeRefused = $"Password change refused";
+    public const string message_invalidPassword = "Invalid password";
+    public const string message_invalidNewPassword = "Invalid new password";
+    public const string message_wrongPassword = "Wrong password";
+    public const string message_refused = "Refused";
+    public const string message_passwordChangeRefused = $"Password change refused";
     public static string message_passwordChangeRefusedFull (string passwordNew) => $"{message_passwordChangeRefused}: {passwordNew}";
     public static string message_passwordChangeAccepted (string login) => $"Password change accepted for: {login}";
-    public static readonly string message_versionIncompatible = $"Incompatible version";
+    public const string message_versionIncompatible = $"Incompatible version";
     //public static string message_versionWarning () => $"";
     
     public static string message_roomName (string login1, string login2) => $"{login1}, {login2}";
@@ -170,7 +170,7 @@ public static class NetConfig {
 
     public static string message_rehostQueue (int queue) => $"{Server.NetServer.Name} Rehost queue: {queue}";
     public static string message_rehostTry (string name) => $"Try {Server.NetServer.Name} rehost at {name}";
-    public static readonly string message_serverLost = $"{Server.NetServer.Name} lost";
+    public const string message_serverLost = $"{Server.NetServer.Name} lost";
 
     public const long fileChunkSize = 1048576;
     public static string message_fileSending (string name, int sent, int length) => 
@@ -181,8 +181,11 @@ public static class NetConfig {
     public static string message_downloaded (string name) => $"Downloaded {name}";
     
 
-    public static readonly string message_createRoom = "Create chat";
-    public static readonly string message_deleteRoom = "Delete chat";
+    public const string message_createRoom = "Create chat";
+    public const string message_deleteRoom = "Delete chat";
+
+    public static string command_file_embed (string path) => $"/file {path}";
+
 
 
 

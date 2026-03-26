@@ -1,0 +1,117 @@
+🔐 1️⃣ Create Chat (Client → Server)
+
+Client generates salts and verifier.
+
+static (byte[] chatSalt, byte[] verifierSalt, byte[] verifier) CreateChat(string password) {
+    byte[] chatSalt = RandomNumberGenerator.GetBytes(16);
+    byte[] verifierSalt = RandomNumberGenerator.GetBytes(16);
+
+    byte[] verifier = Rfc2898DeriveBytes.Pbkdf2(
+        password,
+        verifierSalt,
+        150_000,
+        HashAlgorithmName.SHA256,
+        32);
+
+    return (chatSalt, verifierSalt, verifier);
+}
+
+Server stores those values.
+
+Password is NOT stored.
+
+🔑 2️⃣ Join Chat (Client Side)
+
+Server sends:
+
+ChatSalt
+
+VerifierSalt
+
+PasswordVerifier
+
+Client verifies password:
+
+static bool VerifyPassword(string password, byte[] verifierSalt, byte[] expectedVerifier) {
+    byte[] test = Rfc2898DeriveBytes.Pbkdf2(
+        password,
+        verifierSalt,
+        150_000,
+        HashAlgorithmName.SHA256,
+        32);
+
+    return CryptographicOperations.FixedTimeEquals(test, expectedVerifier);
+}
+
+If valid → derive encryption key:
+
+static byte[] DeriveChatKey(string password, byte[] chatSalt) {
+    return Rfc2898DeriveBytes.Pbkdf2(
+        password,
+        chatSalt,
+        150_000,
+        HashAlgorithmName.SHA256,
+        32);
+}
+
+Keep this key in memory only.
+
+🔐 3️⃣ Encrypt Message Payload (byte[] required)
+static byte[] Encrypt(byte[] payload, byte[] key) {
+    byte[] nonce = RandomNumberGenerator.GetBytes(12);
+    byte[] ciphertext = new byte[payload.Length];
+    byte[] tag = new byte[16];
+
+    using var aes = new AesGcm(key);
+    aes.Encrypt(nonce, payload, ciphertext, tag);
+
+    return Combine(nonce, ciphertext, tag);
+}
+🔓 4️⃣ Decrypt Message
+static byte[] Decrypt(byte[] encrypted, byte[] key) {
+    byte[] nonce = encrypted[..12];
+    byte[] tag = encrypted[^16..];
+    byte[] ciphertext = encrypted[12..^16];
+
+    byte[] plaintext = new byte[ciphertext.Length];
+
+    using var aes = new AesGcm(key);
+    aes.Decrypt(nonce, ciphertext, tag, plaintext);
+
+    return plaintext;
+}
+🔧 Combine Helper
+static byte[] Combine(params byte[][] arrays) {
+    using MemoryStream ms = new();
+    foreach (var arr in arrays)
+        ms.Write(arr);
+    return ms.ToArray();
+}
+📦 Message Flow
+Send
+payload → Encrypt(key) → BuildPacket → Send → Server stores encrypted blob
+Receive
+ReadPacket → Decrypt(key) → Deserialize
+🔐 Security Properties
+
+✔ Server cannot decrypt
+✔ DB leak does not reveal messages
+✔ Only clients with password can derive key
+✔ All encrypted data safely shareable
+
+⚠ Important Constraints
+
+Nonce must NEVER repeat for same key (random 12 bytes is fine for chat scale)
+
+Password change requires re-encryption of all messages
+
+If one client leaks password → entire chat compromised
+
+🎯 This Is the Minimal Correct Architecture
+
+No asymmetric crypto
+No key exchange
+No per-user wrapping
+No TLS replacement
+
+Clean group symmetric encryption.
