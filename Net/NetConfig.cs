@@ -11,9 +11,9 @@ public static class NetConfig {
     public static string TitleName (string title) => $"{NetConfig.ProjectName}/{title}";
 
 
-    public const string version = "0.3.0.0";
-    public const string versionMin = "0.3.0.0";
-    public const string versionMax = "0.4.0.0";
+    public const string version = "0.4.0.0";
+    public const string versionMin = "0.4.0.0";
+    public const string versionMax = "0.5.0.0";
 
     public static int port = 7777;
     public static int portBroadcaster = 7778;
