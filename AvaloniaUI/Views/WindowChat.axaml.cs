@@ -265,8 +265,8 @@ public partial class WindowChat : Window {
 
         Dispatcher.UIThread.Post(() => {
             string message = NetConfig.message_fileSending(fileName, received, length);
-            Status_Text.Text = NetConfig.message_fileSending(fileName, received, length);
-            Console.WriteLine($"!!! {message}");
+            Status_Text.Text = message;
+            //Console.WriteLine($"!!! {message}");
         });
 
         await Status_Clear();
@@ -276,8 +276,8 @@ public partial class WindowChat : Window {
 
         Dispatcher.UIThread.Post(() => {
             string message = NetConfig.message_fileDownloading(fileName, received, length);
-            Status_Text.Text = NetConfig.message_fileDownloading(fileName, received, length);
-            Console.WriteLine($"!!! {message}");
+            Status_Text.Text = message;
+            //Console.WriteLine($"!!! {message}");
         });
 
         await Status_Clear();

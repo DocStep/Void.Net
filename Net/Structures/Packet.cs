@@ -39,7 +39,7 @@ public static class Packet {
     }
 
     /// [ID] [Length]-[[Length]-[Meta] [Length]-[Payload]]
-    public static unsafe byte[] BuildFile (PacketTypes type, byte[] payloadMeta, byte[] payloadFile) {
+    public unsafe static async Task<byte[]> BuildFile (PacketTypes type, byte[] payloadMeta, byte[] payloadFile) {
         int payloadSize = Packet.Length_Size + payloadMeta.Length + Packet.Length_Size + payloadFile.Length;
         byte[] payload = new byte[payloadSize];
 
