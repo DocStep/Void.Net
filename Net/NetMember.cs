@@ -138,36 +138,49 @@ public class NetMember {
             LogError($"Send Error:\n{ex}");
         }
     }
-    protected async Task SendFile (TcpClient tcpClient, byte[] payloadMeta, byte[] payloadFile, bool debug) {
+    protected async Task SendFile (TcpClient tcpClient, byte[] packet, bool debug) {
         NetworkStream stream = tcpClient.GetStream();
         if (stream == null || !stream.CanWrite) return;
 
-        if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
-        byte[] packet = Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
+        if (debug) Log($"Send: {PacketTypes.Chat_File}:{packet.Length}");
         try {
+            //await Task.Run(async () => {
             //await stream.WriteAsync(packet, 0, packet.Length);
 
             int totalSent = 0;
             int length = packet.Length;
-
-            de_PacketSendProgress += de_PacketSendProgress_Shared;
-
+            int chunkCount = 0;
+            //de_PacketSendProgress += de_PacketSendProgress_Shared;
             while (totalSent < length) {
                 int chunk = Math.Min(NetConfig.fileChunk, length - totalSent);
                 await stream.WriteAsync(packet, totalSent, chunk);
 
                 totalSent += chunk;
 
+                Log($"File sent chunk: {chunkCount}");
+
                 /// Progress
-                de_PacketSendProgress?.Invoke(fileNameDownloading, totalSent, length);
+                de_PacketSendProgress_Shared?.Invoke(fileNameDownloading, totalSent, length);
+
+                chunkCount++;
             }
 
-            de_PacketSendProgress -= de_PacketSendProgress_Shared;
-
+            //de_PacketSendProgress -= de_PacketSendProgress_Shared;
+            LogInfo($"File sent");
+            //});
         } catch (Exception ex) {
             LogError($"(Error) SendFile:\n{ex}");
         }
     }
+    protected async Task SendFile (TcpClient tcpClient, byte[] payloadMeta, byte[] payloadFile, bool debug) {
+        NetworkStream stream = tcpClient.GetStream();
+        if (stream == null || !stream.CanWrite) return;
+
+        if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
+        byte[] packet = await Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
+        await SendFile(tcpClient, packet, true);
+    }
+
 
     protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS) {
         NetworkStream stream = tcpClient.GetStream();

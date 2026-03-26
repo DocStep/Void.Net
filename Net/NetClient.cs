@@ -396,6 +396,7 @@ public class NetClient : NetMember {
                 }
                 return;
             case PacketTypes.Chat_File: {
+                    LogWarning($"Chat_File");
                     Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
@@ -404,7 +405,12 @@ public class NetClient : NetMember {
                     string path = Path.Combine(folder, packet_File.name);
                     //de_File_Server?.Invoke(NetConfig.message_fileDownloading(packet_File.name));
                     //await File.WriteAllBytesAsync(path, Crypt.Decrypt(payloadFile));
-                    await File.WriteAllBytesAsync(path, payloadFile);
+
+                    //await Task.Run(async () => {
+                        await File.WriteAllBytesAsync(path, payloadFile);
+                    //});
+                    
+                    LogInfo($"File saved");
 
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
 
@@ -436,14 +442,35 @@ public class NetClient : NetMember {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         Packet_File packet_File = new Packet_File(name, guidTarget);
 
-        byte[] payloadFile = await File.ReadAllBytesAsync(path);
-        //byte[] payloadFile = [];
+        //byte[] payloadFile = await File.ReadAllBytesAsync(path);
+        byte[] payloadFile = await ReadFileChunked(path);
 
         await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient);
     }
 
+    public async Task<byte[]> ReadFileChunked (string path) {
+        using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 
-    
+        long length = fs.Length;
+        byte[] result = new byte[length];
+
+        int offset = 0;
+        int bytesRead;
+        byte[] buffer = new byte[NetConfig.fileChunk];
+        int chunkCount = 0;
+        while (0 < (bytesRead = await fs.ReadAsync(buffer, 0, buffer.Length))) {
+            Buffer.BlockCopy(buffer, 0, result, offset, bytesRead);
+            offset += bytesRead;
+
+            Log($"File read chunk: {chunkCount}");
+            chunkCount++;
+        }
+        LogInfo($"File read");
+
+        return result;
+    }
+
+
     private async void LoginsAll_Save (List<ClientInfo> clientInfos) {
         string path = Dirs.loginsFilePath;
         string text = string.Empty;

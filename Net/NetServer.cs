@@ -359,10 +359,12 @@ public sealed class NetServer : NetMember {
 
             case PacketTypes.Chat_File: {
                     //return;
+                    LogWarning($"Chat_File");
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return; /// Invalid User
-                    
+
                     Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
+                    LogWarning($"File Payload {payload.Length}");
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
 
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.roomGuid);
@@ -371,21 +373,13 @@ public sealed class NetServer : NetMember {
                     packet_File.userGuid = clientInfo.guid;
                     byte[] payloadMetaNew = packet_File.ToJson().ToPayload();
 
-                    Console.WriteLine($"len: {payloadMeta.Length}-{payloadMetaNew.Length}");
+                    //await Task.Run(async () => {
+                        Array.Copy(payloadMetaNew, 0, payload, Packet.Header_Size-Packet.ID_Size, payloadMetaNew.Length);
+                    //});
 
-                    Array.Copy(payloadMetaNew, 0, payload, Packet.Header_Size-Packet.ID_Size, payloadMetaNew.Length);
-
-
-                    /*Packet_ServerMessage_Runtime packet_ServerMessage = 
-                        new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(clientInfo.name, packet_File.name), packet_File.chatGuid);
-                    await SendMessage_Room(room, PacketTypes.Server_Message, packet_ServerMessage.ToJson().ToPayload(), true);*/
-
-                    //string path = @"G:\Rec\Nvidia\Desktop\Desktop 2026.03.22 - 16.58.09.05.DVR.mp4";
-                    //payloadFile = await File.ReadAllBytesAsync(path);
-                    //byte[] packet = Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
-
-                    //await SendMessage_Room(room, PacketTypes.Chat_File, packet, false);
+                    //LogInfo("File Send");
                     await SendMessage_Room(room, PacketTypes.Chat_File, payload, false);
+                    //await SendFile_Room(room, payload, false);
                 }
                 return;
 
@@ -614,6 +608,16 @@ public sealed class NetServer : NetMember {
             if (tcpClient is null) continue;
 
             await SendMessage(tcpClient, type, payload, debug);
+        }
+    }
+
+    private async Task SendFile_Room (Room room, byte[] packet, bool debug) {
+        List<Guid> guids = room.MemberGuids;
+        for (int g = 0; g < guids.Count; g++) {
+            TcpClient tcpClient = ClientsLogged.FirstOrDefault(x => x.Value.guid == guids[g]).Key;
+            if (tcpClient is null) continue;
+
+            await SendFile(tcpClient, packet, true);
         }
     }
 
