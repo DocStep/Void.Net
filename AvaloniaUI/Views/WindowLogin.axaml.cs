@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Input;
+using Avalonia.Threading;
+using System;
 using VoidNet;
 
 
@@ -20,7 +22,7 @@ public partial class WindowLogin : Window {
 
         ApplyConfig();
 
-        //Text = NetConfig.NameLogin;
+        Title = NetConfig.NameLogin;
         Status_Text.Text = string.Empty;
 
         NetClient.instance.de_ConnectionAttempt += ConnectionAttempt;
@@ -34,6 +36,21 @@ public partial class WindowLogin : Window {
         NetClient.instance.de_Connection_Lost += Disconnected;
         NetClient.instance.de_Close += DisconnectClose;
 
+        Closed += (_, _) => Unsubscribe();
+    }
+
+
+    private void Unsubscribe () {
+        NetClient.instance.de_ConnectionAttempt -= ConnectionAttempt;
+        NetClient.instance.de_Connecting -= ServerStatus_Received;
+        NetClient.instance.de_Connected -= Connected;
+        NetClient.instance.de_NoServerBroadcaster -= ServerStatus_Received;
+
+        NetClient.instance.de_Login_Accepted -= Login_Accepted;
+        NetClient.instance.de_Server_Message_Status -= Server_Message_Status_Refuse;
+        NetClient.instance.de_PasswordChange_Accepted -= PasswordChange_Accepted;
+        NetClient.instance.de_Connection_Lost -= Disconnected;
+        NetClient.instance.de_Close -= DisconnectClose;
     }
 
     public void DragWindow (object sender, PointerPressedEventArgs e) {
@@ -110,70 +127,91 @@ public partial class WindowLogin : Window {
 
 
     private void ConnectionAttempt (string message) {
-        if (!NetClient.instance.Config.autoLogin)
-            LockElement(true);
-        /*if (!Program.Client.Config.autoLogin) {
-            StatusText.Text = message;
-            LoginButton.Enabled = false;
-        }*/
+        RunOnUI(() => {
+            if (!NetClient.instance.Config.autoLogin)
+                LockElement(true);
+            /*if (!Program.Client.Config.autoLogin) {
+                StatusText.Text = message;
+                LoginButton.Enabled = false;
+            }*/
+        });
     }
     private void Connected (string message) {
-        LockElement(false);
-        if (NetClient.instance.Config.autoLogin) {
-            LogIn_Send();
-        } else {
-            Status_Text.Text = message;
-            Login_Button.IsEnabled = true;
-        }
+        RunOnUI(() => {
+            LockElement(false);
+            if (NetClient.instance.Config.autoLogin) {
+                LogIn_Send();
+            } else {
+                Status_Text.Text = message;
+                Login_Button.IsEnabled = true;
+            }
+        });
     }
 
     private void ServerStatus_Received (string message) {
-        Status_Text.Text = message;
+        RunOnUI(() => Status_Text.Text = message);
     }
 
 
     private void Login_Accepted () {
-        Config_Update_Login();
+        RunOnUI(() => {
+            Config_Update_Login();
 
-        Window window = new WindowChat()!;
-        window.Show();
+            /// Hand over to the chat window; a later re-login (host failover)
+            /// must not open a second one.
+            Unsubscribe();
 
-        Close();
+            Window window = new WindowChat();
+            window.Show();
+
+            Close();
+        });
     }
     private void Config_Update_Login () {
         NetClient.instance.Config.login = Login_TextField.Text;
         NetClient.instance.Config.password = Password_TextField.Text;
-        NetClient.instance.Config.autoLogin = (bool)AutoLogin_CheckBox.IsChecked;
-        NetClient.instance.Config.host = (bool)Host_CheckBox.IsChecked;
+        NetClient.instance.Config.autoLogin = AutoLogin_CheckBox.IsChecked == true;
+        NetClient.instance.Config.host = Host_CheckBox.IsChecked == true;
         NetClient.instance.Config.Save();
     }
     private void Server_Message_Status_Refuse (string message) {
-        LockElement(false);
+        RunOnUI(() => {
+            LockElement(false);
 
-        Status_Text.Text = message;
+            Status_Text.Text = message;
+        });
     }
 
     private void PasswordChange_Accepted () {
-        NetClient.instance.Config.login = Login_TextField.Text;
-        NetClient.instance.Config.password = NewPassword_TextField.Text;
-        NetClient.instance.Config.newPassword = string.Empty;
-        NetClient.instance.Config.Save();
+        RunOnUI(() => {
+            NetClient.instance.Config.login = Login_TextField.Text;
+            NetClient.instance.Config.password = NewPassword_TextField.Text;
+            NetClient.instance.Config.newPassword = string.Empty;
+            NetClient.instance.Config.Save();
 
-        Password_TextField.Text = NetClient.instance.Config.password;
-        NewPassword_TextField.Text = string.Empty;
+            Password_TextField.Text = NetClient.instance.Config.password;
+            NewPassword_TextField.Text = string.Empty;
 
-        Status_Text.Text = "Password changed";
+            Status_Text.Text = "Password changed";
+        });
     }
 
     private void Disconnected () {
-        //MauiProgram.FormChat.Hide();
-        //Show();
-
-        //Console.WriteLine($"{{OPEN LOGIN}}");
+        RunOnUI(() => {
+            Status_Text.Text = NetConfig.message_serverLost;
+        });
     }
 
     private void DisconnectClose () {
-        //Environment.Exit(0);
+        RunOnUI(Close);
+    }
+
+
+    private static void RunOnUI (Action action) {
+        if (Dispatcher.UIThread.CheckAccess())
+            action();
+        else
+            Dispatcher.UIThread.Post(action);
     }
 
 

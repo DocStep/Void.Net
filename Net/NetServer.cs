@@ -179,24 +179,24 @@ public sealed class NetServer : NetMember {
                         Room room_Found = Rooms.FirstOrDefault(x => x.guid == room_packet.guid);
                         if (room_Found != null) {
                             for (int g = 0; g < room_packet.MemberGuids.Count; g++) {
-                                if (!Rooms[r].MemberGuids.Contains(room_packet.MemberGuids[g])) {
-                                    roomsChanged.Add(Rooms[r]);
+                                if (!room_Found.MemberGuids.Contains(room_packet.MemberGuids[g])) {
+                                    roomsChanged.Add(room_Found);
                                 }
                             }
 
                             for (int m = 0; m < room_packet.Messages.Count; m++) {
                                 Chat_Message chat_Message =
-                                    Rooms[r].Messages.FirstOrDefault(x => x.guid == room_packet.Messages[m].guid);
+                                    room_Found.Messages.FirstOrDefault(x => x.guid == room_packet.Messages[m].guid);
                                 if (chat_Message is not null) {
-                                    int messageI = Rooms[r].Messages.IndexOf(chat_Message);
-                                    Chat_Message message = Rooms[r].Messages[messageI];
+                                    int messageI = room_Found.Messages.IndexOf(chat_Message);
+                                    Chat_Message message = room_Found.Messages[messageI];
                                     if (message.timestamp < room_packet.Messages[m].timestamp) {
-                                        Rooms[r].Messages[messageI] = room_packet.Messages[m];
-                                        roomsChanged.Add(Rooms[r]);
+                                        room_Found.Messages[messageI] = room_packet.Messages[m];
+                                        roomsChanged.Add(room_Found);
                                     }
                                 } else {
-                                    Rooms[r].Messages.Add(room_packet.Messages[m]);
-                                    roomsChanged.Add(Rooms[r]);
+                                    room_Found.Messages.Add(room_packet.Messages[m]);
+                                    roomsChanged.Add(room_Found);
                                 }
                             }
                         } else {
@@ -224,10 +224,19 @@ public sealed class NetServer : NetMember {
                         }
                     }
 
+                    /// Clients replace their whole room set on Sync_Server_Rooms,
+                    /// so send every room the client is a member of, not only the changed ones.
                     foreach (var roomKV in clientsRoomsToSend) {
                         TcpClient tcpClientToUpdate = guid_clientInfoKV(roomKV.Key).Key;
                         if (tcpClientToUpdate is null || tcpClientToUpdate == tcpClient) continue;
-                        await SendMessage(tcpClientToUpdate, PacketTypes.Sync_Server_Rooms, roomKV.Value.ToJson().ToPayload(), true);
+
+                        List<Room> roomsForClient = new List<Room>();
+                        for (int r = 0; r < Rooms.Count; r++) {
+                            if (Rooms[r].MemberGuids.Contains(roomKV.Key)) roomsForClient.Add(Rooms[r]);
+                        }
+                        if (roomsForClient.Count == 0) continue;
+
+                        await SendMessage(tcpClientToUpdate, PacketTypes.Sync_Server_Rooms, roomsForClient.ToJson().ToPayload(), true);
                     }
 
                     if (clientInfo != null) {

@@ -120,7 +120,7 @@ internal partial class FormChat : NetForm {
                         StatusText.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
 
-                        Packet_File packet_File = new Packet_File(name, data, guidTarget);
+                        Packet_File packet_File = new Packet_File(name, guidTarget);
                         await Program.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Chat_File, packet_File.ToJson().ToPayload());
                         StatusText.Text = string.Empty;
 

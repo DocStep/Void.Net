@@ -178,7 +178,7 @@ public partial class PageChat : ContentPage {
                         Status_Text.Text = "Sending " + name;
                         byte[] data = await File.ReadAllBytesAsync(path);
 
-                        Packet_File packet_File = new Packet_File(name, data, guidTarget);
+                        Packet_File packet_File = new Packet_File(name, guidTarget);
                         await NetClient.instance.SendMessage_Shared(
                             NetClient.instance.tcpClient, PacketTypes.Chat_File, packet_File.ToJson().ToPayload());
                         Status_Text.Text = string.Empty;

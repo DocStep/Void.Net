@@ -28,34 +28,28 @@ public partial class WindowChat : Window {
         InitializeComponent();
 
         Loaded += (s, e) => {
-            //Window.Title = NetConfig.NameChat(NetClient.instance.Config.login);
             this.Resize(NetClient.instance.Config.width, NetClient.instance.Config.height).Center();
+            Title = NetConfig.NameChat(NetClient.instance.Config.login);
 
             Account_Button.Content = NetClient.instance.Config.login;
 
-            if (0 < NetClient.instance.Rooms.Count) {
-                RoomSelect(NetClient.instance.Rooms[0]);
-            }
+            RoomSelect(NetClient.instance.Rooms.FirstOrDefault());
+            Text_TextField.Focus();
         };
         SizeChanged += (s, e) => {
-            resizeReleaseTimer.Elapsed += (s, e) => {
-                Dispatcher.UIThread.Post(() => {
-                    if (NetClient.instance.Config.width == (int)Width && NetClient.instance.Config.height == (int)Height)
-                        return;
-
-                    NetClient.instance.Config.width = (int)Width;
-                    NetClient.instance.Config.height = (int)Height;
-                    NetClient.instance.Config.Save();
-                });
-            };
             resizeReleaseTimer.Stop();
             resizeReleaseTimer.Start();
         };
+        resizeReleaseTimer.Elapsed += (s, e) => {
+            Dispatcher.UIThread.Post(() => {
+                if (NetClient.instance.Config.width == (int)Width && NetClient.instance.Config.height == (int)Height)
+                    return;
 
-        /*Messages_ListView.ResourcesChanged += (_, _) => {
-            Messages_ListView.ScrollToEnd();
-            Messages_ListView.ScrollIntoView(Messages_ListView.Items.Count-1);
-        };*/
+                NetClient.instance.Config.width = (int)Width;
+                NetClient.instance.Config.height = (int)Height;
+                NetClient.instance.Config.Save();
+            });
+        };
 
         UsersOnline_ListView.SelectionChanged += (_, _) => {
             if (UsersOnline_ListView.SelectedItem != null)
@@ -70,21 +64,25 @@ public partial class WindowChat : Window {
         UsersAll_ListView.ItemsSource = NetClient.instance.UsersAll;
 
         Rooms_ListView.ItemsSource = NetClient.instance.Rooms;
+        NetClient.instance.Rooms.CollectionChanged += Rooms_Changed;
+
+        /// Select the item under a right click before opening its "Start chat" menu.
+        UsersOnline_ListView.AddHandler(PointerPressedEvent, Users_ListView_PointerPressed, RoutingStrategies.Tunnel);
+        UsersAll_ListView.AddHandler(PointerPressedEvent, Users_ListView_PointerPressed, RoutingStrategies.Tunnel);
 
         RightPanel.AddHandler(KeyDownEvent, async (sender, e) => {
-            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.V) {
-                if (Clipboard is not null) {
-                    var files = Clipboard.TryGetFilesAsync();
-                    if (files?.Result is not null) {
-                        foreach (var file in files.Result) {
-                            string path = file.Path.LocalPath;
-                            Console.WriteLine($"Copied file path: {path}");
-                            Text_TextField.Text = NetConfig.command_file_embed(path);
-                        }
-                    }
-                }
-                //e.Handled = true;
+            if (e.KeyModifiers != KeyModifiers.Control || e.Key != Key.V) return;
+            if (Clipboard is null) return;
+
+            var files = await Clipboard.TryGetFilesAsync();
+            if (files is null) return;
+
+            foreach (var file in files) {
+                string path = file.Path.LocalPath;
+                Console.WriteLine($"Copied file path: {path}");
+                Text_TextField.Text = NetConfig.command_file_embed(path);
             }
+            e.Handled = true;
         }, RoutingStrategies.Tunnel);
 
 
@@ -95,15 +93,16 @@ public partial class WindowChat : Window {
         /// Net
         NetClient.instance.de_Server_Message_Status += Server_Status_Received;
 
-        //NetClient.instance.de_Chat_Message_Received += Chat_Message_Received;
-
         NetClient.instance.de_File_Server += Server_Status_Received;
         NetClient.instance.de_File_Server_Finished += Server_Status_Received;
 
         NetClient.instance.de_PacketSendProgress_Shared += Server_Status_File_Sending;
         NetClient.instance.de_PacketReadProgress_Shared += Server_Status_File_Receiving;
 
+        NetClient.instance.de_Connection_Lost += Connection_Lost;
+        NetClient.instance.de_Close += DisconnectClose;
 
+        Closed += (_, _) => Closed_Unsubscribe();
     }
 
 
@@ -115,24 +114,72 @@ public partial class WindowChat : Window {
 
 
     System.Timers.Timer resizeReleaseTimer = new System.Timers.Timer(200) { AutoReset = false };
-    private DateTime lastDate;
+    private Room? selectedRoom;
+    private NotifyCollectionChangedEventHandler? selectedMessagesChanged;
+    private bool selectingRoom;
+    private bool parsingDates;
 
 
-    public void User_Text_RightTapped (object? sender, RoutedEventArgs e) {
-        var text = sender as TextBlock;
-        if (text is null) return;
+    private void Closed_Unsubscribe () {
+        NetClient.instance.de_Server_Message_Status -= Server_Status_Received;
+        NetClient.instance.de_File_Server -= Server_Status_Received;
+        NetClient.instance.de_File_Server_Finished -= Server_Status_Received;
 
-        // Start with the logical parent as StyledElement
-        StyledElement? parent = text.Parent as StyledElement;
+        NetClient.instance.de_PacketSendProgress_Shared -= Server_Status_File_Sending;
+        NetClient.instance.de_PacketReadProgress_Shared -= Server_Status_File_Receiving;
 
-        while (parent != null && parent is not ListBox)
-            parent = parent.Parent as StyledElement;
+        NetClient.instance.de_Connection_Lost -= Connection_Lost;
+        NetClient.instance.de_Close -= DisconnectClose;
 
-        var list = parent as ListBox;
-        if (list == null) return;
+        NetClient.instance.Rooms.CollectionChanged -= Rooms_Changed;
 
-        // Set the selected item to this TextBlock's DataContext
-        list.SelectedItem = text.DataContext;
+        if (selectedRoom is not null && selectedMessagesChanged is not null)
+            selectedRoom.Messages.CollectionChanged -= selectedMessagesChanged;
+
+        MessageStatus_CTS?.Cancel();
+    }
+
+
+    private void Rooms_Changed (object? sender, NotifyCollectionChangedEventArgs e) {
+        if (!Dispatcher.UIThread.CheckAccess()) {
+            Dispatcher.UIThread.Post(() => Rooms_Changed(sender, e));
+            return;
+        }
+
+        if (selectedRoom is not null && NetClient.instance.Rooms.Contains(selectedRoom)) return;
+
+        RoomSelect(NetClient.instance.Rooms.FirstOrDefault());
+    }
+
+
+    private void Users_ListView_PointerPressed (object? sender, PointerPressedEventArgs e) {
+        if (sender is not ListBox list) return;
+        if (!e.GetCurrentPoint(list).Properties.IsRightButtonPressed) return;
+
+        ListBoxItem? item = e.Source as ListBoxItem;
+        if (item is null && e.Source is Visual visual)
+            item = visual.FindAncestorOfType<ListBoxItem>();
+
+        if (item is not null)
+            list.SelectedItem = item.DataContext;
+    }
+
+
+    private void Connection_Lost () {
+        SetStatus(NetConfig.message_serverLost);
+    }
+    private void DisconnectClose () {
+        Dispatcher.UIThread.Post(Close);
+    }
+
+
+    private void SetStatus (string message) {
+        if (!Dispatcher.UIThread.CheckAccess()) {
+            Dispatcher.UIThread.Post(() => Status_Text.Text = message);
+            return;
+        }
+
+        Status_Text.Text = message;
     }
 
 
@@ -154,12 +201,11 @@ public partial class WindowChat : Window {
         UsersHide();
     }
 
-    private int roomSelectedI;
     public void Rooms_ListView_SelectionChanged (object? sender, SelectionChangedEventArgs e) {
+        if (selectingRoom) return;
         if (sender is not ListBox list) return;
         if (list.SelectedItem is not Room room) return;
 
-        roomSelectedI = NetClient.instance.Rooms.IndexOf(room);
         RoomSelect(room);
     }
 
@@ -190,6 +236,7 @@ public partial class WindowChat : Window {
 
     private void TextField_KeyDown (object? sender, KeyEventArgs e) {
         if (e.Key != Key.Enter) return;
+        e.Handled = true;
         Send();
     }
     public void Send_OnClicked (object? sender, RoutedEventArgs e) {
@@ -200,6 +247,10 @@ public partial class WindowChat : Window {
     private async void Send () {
         if (!NetClient.instance.tcpClient.Connected) {
             NetClient.instance.LogWarning("! Not connected");
+            return;
+        }
+        if (selectedRoom is null) {
+            NetClient.instance.LogWarning("! No room selected");
             return;
         }
 
@@ -232,7 +283,7 @@ public partial class WindowChat : Window {
 
                         Text_TextField.Text = string.Empty;
 
-                        Guid guidTarget = getSelectedChatGuid();
+                        Guid guidTarget = selectedRoom.guid;
                         string guidTargetString = guidTarget.ToString();
                         Dirs.DirectoryExists(Dirs.chatFileFolderPath(guidTargetString));
                         string pathNew = Path.Combine(Dirs.chatFileFolderPath(guidTargetString), Path.GetFileName(path));
@@ -257,7 +308,7 @@ public partial class WindowChat : Window {
             return;
         }
 
-        Guid guid = getSelectedChatGuid();
+        Guid guid = selectedRoom.guid;
 
         Packet_Chat_Client packet_Message_Client = new Packet_Chat_Client(textTrimed, guid);
         await NetClient.instance.SendMessage_Shared(
@@ -265,133 +316,161 @@ public partial class WindowChat : Window {
         Text_TextField.Text = string.Empty;
     }
 
-    Guid getSelectedChatGuid () {
-        return NetClient.instance.RoomGuids[roomSelectedI];
-    }
 
-
-    CancellationTokenSource MessageStatus_CTS;
+    CancellationTokenSource? MessageStatus_CTS;
 
     async void Server_Status_Received (string message) {
-        //ResetStatusClearToken();
-
-        Dispatcher.UIThread.Post(() => {
-            Status_Text.Text = message;
-        });
-
-        await Status_Clear();
+        CancellationToken token = ResetStatusClearToken();
+        SetStatus(message);
+        await Status_Clear(token);
     }
 
     async void Server_Status_File_Sending (string fileName, int received, int length) {
-        //ResetStatusClearToken();
-
-        Dispatcher.UIThread.Post(() => {
-            string message = NetConfig.message_fileSending(fileName, received, length);
-            Status_Text.Text = message;
-            //Console.WriteLine($"!!! {message}");
-        });
-
-        await Status_Clear();
+        CancellationToken token = ResetStatusClearToken();
+        SetStatus(NetConfig.message_fileSending(fileName, received, length));
+        await Status_Clear(token);
     }
     async void Server_Status_File_Receiving (string fileName, int received, int length) {
-        //ResetStatusClearToken();
-
-        Dispatcher.UIThread.Post(() => {
-            string message = NetConfig.message_fileDownloading(fileName, received, length);
-            Status_Text.Text = message;
-            //Console.WriteLine($"!!! {message}");
-        });
-
-        await Status_Clear();
+        CancellationToken token = ResetStatusClearToken();
+        SetStatus(NetConfig.message_fileDownloading(fileName, received, length));
+        await Status_Clear(token);
     }
 
 
-    void ResetStatusClearToken () {
+    CancellationToken ResetStatusClearToken () {
         MessageStatus_CTS?.Cancel();
+        MessageStatus_CTS?.Dispose();
         MessageStatus_CTS = new CancellationTokenSource();
+        return MessageStatus_CTS.Token;
     }
-    async Task Status_Clear () {
+    async Task Status_Clear (CancellationToken token) {
         try {
-            if (MessageStatus_CTS is not null)
-                await Task.Delay(WinLib.message_status_time, MessageStatus_CTS.Token);
-            else
-                await Task.Delay(WinLib.message_status_time);
+            await Task.Delay(WinLib.message_status_time, token);
 
             await Dispatcher.UIThread.InvokeAsync(() => {
                 Status_Text.Text = string.Empty;
             });
-        } catch (TaskCanceledException) {
+        } catch (OperationCanceledException) {
             /// New message arrived (Ignore)
-            Console.WriteLine($"Error: Status_Clear, Ignore");
         }
     }
 
 
-    void RoomSelect (Room room) {
-        ParseForDateTime(room.Messages);
-        Dispatcher.UIThread.Invoke(() => {
-            if (Rooms_ListView.SelectedItem is not null)
-                ((Room)Rooms_ListView.SelectedItem).Messages.CollectionChanged -= Chat_Message_Received;
+    void RoomSelect (Room? room) {
+        if (room is null) {
+            if (selectedRoom is not null && selectedMessagesChanged is not null)
+                selectedRoom.Messages.CollectionChanged -= selectedMessagesChanged;
 
-            Rooms_ListView.SelectedItem = room;
+            selectedRoom = null;
+            selectedMessagesChanged = null;
 
-            room.Messages.CollectionChanged += Chat_Message_Received;
+            Messages_ListView.ItemsSource = null;
+            Room_Text.Text = "Room";
+            return;
+        }
+
+        if (!ReferenceEquals(room, selectedRoom)) {
+            if (selectedRoom is not null && selectedMessagesChanged is not null)
+                selectedRoom.Messages.CollectionChanged -= selectedMessagesChanged;
+
+            selectedRoom = room;
+            selectedMessagesChanged = Messages_Changed;
+            room.Messages.CollectionChanged += selectedMessagesChanged;
+
+            ParseForDateTime(room);
 
             Messages_ListView.ItemsSource = room.Messages;
             Room_Text.Text = room.ToString();
-        });
-        Dispatcher.UIThread.Post(() => {
+        }
+
+        if (!ReferenceEquals(Rooms_ListView.SelectedItem, room)) {
+            selectingRoom = true;
+            try {
+                Rooms_ListView.SelectedItem = room;
+            } finally {
+                selectingRoom = false;
+            }
+        }
+
+        ScrollMessagesToEnd();
+    }
+
+    private void Messages_Changed (object? sender, NotifyCollectionChangedEventArgs e) {
+        if (!Dispatcher.UIThread.CheckAccess()) {
+            Dispatcher.UIThread.Post(() => Messages_Changed(sender, e));
+            return;
+        }
+
+        /// A message added to the open room gets its own date separator
+        /// when it starts a new day.
+        if (!parsingDates && selectedRoom is not null &&
+            e.Action == NotifyCollectionChangedAction.Add &&
+            e.NewStartingIndex == selectedRoom.Messages.Count-1 &&
+            e.NewItems is { Count: 1 } &&
+            e.NewItems[0] is Chat_Message message &&
+            message is not Chat_Message_TimeStamp) {
+            EnsureDateSeparator(selectedRoom, e.NewStartingIndex);
+        }
+
+        ScrollMessagesToEnd();
+    }
+
+
+    private void EnsureDateSeparator (Room room, int idx) {
+        DateTime date = NetConfig.long_time(room.Messages[idx].timestamp).Date;
+
+        int previous = idx-1;
+        while (0 <= previous && room.Messages[previous] is Chat_Message_TimeStamp)
+            previous--;
+
+        if (0 <= previous && NetConfig.long_time(room.Messages[previous].timestamp).Date == date)
+            return;
+
+        parsingDates = true;
+        try {
+            room.Messages.Insert(idx, new Chat_Message_TimeStamp(room.Messages[idx].timestamp));
+        } finally {
+            parsingDates = false;
+        }
+    }
+
+
+    private void ScrollMessagesToEnd () {
+        if (Dispatcher.UIThread.CheckAccess())
             Messages_ListView.ScrollToEnd(false);
-        });
-    }
-
-    private void Chat_Message_Received (object? sender, NotifyCollectionChangedEventArgs e) {
-        Messages_ListView.ScrollToEnd(false);
+        else
+            Dispatcher.UIThread.Post(() => Messages_ListView.ScrollToEnd(false));
     }
 
 
-    void ParseForDateTime (System.Collections.ObjectModel.ObservableCollection<Chat_Message> Messages) {
-        for (int i = Messages.Count-1; 0 <= i; i--) {
-            if (Messages[i] is Chat_Message_TimeStamp)
-                Messages.RemoveAt(i);
-        }
+    void ParseForDateTime (Room room) {
+        var messages = room.Messages;
 
-        bool addFirst = false;
-        if (0 < Messages.Count) {
-            lastDate = NetConfig.long_time(Messages[^1].timestamp);
-            addFirst = true;
-        } else {
-            lastDate = NetConfig.currectTime;
-        }
-        for (int i = Messages.Count-1; 0 <= i; i--) {
-            if (AddMessageDate(Messages[i].timestamp, i) && i == 0) addFirst = false;
-        }
-        if (addFirst) {
-            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(Messages[^1].timestamp);
-            Messages.Insert(0, chat_Message_TimeStamp);
-        }
-    }
+        parsingDates = true;
+        try {
+            for (int i = messages.Count-1; 0 <= i; i--) {
+                if (messages[i] is Chat_Message_TimeStamp)
+                    messages.RemoveAt(i);
+            }
 
-
-    public bool AddMessageDate (long timestamp, int idx) {
-        DateTime date = NetConfig.long_time(timestamp).Date;
-        if (date < lastDate.Date) {
-            lastDate = date;
-            Chat_Message_TimeStamp chat_Message_TimeStamp = new Chat_Message_TimeStamp(timestamp);
-            NetClient.instance.Rooms[roomSelectedI].Messages.Insert(idx, chat_Message_TimeStamp);
-            return true;
+            DateTime? previousDate = null;
+            for (int i = 0; i < messages.Count; i++) {
+                DateTime date = NetConfig.long_time(messages[i].timestamp).Date;
+                if (previousDate is null || date != previousDate) {
+                    messages.Insert(i, new Chat_Message_TimeStamp(messages[i].timestamp));
+                    i++; /// Skip the message, the separator now precedes it
+                    previousDate = date;
+                }
+            }
+        } finally {
+            parsingDates = false;
         }
-        return false;
     }
 
 
     void OnDragOver (object? sender, DragEventArgs e) {
-        //var files = e.DataTransfer.TryGetFiles();
-        //if (files is not null) {
-        //    e.DragEffects = DragDropEffects.Copy;
-        //} else {
-        //    e.DragEffects = DragDropEffects.None;
-        //}
+        var files = e.DataTransfer.TryGetFiles();
+        e.DragEffects = files is { Length: > 0 } ? DragDropEffects.Copy : DragDropEffects.None;
     }
     async void OnDrop (object? sender, DragEventArgs e) {
         var files = e.DataTransfer.TryGetFiles();
@@ -408,23 +487,6 @@ public partial class WindowChat : Window {
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) {
             BeginMoveDrag(e);
         }
-    }
-
-    /*private async void RoomDelete (object sender, EventArgs e) {
-    Guid roomGuid = MauiProgram.Client.Rooms[RoomsList.SelectedIndex].chatGuid;
-    await MauiProgram.Client.SendMessage_Shared(Program.Client.tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
-    }*/
-
-    private Size size;
-    private void FormChat_ResizeBegin (object? sender, RoutedEventArgs e) {
-        //size = Size;
-    }
-    private void FormChat_ResizeEnd (object? sender, RoutedEventArgs e) {
-        //if (size == Size) return;
-        /*
-        MauiProgram.Client.Config.width = Size.Width;
-        MauiProgram.Client.Config.height = Size.Height;
-        MauiProgram.Client.Config.Save();*/
     }
 
 }

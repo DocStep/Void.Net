@@ -39,11 +39,6 @@ ScaffoldingReadMe.txt
 # NuGet Symbol Packages
 *.snupkg
 
-# Others
-~$*
-*~
-CodeCoverage/
-
 # MSBuild Binary and Structured Log
 *.binlog
 
@@ -55,3 +50,21 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# Others
+~$*
+*~
+CodeCoverage/
+prompt*.md
+
+# Obsidian design notes (kept local, not versioned)
+VoidNet-Obsidian/
+Void.Net-Obsidian/
+
+# Per-user IDE files
+*.user
+
+# Local runtime data (default _Data/config.json and _Data/style.json stay tracked)
+_Data/logins.dt
+_Data/Chats/
+_Data/runtime.info

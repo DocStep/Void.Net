@@ -11,7 +11,7 @@
     Foreground="{StaticResource Brush.Foreground}"
     Width="400"
     Height="450"
-    Title="AvaloniaUI"
+    Title="Void.Net"
     CanResize="False"
     ExtendClientAreaToDecorationsHint="True"
     ExtendClientAreaTitleBarHeightHint="32"
