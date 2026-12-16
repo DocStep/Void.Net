@@ -24,6 +24,10 @@ public static class NetConfig {
     public const int connectAttempts = 5;
     public const int connectDelay = 200;
     public const int connectionFailedDelay = 1000;
+    public const int connectionTimeout = 3000;
+
+    /// <summary> Upper bound for a single framed payload; anything larger is a corrupt header. </summary>
+    public const int packet_MaxSize = 1 << 30;
 
     public static readonly int rehostQueueMax = 1;
 

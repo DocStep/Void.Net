@@ -67,6 +67,13 @@ public class NetClient : NetMember {
 
     private int queue = -1;
 
+    /// <summary> The socket whose receive loop is running. </summary>
+    private TcpClient handlerClient;
+    private bool startHandler;
+    /// <summary> Set when the user closes the app; a lost connection must not rehost then. </summary>
+    private bool disconnecting;
+    private readonly SemaphoreSlim loginsSaveLock = new SemaphoreSlim(1, 1);
+
 
     public ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
     public ObservableCollection<ClientInfo> UsersAll = new ObservableCollection<ClientInfo>();
@@ -84,10 +91,22 @@ public class NetClient : NetMember {
     public List<Guid> RoomGuids = new List<Guid>();
     public Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
     public void RoomAdd (Room room) {
-        Rooms.Add(room);
-        RoomGuids.Add(room.guid);
-        RoomNames.Add(room.guid, room.name);
-        room.Save();
+        if (room is null) return;
+
+        int existing = RoomGuids.IndexOf(room.guid);
+        if (0 <= existing) {
+            Rooms[existing] = room;
+        } else {
+            Rooms.Add(room);
+            RoomGuids.Add(room.guid);
+        }
+        RoomNames[room.guid] = room.name;
+        try {
+            room.Save();
+        } catch (IOException ex) {
+            /// A locked room file must not look like a socket failure to HandleClient
+            LogError($"Room save failed:\n{ex.Message}");
+        }
     }
     public void RoomsReset () {
         Rooms.Clear();
@@ -99,6 +118,7 @@ public class NetClient : NetMember {
     public void Reset () {
         UsersReset();
         RoomsReset();
+        queue = -1;
 
         de_Rehost?.Invoke();
     }
@@ -108,17 +128,24 @@ public class NetClient : NetMember {
 
     public async void Start (bool startHandler) {
         LogInfo(NetConfig.message_clientStart(guid));
-        if (tcpClient != null) {
-            tcpClient.Close();
-            tcpClient.Dispose();
-        }
 
-        tcpClient = new TcpClient();
-        //return;
-        if (startHandler)
-            _ = HandleClient(tcpClient, debug: NetConfig.consoleClient);
+        this.startHandler = startHandler;
+        disconnecting = false;
+        queue = -1;
 
+        ResetSocket();
         await TryConnect();
+    }
+
+    private void ResetSocket () {
+        TcpClient previous = tcpClient;
+        tcpClient = new TcpClient();
+        if (previous is null) return;
+
+        try {
+            previous.Close();
+            previous.Dispose();
+        } catch { }
     }
 
     public async Task<IPEndPoint> Discover (int port) {
@@ -157,10 +184,14 @@ public class NetClient : NetMember {
 
 
     public async Task TryConnect () {
-        if (!await Connect()) {
+        while (!disconnecting) {
+            if (await Connect()) return;
+
             if (Config.host)
                 await Server.NetServer.Start();
-            while (!await Connect()) { }
+
+            /// Keep looking: the server may come up later, also when hosting is disabled
+            await Task.Delay(NetConfig.connectionFailedDelay);
         }
     }
     public async Task<bool> Connect () {
@@ -171,27 +202,36 @@ public class NetClient : NetMember {
         if (tcpClient.Connected) {
             Log(NetConfig.message_alreadyConnectedLogin);
             IPEndPoint remote = (IPEndPoint)tcpClient.Client.RemoteEndPoint;
-            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) 
+            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port)
                 return true;
 
-            tcpClient.Close();
-            tcpClient.Dispose();
-            tcpClient = new TcpClient();
+            ResetSocket();
         }
 
         try {
             LogInfo(NetConfig.message_connectingTo(serverEndPoint.Address, NetConfig.port));
             de_Connecting?.Invoke(NetConfig.message_connecting);
 
-            await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port);
+            using var cts = new CancellationTokenSource(NetConfig.connectionTimeout);
+            await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port, cts.Token);
             de_Connected?.Invoke(NetConfig.message_connected);
         } catch (Exception ex) {
             LogError(NetConfig.message_connectionFailedFull(ex));
+            /// A TcpClient can't be reused after a failed connect
+            ResetSocket();
             await Task.Delay(NetConfig.connectionFailedDelay);
             return false;
         }
 
+        StartHandler(tcpClient);
         return true;
+    }
+
+    private void StartHandler (TcpClient client) {
+        if (!startHandler || client is null || handlerClient == client) return;
+
+        handlerClient = client;
+        _ = HandleClient(client, debug: NetConfig.consoleClient);
     }
 
 
@@ -207,8 +247,15 @@ public class NetClient : NetMember {
     }
 
     public void Disconnect () {
-        tcpClient.Close();
-        tcpClient.Dispose();
+        disconnecting = true;
+
+        TcpClient client = tcpClient;
+        if (client is null) return;
+
+        try {
+            client.Close();
+            client.Dispose();
+        } catch { }
     }
 
 
@@ -226,31 +273,39 @@ public class NetClient : NetMember {
     }*/
 
     protected override async Task HandleConnectionLost (TcpClient tcpClient) {
-        //await base.HandleConnectionLost();
+        /// The socket was already replaced (reconnect in progress or user closed the app)
+        if (tcpClient != this.tcpClient) return;
 
-        //LogError($"FORM HandleConnectionLost");
         de_Connection_Lost?.Invoke();
 
-        this.tcpClient.Close();
-        this.tcpClient.Dispose();
-        this.tcpClient = new TcpClient();
-
-        Packet_ServerMessage_Runtime message_Runtime = 
+        Packet_ServerMessage_Runtime message_Runtime =
             new Packet_ServerMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
         de_Chat_ServerMessage?.Invoke(message_Runtime);
 
-        if (Config.doReshost && Config.host) {
+        if (disconnecting) {
+            de_Close?.Invoke();
+            return;
+        }
+
+        bool rehost = Config.doReshost && Config.host && 0 <= queue;
+        if (rehost) {
+            /// This client is first in the rehost queue: become the server
             LogInfo(NetConfig.message_rehostQueue(queue));
-            if (0 <= queue) {
-                Log(NetConfig.message_rehostTry(name));
-                Reset();
-                await Server.NetServer.Start();
-                _ = HandleClient(this.tcpClient, debug: true);
-                await Connect();
-                LoginRequest();
-            } else {
-                de_Close?.Invoke();
+            Log(NetConfig.message_rehostTry(name));
+            Reset();
+            await Server.NetServer.Start();
+        }
+
+        /// Whoever hosts now, everyone has to find the server again
+        ResetSocket();
+        while (!disconnecting) {
+            if (await Connect()) {
+                /// Log back in with the credentials from the last session
+                if (!string.IsNullOrEmpty(Config.login) && !string.IsNullOrEmpty(Config.password))
+                    LoginRequest();
+                return;
             }
+            await Task.Delay(NetConfig.connectionFailedDelay);
         }
     }
 
@@ -260,6 +315,7 @@ public class NetClient : NetMember {
             case PacketTypes.Login_Refuse: {
                     //string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
+                    if (packet_ServerMessage_Status is null) return;
                     de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
                 }
                 return;
@@ -276,8 +332,11 @@ public class NetClient : NetMember {
             case PacketTypes.Sync_Server_Logins: {
                     //string payloadString = payload.ToPayloadString();
                     List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payload);
+                    if (clientInfos is null) return;
+
                     UsersAll.Clear();
                     for (int c = 0; c < clientInfos.Count; c++) {
+                        if (clientInfos[c] is null) continue;
                         UsersAll.Add(clientInfos[c]);
                     }
                     LoginsAll_Save(clientInfos);
@@ -294,6 +353,8 @@ public class NetClient : NetMember {
             case PacketTypes.Sync_Server_Rooms: {
                     //string payloadString = payload.ToPayloadString();
                     List<Room> rooms = Json.ToObj<List<Room>>(payload);
+                    if (rooms is null) return;
+
                     RoomsReset();
                     for (int r = 0; r < rooms.Count; r++) {
                         RoomAdd(rooms[r]);
@@ -305,49 +366,54 @@ public class NetClient : NetMember {
             case PacketTypes.Sync_Server_Finished: {
                     //string payloadString = payload.ToPayloadString();
                     Packet_Sync_Finished packet_Sync_Finished = Json.ToObj<Packet_Sync_Finished>(payload);
+                    if (packet_Sync_Finished is null) return;
                     queue = packet_Sync_Finished.queue;
 
                     de_Login_Accepted?.Invoke();
                     LogInfo($"Logged as {Config.login}");
-                    //de_Sync_Finished?.Invoke(packet_Sync_Finished);
-                    /*for (int r = 0; r < Rooms.Count; r++) {
-                        ChatMessage_Runtime chatMessage_Runtime = 
-                            new ChatMessage_Runtime(packet_Login_ServerFinished.message, Rooms[r].chatGuid);
-                        Rooms[r].Messages_Runtime.Add(chatMessage_Runtime);
-                        de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
-                    }*/
                 }
                 return;
 
             case PacketTypes.Sync_Server_User_Connected: {
                     ClientInfo info = Json.ToObj<ClientInfo>(payload);
+                    if (info is null) return;
+
+                    if (UsersOnline.Any(x => x.guid == info.guid)) return;
+
                     de_Server_Client_Connect?.Invoke(info);
                     UsersOnline.Add(info);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Connected_All: {
                     List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload);
+                    if (clientsLoggedIn is null) return;
+
                     UsersOnline.Clear();
                     for (int c = 0; c < clientsLoggedIn.Count; c++) {
+                        if (clientsLoggedIn[c] is null) continue;
                         UsersOnline.Add(clientsLoggedIn[c]);
                     }
                     de_Server_Client_Connect_All?.Invoke(UsersOnline);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Disconnected: {
-                    Packet_ServerMessage_Runtime packet_ServerMessage = 
+                    Packet_ServerMessage_Runtime packet_ServerMessage =
                         Json.ToObj<Packet_ServerMessage_Runtime>(payload);
+                    if (packet_ServerMessage is null) return;
 
-                    Guid guid = Guid.Parse(packet_ServerMessage.message);
-                    ClientInfo clientInfo = UsersOnline.First(x => x.guid == guid);
-                    packet_ServerMessage.message = NetConfig.message_clientDisconnected(clientInfo.name);
+                    if (!Guid.TryParse(packet_ServerMessage.message, out Guid guid)) return;
+
+                    ClientInfo clientInfo = UsersOnline.FirstOrDefault(x => x.guid == guid);
+                    if (clientInfo is null) return;
 
                     int idx = UsersOnline.IndexOf(clientInfo);
+                    packet_ServerMessage.message = NetConfig.message_clientDisconnected(clientInfo.name);
+
                     UsersOnline.RemoveAt(idx);
                     de_Server_Client_Disconnect?.Invoke(idx);
 
-                    Room room = Rooms.First(x => x.guid == packet_ServerMessage.roomGuid);
-                    room.Messages.Add(packet_ServerMessage);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
+                    room?.Messages.Add(packet_ServerMessage);
                 }
                 return;
 
@@ -357,10 +423,12 @@ public class NetClient : NetMember {
             case PacketTypes.Server_Message: {
                     //string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Runtime packet_ServerMessage = Json.ToObj<Packet_ServerMessage_Runtime>(payload);
+                    if (packet_ServerMessage is null) return;
+
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
                     if (room is null) return;
 
-                    Packet_ServerMessage_Runtime chatMessage_Runtime = 
+                    Packet_ServerMessage_Runtime chatMessage_Runtime =
                         new Packet_ServerMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.roomGuid);
                     room.Messages.Add(chatMessage_Runtime);
                     de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
@@ -369,6 +437,8 @@ public class NetClient : NetMember {
             case PacketTypes.Server_Message_Status: {
                     //string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
+                    if (packet_ServerMessage_Status is null) return;
+
                     de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
 
                     LogError($"{PacketTypes.Server_Message_Status}");
@@ -377,6 +447,8 @@ public class NetClient : NetMember {
 
             case PacketTypes.Room_Create: {
                     RoomMeta roomMeta = Json.ToObj<RoomMeta>(payload);
+                    if (roomMeta is null) return;
+
                     Room room = new Room(roomMeta);
                     RoomAdd(room);
                 }
@@ -385,19 +457,28 @@ public class NetClient : NetMember {
             case PacketTypes.Chat_Server: {
                     //string payloadString = payload.ToPayloadString();
                     Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payload);
+                    if (packet_Message_Server is null) return;
+
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Server.roomGuid);
                     if (room == null) return;
 
                     room.Messages.Add(packet_Message_Server);
                     Message_Save(packet_Message_Server);
                     de_Chat_Server?.Invoke(packet_Message_Server);
-                    ClientInfo info = UsersOnline.First(x => x.guid == packet_Message_Server.userGuid);
                     Log(packet_Message_Server.ToDateNameMessage(), NetConfig.console_chat);
                 }
                 return;
             case PacketTypes.Chat_File: {
-                    Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
+                    if (!Packet.TryParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile)) {
+                        LogWarning("Invalid file payload");
+                        return;
+                    }
                     Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
+                    if (packet_File is null) return;
+
+                    /// Never let a peer choose a path outside the room folder
+                    packet_File.name = Path.GetFileName(packet_File.name);
+                    if (string.IsNullOrEmpty(packet_File.name)) return;
 
                     string folder = Dirs.chatFileFolderPath(packet_File.roomGuid.ToString());
                     Dirs.DirectoryExists(folder);
@@ -435,6 +516,7 @@ public class NetClient : NetMember {
 
     public async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
+        name = Path.GetFileName(name);
         Packet_File packet_File = new Packet_File(name, guidTarget);
 
         //byte[] payloadFile = await File.ReadAllBytesAsync(path);
@@ -470,9 +552,18 @@ public class NetClient : NetMember {
         string path = Dirs.loginsFilePath;
         string text = string.Empty;
         for (int l = 0; l < clientInfos.Count; l++) {
+            if (clientInfos[l] is null) continue;
             text += Json.ToJson(clientInfos[l]) + Environment.NewLine;
         }
-        await File.WriteAllTextAsync(path, text);
+
+        await loginsSaveLock.WaitAsync();
+        try {
+            await File.WriteAllTextAsync(path, text);
+        } catch (IOException ex) {
+            LogError($"Logins save failed:\n{ex}");
+        } finally {
+            loginsSaveLock.Release();
+        }
     }
     /*private async void Login_Save (ClientInfo clientInfo) {
         string path = Dirs.loginsFilePath;
@@ -480,12 +571,17 @@ public class NetClient : NetMember {
     }*/
 
 
-    
-    private async void Message_Save (Packet_Chat_Server packet_Message_Server) {
+
+    private void Message_Save (Packet_Chat_Server packet_Message_Server) {
         Dirs.DirectoryExists(Dirs.roomsFolderPath);
         string guidString = packet_Message_Server.roomGuid.ToString();
         string path = Dirs.chatFilePath(guidString);
-        File.AppendAllText(path, packet_Message_Server.ToJson() + Environment.NewLine);
+        try {
+            File.AppendAllText(path, packet_Message_Server.ToJson() + Environment.NewLine);
+        } catch (IOException ex) {
+            /// A locked log file must not look like a socket failure to HandleClient
+            LogError($"Chat save failed:\n{ex.Message}");
+        }
     }
 
 

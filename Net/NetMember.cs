@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Text;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 
 namespace VoidNet;
 
@@ -39,12 +41,10 @@ public class NetMember {
     protected async Task HandleClient (TcpClient tcpClient, bool debug) {
         LogInfo($"Handle Receiving Start at {guid}");
         try {
+            NetworkStream stream = tcpClient.GetStream();
+
             while (true) {
-                if (!tcpClient.Connected) {
-                    await Task.Delay(100);
-                    continue;
-                }
-                (PacketTypes type, byte[] payload) = await StreamListenerParser(tcpClient.GetStream(), 
+                (PacketTypes type, byte[] payload) = await StreamListenerParser(stream,
                     debugPrefix: $"[{name}] Listener", debug: debug);
 
                 if (payload == null) {
@@ -52,13 +52,22 @@ public class NetMember {
                     break;
                 }
 
-                await HandleMessage(tcpClient, type, payload);
+                try {
+                    await HandleMessage(tcpClient, type, payload);
+                } catch (Exception ex) when (ex is not IOException and not ObjectDisposedException) {
+                    /// One malformed packet must not tear down an otherwise healthy connection
+                    LogError($"Error: HandleMessage({type}):\n{ex}");
+                }
             }
-        } catch (IOException ex) when (ex.InnerException is SocketException se && 
+        } catch (IOException ex) when (ex.InnerException is SocketException se &&
             se.SocketErrorCode == SocketError.ConnectionReset) {
             LogError("Error: Server connection reset (unexpected disconnect)");
         } catch (IOException) {
             LogWarning("Error: Server disconnected gracefully");
+        } catch (ObjectDisposedException) {
+            LogWarning("Connection closed");
+        } catch (InvalidDataException ex) {
+            LogError($"Error: Bad packet framing: {ex.Message}");
         } catch (Exception ex) {
             LogError($"Error: Unexpected:\n{ex}");
         } finally {
@@ -70,20 +79,26 @@ public class NetMember {
     protected virtual async Task HandleConnectionLost (TcpClient tcpClient) { }
 
 
+    /// <summary>
+    /// Reads one full frame: [1-byte type][4-byte little-endian length][payload].
+    /// Returns a null payload when the peer closed the connection.
+    /// </summary>
     protected async Task<(PacketTypes type, byte[] payload)> StreamListenerParser (
         NetworkStream stream, string debugPrefix, bool debug = true) {
-        byte[] header = new byte[NetConfig.packet_Header_Size];
-        int read = await stream.ReadAsync(header, 0, NetConfig.packet_Header_Size);
-        if (read == 0) {
+        byte[] header = new byte[Packet.Header_Size];
+
+        /// TCP is a stream: a single ReadAsync may return a partial header
+        if (!await ReadExactAsync(stream, header, header.Length)) {
             /// Disconnected
             ListenerRead0(debugPrefix, debug);
             return default;
         }
 
         int typeI = header[0];
-        int length = BitConverter.ToInt32(header, 1);
-        if (!BitConverter.IsLittleEndian)
-            length = BitConverter.ToInt32(header.Reverse().ToArray(), 0);
+        int length = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(Packet.ID_Size, Packet.Length_Size));
+
+        if (length < 0 || NetConfig.packet_MaxSize < length)
+            throw new InvalidDataException($"{typeI}:{length}");
 
         PacketTypes type = (PacketTypes)typeI;
         if (type == PacketTypes.Chat_File) {
@@ -91,42 +106,104 @@ public class NetMember {
         }
 
         byte[] payload = new byte[length];
-        await ReadExactAsync(stream, payload, length);
+        bool complete = await ReadExactAsync(stream, payload, length);
 
         if (type == PacketTypes.Chat_File) {
             de_PacketReadProgress -= de_PacketReadProgress_Shared;
         }
 
+        if (!complete) {
+            LogWarning($"Incomplete payload: {type} {length}");
+            ListenerRead0(debugPrefix, debug);
+            return default;
+        }
+
         return (type, payload);
     }
 
-    private async Task ReadExactAsync (NetworkStream stream, byte[] payload, int length) {
+    private async Task<bool> ReadExactAsync (NetworkStream stream, byte[] payload, int length) {
         int totalRead = 0;
         while (totalRead < length) {
             int bytesRead = await stream.ReadAsync(payload, totalRead, length - totalRead);
-            if (bytesRead == 0) break;
+            if (bytesRead == 0) return false;
 
             totalRead += bytesRead;
 
             /// Progress
             //de_PacketReadProgress?.Invoke(fileNameDownloading, totalRead, length);
         }
+
+        return true;
     }
 
     protected virtual async Task HandleMessage (TcpClient tcpClient, PacketTypes type, byte[] payload) {
-        
+
     }
     protected virtual void ListenerRead0 (string debugPrefix, bool debug = true) {
         if (debug) LogWarning(NetConfig.message_clientDisconnected(debugPrefix));
     }
 
-    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug) {
-        NetworkStream stream = tcpClient.GetStream();
-        if (stream == null || !stream.CanWrite) return;
 
+    /// <summary>
+    /// Writes are serialized per connection: several socket threads can send to the
+    /// same peer concurrently and interleaved writes would corrupt the framing.
+    /// </summary>
+    private readonly ConditionalWeakTable<TcpClient, SemaphoreSlim> sendLocks = new();
+    private SemaphoreSlim SendLock (TcpClient tcpClient) =>
+        sendLocks.GetValue(tcpClient, _ => new SemaphoreSlim(1, 1));
+
+
+    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug) {
         if (debug) Log($"Send: {type}:{payload.Length}");
         byte[] packet = Packet.Build(type, payload);
+        await SendPacket(tcpClient, packet);
+    }
+    protected async Task SendFile (TcpClient tcpClient, byte[] packet, bool debug) {
+        if (debug) Log($"Send: {PacketTypes.Chat_File}:{packet.Length}");
+
+        SemaphoreSlim sendLock = SendLock(tcpClient);
+        await sendLock.WaitAsync();
         try {
+            if (!TryGetWritableStream(tcpClient, out NetworkStream stream)) return;
+
+            int totalSent = 0;
+            int length = packet.Length;
+            while (totalSent < length) {
+                int chunk = Math.Min(NetConfig.fileChunk, length - totalSent);
+                await stream.WriteAsync(packet, totalSent, chunk);
+
+                totalSent += chunk;
+
+                /// Progress
+                de_PacketSendProgress_Shared?.Invoke(fileNameDownloading, totalSent, length);
+            }
+
+            LogInfo($"File sent chunks");
+        } catch (Exception ex) {
+            LogError($"(Error) SendFile:\n{ex}");
+        } finally {
+            sendLock.Release();
+        }
+    }
+    protected async Task SendFile (TcpClient tcpClient, byte[] payloadMeta, byte[] payloadFile, bool debug) {
+        if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
+        byte[] packet = await Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
+        await SendFile(tcpClient, packet, true);
+    }
+
+
+    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS) {
+        if (NetConfig.consoleFull) Log($"Send: {type}:{payloadS}");
+        else Log($"Send: {type}:{payloadS.Length}");
+        byte[] payload = NetConfig.ToPayload(payloadS);
+        await SendMessage(tcpClient, type, payload, false);
+    }
+
+    private async Task SendPacket (TcpClient tcpClient, byte[] packet) {
+        SemaphoreSlim sendLock = SendLock(tcpClient);
+        await sendLock.WaitAsync();
+        try {
+            if (!TryGetWritableStream(tcpClient, out NetworkStream stream)) return;
             await stream.WriteAsync(packet, 0, packet.Length);
         } catch (IOException ex) {
             LogError($"Transport-level failure (socket reset):\n{ex}");
@@ -136,58 +213,21 @@ public class NetMember {
             LogError($"Socket exception:\n{ex}");
         } catch (Exception ex) {
             LogError($"Send Error:\n{ex}");
+        } finally {
+            sendLock.Release();
         }
     }
-    protected async Task SendFile (TcpClient tcpClient, byte[] packet, bool debug) {
-        NetworkStream stream = tcpClient.GetStream();
-        if (stream == null || !stream.CanWrite) return;
 
-        if (debug) Log($"Send: {PacketTypes.Chat_File}:{packet.Length}");
+    private bool TryGetWritableStream (TcpClient tcpClient, out NetworkStream stream) {
+        stream = null;
         try {
-            //await Task.Run(async () => {
-            //await stream.WriteAsync(packet, 0, packet.Length);
-
-            int totalSent = 0;
-            int length = packet.Length;
-            int chunkCount = 0;
-            //de_PacketSendProgress += de_PacketSendProgress_Shared;
-            while (totalSent < length) {
-                int chunk = Math.Min(NetConfig.fileChunk, length - totalSent);
-                await stream.WriteAsync(packet, totalSent, chunk);
-
-                totalSent += chunk;
-
-                /// Progress
-                de_PacketSendProgress_Shared?.Invoke(fileNameDownloading, totalSent, length);
-
-                chunkCount++;
-            }
-
-            //de_PacketSendProgress -= de_PacketSendProgress_Shared;
-            LogInfo($"File sent chunks");
-            //});
-        } catch (Exception ex) {
-            LogError($"(Error) SendFile:\n{ex}");
+            if (!tcpClient.Connected) return false;
+            stream = tcpClient.GetStream();
+            return stream != null && stream.CanWrite;
+        } catch (InvalidOperationException) {
+            /// TcpClient without an established connection (or disposed)
+            return false;
         }
-    }
-    protected async Task SendFile (TcpClient tcpClient, byte[] payloadMeta, byte[] payloadFile, bool debug) {
-        NetworkStream stream = tcpClient.GetStream();
-        if (stream == null || !stream.CanWrite) return;
-
-        if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
-        byte[] packet = await Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
-        await SendFile(tcpClient, packet, true);
-    }
-
-
-    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, string payloadS) {
-        NetworkStream stream = tcpClient.GetStream();
-        if (stream == null || !stream.CanWrite) return;
-
-        if (NetConfig.consoleFull) Log($"Send: {type}:{payloadS}");
-        else Log($"Send: {type}:{payloadS.Length}");
-        byte[] payload = NetConfig.ToPayload(payloadS);
-        await SendMessage(tcpClient, type, payload, false);
     }
 
     /*private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);
@@ -209,10 +249,13 @@ public class NetMember {
         if (File.Exists(path)) {
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++) {
+                if (string.IsNullOrWhiteSpace(lines[i])) continue;
+
                 ClientInfo clientInfo = lines[i].ToObj<ClientInfo>();
+                if (clientInfo is null || string.IsNullOrEmpty(clientInfo.login)) continue;
                 ClientLogins.Add(clientInfo);
             }
-            if (debug) LogInfo($"Logins loaded: {lines.Length} entries");
+            if (debug) LogInfo($"Logins loaded: {ClientLogins.Count} entries");
         } else {
             if (debug) LogInfo("No Logins");
         }
@@ -232,16 +275,21 @@ public class NetMember {
 
             json = File.ReadAllText(Dirs.metaFilePath(guidString));
             RoomMeta meta = json.ToObj<RoomMeta>();
+            if (meta is null) continue;
 
             Room room = new Room(meta);
+            room.MemberGuids ??= new List<Guid>();
 
             string chatFilePath = Dirs.chatFilePath(guidString);
             if (!File.Exists(chatFilePath)) continue;
 
             string[] lines = File.ReadAllLines(chatFilePath);
             for (int i = 0; i < lines.Length; i++) {
+                if (string.IsNullOrWhiteSpace(lines[i])) continue;
+
                 json = lines[i];
                 Packet_Chat_Server packet_Message_Server = json.ToObj<Packet_Chat_Server>();
+                if (packet_Message_Server is null) continue;
                 room.Messages.Add(packet_Message_Server);
             }
 
