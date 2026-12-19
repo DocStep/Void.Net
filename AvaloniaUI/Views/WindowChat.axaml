@@ -313,6 +313,10 @@
                                         x:Name="Edit_Message_MenuItem"
                                         Header="Edit message"
                                         Click="EditMessage_OnClicked"/>
+                                    <MenuItem
+                                        x:Name="Delete_Message_MenuItem"
+                                        Header="Delete message"
+                                        Click="DeleteMessage_OnClicked"/>
                                 </MenuFlyout>
                             </ListBox.ContextFlyout>
                         </ListBox>

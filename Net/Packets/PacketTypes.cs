@@ -33,6 +33,7 @@
     Chat_Server = 100,
     Chat_Client = 101,
     Chat_Edit = 102,
+    Chat_Delete = 103,
 
     Chat_File = 110,
     File_Request = 111,

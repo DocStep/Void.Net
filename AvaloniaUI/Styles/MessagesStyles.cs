@@ -172,6 +172,7 @@ public class MessagesStyles : IDataTemplate {
                 Classes = { "msgFile" },
             };
             download.Click += (_, _) => NetClient.instance?.RequestFile(file.roomGuid, file.guid);
+            download.ContextFlyout = BuildFileContextMenu(download, path, file);
             return download;
         }
 
@@ -213,7 +214,7 @@ public class MessagesStyles : IDataTemplate {
                     ClipToBounds = true,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Child = image,
-                    ContextFlyout = BuildFileContextMenu(image, path),
+                    ContextFlyout = BuildFileContextMenu(image, path, file),
                 };
                 return frame;
             }
@@ -232,7 +233,7 @@ public class MessagesStyles : IDataTemplate {
             MaxWidth = 420,
             Classes = { "msgFile" },
         };
-        open.ContextFlyout = BuildFileContextMenu(open, path);
+        open.ContextFlyout = BuildFileContextMenu(open, path, file);
         open.Click += (_, _) => {
             if (isVideo)
                 OpenMediaInApp(open, path, name, isVideo: true);
@@ -243,7 +244,7 @@ public class MessagesStyles : IDataTemplate {
     }
 
 
-    static MenuFlyout BuildFileContextMenu (Visual source, string path) {
+    static MenuFlyout BuildFileContextMenu (Visual source, string path, Packet_File_Server file) {
         MenuItem openItem = new MenuItem { Header = "Open in default app" };
         openItem.Click += (_, _) => OpenFile(source, path);
 
@@ -253,6 +254,16 @@ public class MessagesStyles : IDataTemplate {
         MenuFlyout flyout = new MenuFlyout();
         flyout.Items.Add(openItem);
         flyout.Items.Add(folderItem);
+
+        Guid selfGuid = NetClient.instance?.SelfInfo?.guid ?? Guid.Empty;
+        if (selfGuid != Guid.Empty && file.userGuid == selfGuid && file.guid != Guid.Empty) {
+            MenuItem deleteItem = new MenuItem { Header = "Delete message" };
+            deleteItem.Click += (_, _) => {
+                if (TopLevel.GetTopLevel(source) is WindowChat chat)
+                    chat.ConfirmDeleteMessage(file.roomGuid, file.guid);
+            };
+            flyout.Items.Add(deleteItem);
+        }
         return flyout;
     }
 

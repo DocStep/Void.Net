@@ -53,7 +53,7 @@ public class NetMember {
         try {
             while (true) {
                 (PacketTypes type, byte[] payload) = await StreamListenerParser(GetConnectionStream(tcpClient),
-                    debugPrefix: $"[{name}] Listener", debug: debug);
+                    debugPrefix: $"[{name}] Listener", debug: debug).ConfigureAwait(false);
 
                 if (payload == null) {
                     LogWarning("payload == null");
@@ -61,7 +61,7 @@ public class NetMember {
                 }
 
                 try {
-                    await HandleMessage(tcpClient, type, payload);
+                    await HandleMessage(tcpClient, type, payload).ConfigureAwait(false);
                 } catch (Exception ex) when (ex is not IOException and not ObjectDisposedException) {
                     /// One malformed packet must not tear down an otherwise healthy connection
                     LogError($"Error: HandleMessage({type}):\n{ex}");
@@ -82,7 +82,7 @@ public class NetMember {
             RemoveConnectionStream(tcpClient);
             try { tcpClient.Close(); } catch { }
             LogWarning($"Handle Receiving ended at {guid}");
-            await HandleConnectionLost(tcpClient);
+            await HandleConnectionLost(tcpClient).ConfigureAwait(false);
         }
     }
     protected virtual async Task HandleConnectionLost (TcpClient tcpClient) { }
@@ -93,7 +93,7 @@ public class NetMember {
         byte[] header = new byte[NetConfig.packet_Header_Size];
         int read = 0;
         while (read < header.Length) {
-            int n = await stream.ReadAsync(header, read, header.Length - read);
+            int n = await stream.ReadAsync(header, read, header.Length - read).ConfigureAwait(false);
             if (n == 0) {
                 /// Disconnected
                 ListenerRead0(debugPrefix, debug);
@@ -114,9 +114,9 @@ public class NetMember {
         byte[] payload = new byte[length];
 
         if (type == PacketTypes.Chat_File && length >= Packet.Length_Size)
-            await ReadChatFilePayload(stream, payload);
+            await ReadChatFilePayload(stream, payload).ConfigureAwait(false);
         else
-            await ReadExactAsync(stream, payload, 0, length);
+            await ReadExactAsync(stream, payload, 0, length).ConfigureAwait(false);
 
         return (type, payload);
     }
@@ -124,13 +124,13 @@ public class NetMember {
     /// Chat_File payload: [metaLen][meta JSON][fileLen][file bytes].
     /// Read in parts so progress can be reported with the real file name.
     private async Task ReadChatFilePayload (Stream stream, byte[] payload) {
-        await ReadExactAsync(stream, payload, 0, Packet.Length_Size);
+        await ReadExactAsync(stream, payload, 0, Packet.Length_Size).ConfigureAwait(false);
         int metaLength = ReadLEInt(payload, 0);
 
         if (metaLength < 0 || payload.Length < Packet.Length_Size + metaLength + Packet.Length_Size)
             throw new IOException($"Invalid file packet meta length {metaLength}");
 
-        await ReadExactAsync(stream, payload, Packet.Length_Size, metaLength);
+        await ReadExactAsync(stream, payload, Packet.Length_Size, metaLength).ConfigureAwait(false);
 
         string fileName = "file";
         try {
@@ -142,22 +142,28 @@ public class NetMember {
         } catch { }
 
         int fileLenOffset = Packet.Length_Size + metaLength;
-        await ReadExactAsync(stream, payload, fileLenOffset, Packet.Length_Size);
+        await ReadExactAsync(stream, payload, fileLenOffset, Packet.Length_Size).ConfigureAwait(false);
         int fileLength = ReadLEInt(payload, fileLenOffset);
         int fileOffset = fileLenOffset + Packet.Length_Size;
 
         if (fileLength < 0 || payload.Length - fileOffset != fileLength)
             throw new IOException($"Invalid file packet length {fileLength}");
 
-        const int progressChunk = 64 * 1024;
+        /// Report progress roughly once per megabyte (plus a final 100%) instead
+        /// of every small read, so a large transfer doesn't flood UI dispatchers.
+        int progressStep = Math.Max(1, (int)NetConfig.fileChunkSize);
+        int nextProgress = progressStep;
         int received = 0;
         while (received < fileLength) {
-            int n = Math.Min(progressChunk, fileLength - received);
-            int got = await stream.ReadAsync(payload, fileOffset + received, n);
+            int n = Math.Min(progressStep, fileLength - received);
+            int got = await stream.ReadAsync(payload, fileOffset + received, n).ConfigureAwait(false);
             if (got == 0) throw new IOException("Connection closed during file transfer");
 
             received += got;
-            de_PacketReadProgress_Shared?.Invoke(fileName, received, fileLength);
+            if (received >= nextProgress || received == fileLength) {
+                nextProgress = ((received / progressStep) + 1) * progressStep;
+                de_PacketReadProgress_Shared?.Invoke(fileName, received, fileLength);
+            }
         }
     }
 
@@ -171,7 +177,7 @@ public class NetMember {
     private async Task ReadExactAsync (Stream stream, byte[] payload, int offset, int length) {
         int totalRead = 0;
         while (totalRead < length) {
-            int bytesRead = await stream.ReadAsync(payload, offset + totalRead, length - totalRead);
+            int bytesRead = await stream.ReadAsync(payload, offset + totalRead, length - totalRead).ConfigureAwait(false);
             if (bytesRead == 0)
                 throw new IOException("Connection closed while reading payload");
 
@@ -196,13 +202,13 @@ public class NetMember {
         if (tcpClient is null) return;
         byte[] packet = Packet.Build(type, payload);
         SemaphoreSlim gate = SendLock(tcpClient);
-        await gate.WaitAsync();
+        await gate.WaitAsync().ConfigureAwait(false);
         try {
             Stream stream = GetConnectionStream(tcpClient);
             if (stream == null || !stream.CanWrite) return;
 
             if (debug) Log($"Send: {type}:{payload.Length}");
-            await stream.WriteAsync(packet, 0, packet.Length);
+            await stream.WriteAsync(packet, 0, packet.Length).ConfigureAwait(false);
         } catch (IOException ex) {
             LogError($"Transport-level failure (socket reset):\n{ex}");
         } catch (ObjectDisposedException ex) {
@@ -218,7 +224,7 @@ public class NetMember {
     protected async Task SendFile (TcpClient tcpClient, byte[] packet, bool debug) {
         if (tcpClient is null) return;
         SemaphoreSlim gate = SendLock(tcpClient);
-        await gate.WaitAsync();
+        await gate.WaitAsync().ConfigureAwait(false);
         try {
             Stream stream = GetConnectionStream(tcpClient);
             if (stream == null || !stream.CanWrite) return;
@@ -229,7 +235,7 @@ public class NetMember {
             int length = packet.Length;
             while (totalSent < length) {
                 int chunk = Math.Min(NetConfig.fileChunk, length - totalSent);
-                await stream.WriteAsync(packet, totalSent, chunk);
+                await stream.WriteAsync(packet, totalSent, chunk).ConfigureAwait(false);
 
                 totalSent += chunk;
 
@@ -247,8 +253,8 @@ public class NetMember {
     protected async Task SendFile (TcpClient tcpClient, byte[] payloadMeta, byte[] payloadFile, bool debug, string fileName = null) {
         if (fileName is not null) fileNameDownloading = fileName;
         if (debug) Log($"Send: {PacketTypes.Chat_File}:{payloadMeta.Length}-{payloadFile.Length}");
-        byte[] packet = await Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile);
-        await SendFile(tcpClient, packet, true);
+        byte[] packet = await Packet.BuildFile(PacketTypes.Chat_File, payloadMeta, payloadFile).ConfigureAwait(false);
+        await SendFile(tcpClient, packet, true).ConfigureAwait(false);
     }
 
 
@@ -260,7 +266,7 @@ public class NetMember {
         if (NetConfig.consoleFull) Log($"Send: {type}:{payloadS}");
         else Log($"Send: {type}:{payloadS.Length}");
         byte[] payload = NetConfig.ToPayload(payloadS);
-        await SendMessage(tcpClient, type, payload, false);
+        await SendMessage(tcpClient, type, payload, false).ConfigureAwait(false);
     }
 
     /*private readonly SemaphoreSlim _sendLock = new SemaphoreSlim(1, 1);

@@ -37,7 +37,7 @@ public static class NetConfig {
     /// length prefix allocating gigabytes). A little over maxFileSize so a
     /// max-size file plus its small metadata still fits.
     public const int maxPacketSize = 64 * 1024 * 1024 + 1024 * 1024;
-    public const long maxFileSize = 64L * 1024 * 1024;
+    public const long maxFileSize = 64L * 1024 * 1024 * 1024;
     /// Base64 size cap for avatars (~1.5 MB raw).
     public const int maxAvatarLength = 2 * 1024 * 1024;
     public const int maxDisplayNameLength = 32;

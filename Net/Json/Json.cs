@@ -25,6 +25,7 @@ public static class Json {
         typeof(RoomMeta),
         typeof(Chat_Message_TimeStamp),
         typeof(Packet_Chat_Client),
+        typeof(Packet_Chat_Delete),
         typeof(Packet_Chat_Edit),
         typeof(Packet_Chat_Server),
         typeof(Packet_File),

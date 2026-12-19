@@ -49,6 +49,7 @@ public class NetClient : NetMember {
     public Action<ClientInfo> de_Sync_Login;
 
     public Action<Packet_Chat_Server> de_Chat_Server;
+    public Action<Guid, Guid> de_Chat_Deleted;
     public Action<Room> de_Room_Updated;
     public Action<Guid> de_Room_Deleted;
 
@@ -145,7 +146,11 @@ public class NetClient : NetMember {
 
 
 
-    public async void Start (bool startHandler) {
+    /// Run the whole connection / receive loop on the thread pool. Starting it
+    /// from a UI thread would otherwise capture the UI SynchronizationContext
+    /// and run every socket continuation (including large file transfers) on
+    /// the UI thread.
+    public void Start (bool startHandler) {
         LogInfo(NetConfig.message_clientStart(guid));
 
         disconnecting = false;
@@ -158,7 +163,7 @@ public class NetClient : NetMember {
             try { previous.Dispose(); } catch { }
         }
 
-        await TryConnect();
+        _ = Task.Run(TryConnect);
     }
 
     private void EnsureHandler (TcpClient client) {
@@ -359,6 +364,12 @@ public class NetClient : NetMember {
         Packet_Chat_Edit packet = new Packet_Chat_Edit(roomGuid, messageGuid, message);
         if (packet.cipher is null || packet.cipher.Length > NetConfig.maxMessageLength) return;
         await SendMessage_Shared(tcpClient, PacketTypes.Chat_Edit, packet.ToJson().ToPayload());
+    }
+
+    public async void DeleteMessage (Guid roomGuid, Guid messageGuid) {
+        if (messageGuid == Guid.Empty) return;
+        Packet_Chat_Delete packet = new Packet_Chat_Delete(roomGuid, messageGuid);
+        await SendMessage_Shared(tcpClient, PacketTypes.Chat_Delete, packet.ToJson().ToPayload());
     }
 
     /// Leave the account without closing the app. The socket is closed
@@ -750,6 +761,40 @@ public class NetClient : NetMember {
                 }
                 return;
 
+            case PacketTypes.Chat_Delete: {
+                    Packet_Chat_Delete packet = Json.ToObj<Packet_Chat_Delete>(payload);
+                    if (packet is null || packet.messageGuid == Guid.Empty) return;
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet.roomGuid);
+                    if (room is null) return;
+
+                    int index = -1;
+                    for (int i = 0; i < room.Messages.Count; i++) {
+                        Chat_Message message = room.Messages[i];
+                        if ((message is Packet_Chat_Server || message is Packet_File_Server) &&
+                            message.guid == packet.messageGuid) {
+                            index = i;
+                            break;
+                        }
+                    }
+                    if (index < 0) return;
+
+                    Chat_Message removed = room.Messages[index];
+                    room.Messages.RemoveAt(index);
+
+                    if (removed is Packet_File_Server file) {
+                        try {
+                            string path = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, file.name);
+                            if (File.Exists(path)) File.Delete(path);
+                        } catch (Exception ex) {
+                            LogWarning($"Chat_Delete file remove failed: {ex.GetType().Name}");
+                        }
+                    }
+
+                    room.SaveMessages();
+                    de_Chat_Deleted?.Invoke(room.guid, removed.guid);
+                }
+                return;
+
             case PacketTypes.Chat_File: {
                     Packet_File packet_File;
                     byte[] payloadFile;
@@ -822,7 +867,7 @@ public class NetClient : NetMember {
             LogError($"File check error: {ex.Message}");
             return;
         }
-        if (fileLength > NetConfig.maxFileSize) {
+        if (NetConfig.maxFileSize < fileLength) {
             LogError($"File too large: {name}");
             return;
         }
@@ -830,37 +875,34 @@ public class NetClient : NetMember {
         Packet_File packet_File = new Packet_File(name, guidTarget);
         packet_File.userGuid = SelfInfo?.guid ?? Guid.Empty;
 
-        byte[] payloadFile = await ReadFileChunked(path);
-        if (payloadFile.LongLength > NetConfig.maxFileSize) {
+        byte[] payloadFile = await ReadFileChunked(path).ConfigureAwait(false);
+        if (NetConfig.maxFileSize < payloadFile.LongLength) {
             LogError($"File too large: {name}");
             return;
         }
         packet_File.size = payloadFile.LongLength;
 
-        await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient, name);
+        await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient, name).ConfigureAwait(false);
     }
 
     public async Task<byte[]> ReadFileChunked (string path) {
-        using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            bufferSize: 1, FileOptions.Asynchronous | FileOptions.SequentialScan);
 
         long length = fs.Length;
-        if (length < 0 || length > NetConfig.maxFileSize)
+        if (length < 0 || NetConfig.maxFileSize < length)
             throw new IOException("File too large");
         byte[] result = new byte[length];
         if (length == 0) return result;
 
         int offset = 0;
         int bytesRead;
-        byte[] buffer = new byte[(int)Math.Min(NetConfig.fileChunk, length)];
-        int chunkCount = 0;
         while (offset < result.Length &&
-               0 < (bytesRead = await fs.ReadAsync(buffer, 0, Math.Min(buffer.Length, result.Length - offset)))) {
-            Buffer.BlockCopy(buffer, 0, result, offset, bytesRead);
+               0 < (bytesRead = await fs.ReadAsync(result.AsMemory(offset, result.Length - offset)).ConfigureAwait(false))) {
             offset += bytesRead;
-
-            //Log($"File read chunk: {chunkCount}");
-            chunkCount++;
         }
+        if (offset != result.Length)
+            throw new IOException("File changed while reading");
         LogInfo($"File read chunks");
 
         return result;

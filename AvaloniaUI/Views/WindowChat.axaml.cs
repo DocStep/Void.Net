@@ -652,11 +652,45 @@ public partial class WindowChat : Window {
 
 
     private void UpdateMessageContextMenu () {
-        bool canEdit = contextMessage is Packet_Chat_Server chat &&
-            NetClient.instance.SelfInfo is { } self &&
-            chat.userGuid == self.guid;
+        Guid selfGuid = NetClient.instance.SelfInfo?.guid ?? Guid.Empty;
+        bool canEdit = selfGuid != Guid.Empty && contextMessage is Packet_Chat_Server chatMessage &&
+            chatMessage.userGuid == selfGuid;
+        bool canDelete = selfGuid != Guid.Empty && contextMessage switch {
+            Packet_Chat_Server ownChat => ownChat.userGuid == selfGuid,
+            Packet_File_Server ownFile => ownFile.userGuid == selfGuid,
+            _ => false,
+        };
         Edit_Message_MenuItem.IsVisible = canEdit;
         Edit_Message_MenuItem.IsEnabled = canEdit;
+        Delete_Message_MenuItem.IsVisible = canDelete;
+        Delete_Message_MenuItem.IsEnabled = canDelete;
+    }
+
+
+    private void DeleteMessage_OnClicked (object? sender, RoutedEventArgs e) {
+        Guid selfGuid = NetClient.instance.SelfInfo?.guid ?? Guid.Empty;
+        if (selfGuid == Guid.Empty) return;
+        Guid roomGuid;
+        Guid authorGuid;
+        if (contextMessage is Packet_Chat_Server chat) {
+            roomGuid = chat.roomGuid;
+            authorGuid = chat.userGuid;
+        } else if (contextMessage is Packet_File_Server file) {
+            roomGuid = file.roomGuid;
+            authorGuid = file.userGuid;
+        } else return;
+        if (authorGuid != selfGuid || contextMessage.guid == Guid.Empty) return;
+        if (roomGuid == Guid.Empty && selectedRoom is not null) roomGuid = selectedRoom.guid;
+        ConfirmDeleteMessage(roomGuid, contextMessage.guid);
+    }
+
+
+    /// Shared by the message list context menu and the file card context menu.
+    public void ConfirmDeleteMessage (Guid roomGuid, Guid messageGuid) {
+        if (messageGuid == Guid.Empty) return;
+        OpenConfirmDialog("Delete message", "Delete this message for everyone?", "Delete",
+            () => NetClient.instance.DeleteMessage(roomGuid, messageGuid),
+            destructive: true, cancelSuccess: true);
     }
 
 
@@ -2517,6 +2551,11 @@ public partial class WindowChat : Window {
                    e.NewItems[0] is Chat_Message replacement &&
                    replacement is not Chat_Message_TimeStamp) {
             Dispatcher.UIThread.Post(() => HandleMessageReplaced(room, replacement));
+        } else if (e.Action == NotifyCollectionChangedAction.Remove &&
+                   e.OldItems is { Count: 1 } &&
+                   e.OldItems[0] is Chat_Message removed &&
+                   removed is not Chat_Message_TimeStamp) {
+            Dispatcher.UIThread.Post(() => HandleMessageRemoved(room, removed));
         }
     }
 
@@ -2558,6 +2597,50 @@ public partial class WindowChat : Window {
         programmaticScroll = true;
         try {
             displayedMessages[index] = replacement;
+            Messages_ListView.UpdateLayout();
+            if (messagesScrollViewer is not null) {
+                double maxOffset = Math.Max(0, messagesScrollViewer.Extent.Height - messagesScrollViewer.Viewport.Height);
+                double target = wasFollowing ? maxOffset : Math.Clamp(oldOffset, 0, maxOffset);
+                messagesScrollViewer.Offset = new Vector(messagesScrollViewer.Offset.X, target);
+                if (wasFollowing) followedOffset = target;
+            }
+        } finally {
+            programmaticScroll = false;
+        }
+    }
+
+
+    private void HandleMessageRemoved (Room room, Chat_Message removed) {
+        if (!ReferenceEquals(room, selectedRoom)) return;
+
+        int index = FindDisplayedIndex(removed.guid);
+        if (index < 0) return;
+
+        bool wasFollowing = IsFollowing();
+        double oldOffset = messagesScrollViewer?.Offset.Y ?? 0;
+
+        programmaticScroll = true;
+        try {
+            displayedMessages.RemoveAt(index);
+
+            /// Drop the date separator that belonged only to the removed message.
+            if (index > 0 && displayedMessages[index - 1] is Chat_Message_TimeStamp &&
+                (index >= displayedMessages.Count || displayedMessages[index] is Chat_Message_TimeStamp)) {
+                displayedMessages.RemoveAt(index - 1);
+                index--;
+            }
+
+            /// Recompute the tail date so a time separator is added correctly
+            /// when a new message arrives on a later day.
+            DateTime? lastDate = null;
+            for (int i = displayedMessages.Count - 1; 0 <= i; i--) {
+                Chat_Message message = displayedMessages[i];
+                if (message is Chat_Message_TimeStamp) continue;
+                lastDate = NetConfig.long_time(message.timestamp).Date;
+                break;
+            }
+            displayedLastDate = lastDate;
+
             Messages_ListView.UpdateLayout();
             if (messagesScrollViewer is not null) {
                 double maxOffset = Math.Max(0, messagesScrollViewer.Extent.Height - messagesScrollViewer.Viewport.Height);

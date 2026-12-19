@@ -203,8 +203,10 @@ public sealed class NetServer : NetMember {
 
         NetServer server = new NetServer();
         current = server;
-        _ = server.StartServer();
-        _ = server.StartBroadcaster(NetConfig.portBroadcaster);
+        /// Run listeners on the thread pool so they never capture a caller's
+        /// SynchronizationContext (the UI thread when started from Avalonia).
+        _ = Task.Run(server.StartServer);
+        _ = Task.Run(() => server.StartBroadcaster(NetConfig.portBroadcaster));
         return;
     }
 
@@ -730,6 +732,53 @@ public sealed class NetServer : NetMember {
                     }
 
                     await SendMessage_List(clientsInRoom(room), PacketTypes.Chat_Edit, updated.ToJson());
+                }
+                return;
+
+            case PacketTypes.Chat_Delete: {
+                    ClientInfo clientInfo = Tcp_Info(tcpClient);
+                    if (clientInfo == null) return;
+                    if (!AllowRate(chatRates, tcpClient, 30, 5_000)) return;
+
+                    Packet_Chat_Delete packet = Json.ToObj<Packet_Chat_Delete>(payload);
+                    if (packet is null || packet.messageGuid == Guid.Empty) return;
+
+                    Room room = RoomFind(packet.roomGuid);
+                    if (room is null) return;
+                    if (!RoomMemberSnapshot(room).Contains(clientInfo.guid)) return;
+
+                    string fileToDelete = null;
+                    lock (gate) {
+                        int index = -1;
+                        Guid authorGuid = Guid.Empty;
+                        for (int i = 0; i < room.Messages.Count; i++) {
+                            Chat_Message message = room.Messages[i];
+                            if (message.guid != packet.messageGuid) continue;
+                            if (message is Packet_Chat_Server chat) {
+                                authorGuid = chat.userGuid;
+                                index = i;
+                                break;
+                            }
+                            if (message is Packet_File_Server file) {
+                                authorGuid = file.userGuid;
+                                fileToDelete = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, file.name);
+                                index = i;
+                                break;
+                            }
+                        }
+                        if (index < 0) return;
+                        /// Only the author may delete their own message.
+                        if (authorGuid != clientInfo.guid) return;
+                        room.Messages.RemoveAt(index);
+                    }
+
+                    if (fileToDelete is not null) {
+                        try { if (File.Exists(fileToDelete)) File.Delete(fileToDelete); }
+                        catch (Exception ex) { LogWarning($"Chat_Delete file remove failed: {ex.GetType().Name}"); }
+                    }
+
+                    await SendMessage_List(clientsInRoom(room), PacketTypes.Chat_Delete,
+                        new Packet_Chat_Delete(room.guid, packet.messageGuid).ToJson());
                 }
                 return;
 
