@@ -11,11 +11,22 @@ namespace AvaloniaUI.Views;
 
 
 public partial class WindowLogin : Window {
+    /// Set when the chat window hands over to the login form (refused login /
+    /// logout): never auto-login again from this window.
+    public bool SuppressAutoLogin { get; set; }
+    public string? InitialStatus { get; set; }
+
     public WindowLogin () {
         InitializeComponent();
 
         Loaded += (s, e) => {
             this.Center();
+
+            /// Re-shown after logout/refusal while the socket is still alive.
+            if (NetClient.instance.tcpClient?.Connected == true) {
+                LockElement(false);
+                Login_Button.IsEnabled = true;
+            }
         };
 
         //Login_Button.Button_Actions();
@@ -23,7 +34,7 @@ public partial class WindowLogin : Window {
         ApplyConfig();
 
         Title = NetConfig.NameLogin;
-        Status_Text.Text = string.Empty;
+        Status_Text.Text = InitialStatus ?? string.Empty;
 
         NetClient.instance.de_ConnectionAttempt += ConnectionAttempt;
         NetClient.instance.de_Connecting += ServerStatus_Received;
@@ -128,7 +139,7 @@ public partial class WindowLogin : Window {
 
     private void ConnectionAttempt (string message) {
         RunOnUI(() => {
-            if (!NetClient.instance.Config.autoLogin)
+            if (!NetClient.instance.Config.autoLogin || SuppressAutoLogin)
                 LockElement(true);
             /*if (!Program.Client.Config.autoLogin) {
                 StatusText.Text = message;
@@ -139,7 +150,7 @@ public partial class WindowLogin : Window {
     private void Connected (string message) {
         RunOnUI(() => {
             LockElement(false);
-            if (NetClient.instance.Config.autoLogin) {
+            if (NetClient.instance.Config.autoLogin && !SuppressAutoLogin) {
                 LogIn_Send();
             } else {
                 Status_Text.Text = message;
@@ -162,6 +173,8 @@ public partial class WindowLogin : Window {
             Unsubscribe();
 
             Window window = new WindowChat();
+            if (Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop)
+                desktop.MainWindow = window;
             window.Show();
 
             Close();

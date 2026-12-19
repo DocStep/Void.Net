@@ -7,11 +7,43 @@
 
     <Style Selector="TextBlock">
         <Setter Property="FontFamily" Value="Consolas"/>
-        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.16}"/>
         <Setter Property="Margin" Value="0"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
+        <!-- Consolas ink sits ~2px above the line-box centre; nudge text down
+             so labels and list names optically centre against icons/controls. -->
+        <Setter Property="RenderTransform">
+            <TranslateTransform Y="2"/>
+        </Setter>
+    </Style>
+
+    <!-- SelectableTextBlock is not matched by the TextBlock selector above,
+         so give message / system text the same typeface as the rest of the UI. -->
+    <Style Selector="SelectableTextBlock">
+        <Setter Property="FontFamily" Value="Consolas"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.17}"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource Brush.TextSelection}"/>
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Brush.Foreground}"/>
+    </Style>
+
+    <Style Selector="TextBlock.roomName">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.17}"/>
+    </Style>
+    <Style Selector="TextBlock.msgName">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.18}"/>
+    </Style>
+    <Style Selector="TextBlock.msgTime">
+        <!-- Sized so Consolas digits match the x-height (lowercase o/c) of the
+             sender name; BaselinePanel keeps their baselines aligned. -->
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.13}"/>
+    </Style>
+    <Style Selector="TextBlock.pinIcon">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.11}"/>
     </Style>
 
 

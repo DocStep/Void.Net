@@ -28,9 +28,14 @@
 
     Room_Create = 50,
     Room_Delete = 51,
+    Room_Update = 52,
 
     Chat_Server = 100,
     Chat_Client = 101,
+    Chat_Edit = 102,
 
     Chat_File = 110,
+    File_Request = 111,
+
+    Profile_Update_Client = 60,
 }

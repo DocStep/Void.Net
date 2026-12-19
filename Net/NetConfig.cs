@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Net;
 using System.Net.Sockets;
 
@@ -24,6 +24,7 @@ public static class NetConfig {
     public const int connectAttempts = 5;
     public const int connectDelay = 200;
     public const int connectionFailedDelay = 1000;
+    public const int connectionTimeout = 3000;
 
     public static readonly int rehostQueueMax = 1;
 
@@ -31,6 +32,19 @@ public static class NetConfig {
     public const int packet_Header_Size = 5;
     public const int packet_Length_Size = 4;
     public const int fileChunk = 33554432;
+
+    /// Upper bound for a single incoming packet (protects against a forged
+    /// length prefix allocating gigabytes). A little over maxFileSize so a
+    /// max-size file plus its small metadata still fits.
+    public const int maxPacketSize = 64 * 1024 * 1024 + 1024 * 1024;
+    public const long maxFileSize = 64L * 1024 * 1024;
+    /// Base64 size cap for avatars (~1.5 MB raw).
+    public const int maxAvatarLength = 2 * 1024 * 1024;
+    public const int maxDisplayNameLength = 32;
+    public const int maxMessageLength = 64 * 1024;
+    public const int maxRoomNameLength = 64;
+    public const int maxRooms = 500;
+    public const int maxMessagesPerRoom = 50000;
 
 
     public static readonly string Name = "Void.Net";
@@ -155,8 +169,9 @@ public static class NetConfig {
     public const string message_invalidNewPassword = "Invalid new password";
     public const string message_wrongPassword = "Wrong password";
     public const string message_refused = "Refused";
+    public const string message_tooManyAttempts = "Too many attempts, try again later";
     public const string message_passwordChangeRefused = $"Password change refused";
-    public static string message_passwordChangeRefusedFull (string passwordNew) => $"{message_passwordChangeRefused}: {passwordNew}";
+    public static string message_passwordChangeRefusedLogin (string login) => $"{message_passwordChangeRefused}: {login}";
     public static string message_passwordChangeAccepted (string login) => $"Password change accepted for: {login}";
     public const string message_versionIncompatible = $"Incompatible version";
     //public static string message_versionWarning () => $"";

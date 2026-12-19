@@ -7,8 +7,8 @@
 
     <Style Selector="Button">
         <Setter Property="FontFamily" Value="Consolas"/>
-        <Setter Property="FontSize" Value="16"/>
-        <Setter Property="Padding" Value="0,0,0,0"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.16}"/>
+        <Setter Property="Padding" Value="0,4,0,0"/>
         <Setter Property="Margin" Value="0,0,0,0"/>
         <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
         <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
@@ -19,6 +19,11 @@
         <Setter Property="Height" Value="30"/>
         <Setter Property="CornerRadius" Value="6"/>
     </Style>
+
+    <Style Selector="Button.msgFile">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.14}"/>
+    </Style>
+
 
     <Style Selector="Button:pointerover ContentPresenter">
         <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
@@ -31,6 +36,36 @@
         <Setter Property="RenderTransform">
             <ScaleTransform ScaleX="0.98" ScaleY="0.98"/>
         </Setter>
+    </Style>
+
+    <!-- Accept / confirm actions -->
+    <Style Selector="Button.success">
+        <Setter Property="Background" Value="{DynamicResource Brush.Success}"/>
+    </Style>
+
+    <Style Selector="Button.success:pointerover ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.SuccessAlt}"/>
+    </Style>
+
+    <Style Selector="Button.success:pressed ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.SuccessPressed}"/>
+    </Style>
+
+    <!-- Decline / cancel / destructive actions -->
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{DynamicResource Brush.Danger}"/>
+    </Style>
+
+    <Style Selector="Button.danger:pointerover ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.DangerAlt}"/>
+    </Style>
+
+    <Style Selector="Button.danger:pressed ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.DangerPressed}"/>
     </Style>
 
 

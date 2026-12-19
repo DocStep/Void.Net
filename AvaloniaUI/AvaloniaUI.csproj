@@ -18,6 +18,7 @@
     <AvaloniaResource Include="..\src\settings.svg" Link="Assets/settings.svg" />
     <AvaloniaResource Include="..\src\users.svg" Link="Assets/users.svg" />
     <AvaloniaResource Include="..\src\send-horizontal.svg" Link="Assets/send-horizontal.svg" />
+    <AvaloniaResource Include="..\src\appicon.png" Link="Assets/appicon.png" />
   </ItemGroup>
 
   <ItemGroup>

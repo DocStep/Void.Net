@@ -14,11 +14,14 @@ public class Config {
     [JsonProperty("login")] public string login = string.Empty;
     [JsonIgnore] public string name = string.Empty;
     [JsonIgnore] public Guid guid = default;
-    [JsonProperty("password")] public string password = string.Empty;
+    [JsonIgnore] public string password = string.Empty;
+    /// Serialized under the old "password" key; protected via SecretProtector.
+    [JsonProperty("password")] private string passwordStored = string.Empty;
     [JsonProperty("autoLogin")] public bool autoLogin = false;
     [JsonProperty("host")] public bool host = true;
     [JsonProperty("width")] public int width = 900;
     [JsonProperty("height")] public int height = 600;
+    [JsonProperty("showImagesOriginalSize")] public bool showImagesOriginalSize = true;
 
     /// Temp
     [JsonIgnore] public string newPassword = string.Empty;
@@ -49,6 +52,10 @@ public class Config {
         if (File.Exists(path)) {
             string json = File.ReadAllText(path);
             Config config = Json.ToObj<Config>(json);
+            if (config is not null) {
+                config.password = SecretProtector.Unprotect(config.passwordStored);
+                config.passwordStored = string.Empty;
+            }
             Console.WriteLine($"Config loaded");
             return config;
         } else {
@@ -58,6 +65,7 @@ public class Config {
     }
     public void Save () {
         string path = Path.Combine(Dirs.workingFolderPath, configFileName);
+        passwordStored = SecretProtector.Protect(password);
         File.WriteAllText(path, this.ToJson(pretty: true));
         Console.WriteLine("Config saved");
     }

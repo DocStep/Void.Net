@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Text;
 using Newtonsoft.Json;
 
 namespace VoidNet;
@@ -20,6 +21,7 @@ public class Room {
     public Room (RoomMeta meta) {
         guid = meta.roomGuid;
         name = meta.name;
+        pinned = meta.pinned;
         MemberGuids = meta.MemberGuids;
     }
 
@@ -28,6 +30,7 @@ public class Room {
 
     public Guid guid;
     public string name;
+    public bool pinned;
     //public RoomType type = RoomType.DM;
 
     public List<Guid> MemberGuids = new List<Guid>();
@@ -36,19 +39,36 @@ public class Room {
 
 
 
-    public async void Save () {
-        Dirs.DirectoryExists(Dirs.roomFolderPath(guid.ToString()));
-        string guidString = guid.ToString();
+    public void Save () {
+        SaveMeta();
+        SaveMessages();
+    }
 
-        RoomMeta meta = new RoomMeta(this);
-        await File.WriteAllTextAsync(Dirs.metaFilePath(guidString), meta.ToJson(pretty: true));
-
-        string text = string.Empty;
-        for (int i = 0; i < Messages.Count; i++) {
-            if (Messages[i] is not Packet_Chat_Server) continue;
-            text += Json.ToJson(Messages[i]) + Environment.NewLine;
+    public async void SaveMeta () {
+        try {
+            Dirs.DirectoryExists(Dirs.roomFolderPath(guid.ToString()));
+            RoomMeta meta = new RoomMeta(this);
+            await File.WriteAllTextAsync(Dirs.metaFilePath(guid.ToString()), meta.ToJson(pretty: true));
+        } catch (Exception ex) {
+            Console.WriteLine($"[ROOM] Meta save error: {ex.Message}");
         }
-        await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text);
+    }
+
+    public async void SaveMessages () {
+        try {
+            Dirs.DirectoryExists(Dirs.roomFolderPath(guid.ToString()));
+            string guidString = guid.ToString();
+
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < Messages.Count; i++) {
+                if (Messages[i] is not Packet_Chat_Server && Messages[i] is not Packet_File_Server) continue;
+                /// Typed line so both message kinds round-trip through chat.dt.
+                text.Append(Json.ToJsonTyped<Chat_Message>(Messages[i])).Append(Environment.NewLine);
+            }
+            await File.WriteAllTextAsync(Dirs.chatFilePath(guidString), text.ToString());
+        } catch (Exception ex) {
+            Console.WriteLine($"[ROOM] Chat save error: {ex.Message}");
+        }
     }
 
     public override string ToString () {

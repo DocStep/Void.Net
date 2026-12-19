@@ -40,6 +40,27 @@ public static class Dirs {
     public const string filesFolder = @"Files";
     public static string chatFileFolderPath (string guidString) => Path.Combine(roomFolderPath(guidString), filesFolder);
 
+    /// Strip any directory part and characters that are invalid in file names.
+    public static string SanitizeFileName (string name) {
+        if (string.IsNullOrWhiteSpace(name)) return "file";
+        name = Path.GetFileName(name.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar));
+        if (string.IsNullOrWhiteSpace(name) || name == "." || name == "..") return "file";
+
+        char[] invalid = Path.GetInvalidFileNameChars();
+        StringBuilder builder = new StringBuilder(name.Length);
+        for (int i = 0; i < name.Length; i++) {
+            char c = name[i];
+            builder.Append(Array.IndexOf(invalid, c) >= 0 ? '_' : c);
+        }
+        string result = builder.ToString().Trim();
+        if (result.Length == 0 || result == "." || result == "..") return "file";
+        return result;
+    }
+
+    /// Files are stored per message id so same-named uploads don't overwrite each other.
+    public static string chatFileMessagePath (string roomGuidString, Guid messageGuid, string name) =>
+        Path.Combine(chatFileFolderPath(roomGuidString), messageGuid.ToString("N") + "_" + SanitizeFileName(name));
+
 
     public static void Write (string path, string text, bool append) {
         if (append) File.AppendAllText(path, text);

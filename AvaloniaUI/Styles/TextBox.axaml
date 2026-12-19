@@ -7,27 +7,54 @@
 
     <Style Selector="TextBox">
         <Setter Property="FontFamily" Value="Consolas"/>
-        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.16}"/>
         <Setter Property="Margin" Value="0"/>
-        <Setter Property="Padding" Value="5,0,0,0"/>
+        <Setter Property="Padding" Value="5,4,5,0"/>
         <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
         <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="CaretBrush" Value="{DynamicResource Brush.Accent}"/>
-        <Setter Property="BorderThickness" Value="0,0,0,2"/>
-
+        <Setter Property="SelectionBrush" Value="{DynamicResource Brush.TextSelection}"/>
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Brush.Foreground}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,1"/>
+        <Setter Property="CornerRadius" Value="4"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 
 
-    <Style Selector="TextBox:focus">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
-        <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
-    </Style>
-
     <Style Selector="TextBox:pointerover">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
         <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0,1,0,1"/>
+    </Style>
+
+    <Style Selector="TextBox:focus">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,1"/>
+    </Style>
+
+    <!-- Fluent's template border draws its own 2px outline and state
+         backgrounds; keep it a thin 1px bottom-only line with constant fill. -->
+    <Style Selector="TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0,1,0,1"/>
+        <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0,1,0,1"/>
+    </Style>
+
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="BorderThickness" Value="0,1,0,1"/>
     </Style>
 
 

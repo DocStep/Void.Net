@@ -22,170 +22,359 @@
         <GridLength x:Key="OverlayMarginTopL">40</GridLength>
     </Window.Resources>
 
+    <Window.Styles>
+        <Style Selector="Border.chatFrame">
+            <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+        <Style Selector="Border.leftFrame">
+            <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+        <Style Selector="GridSplitter.resizer">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="TextBox.chatInput">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0,1,0,1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,4,40,0"/>
+        </Style>
+        <Style Selector="TextBox.chatInput:pointerover">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0,1,0,1"/>
+        </Style>
+        <Style Selector="TextBox.chatInput:focus">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+            <Setter Property="BorderThickness" Value="0,1,0,1"/>
+        </Style>
+        <Style Selector="TextBox.chatInput /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0,1,0,1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+        <Style Selector="TextBox.chatInput:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0,1,0,1"/>
+        </Style>
+        <Style Selector="TextBox.chatInput:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource Brush.Background}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+            <Setter Property="BorderThickness" Value="0,1,0,1"/>
+        </Style>
+        <Style Selector="Grid.overlayBackdrop">
+            <Setter Property="Background" Value="#99000000"/>
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="Border.overlayPanel">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="RenderTransform" Value="scale(0.96)"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.14"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.overlayPanel.open">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="RenderTransform" Value="scale(1)"/>
+        </Style>
+        <Style Selector="StackPanel.tabContent">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="StackPanel.tabContent.shown">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style Selector="TextBlock.tabLabel">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Support}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="4,2,0,0"/>
+        </Style>
+        <Style Selector="Button.swatchButton">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Select}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.tabButton">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,4,12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Styles>
+
     <!-- All -->
-    <Grid>
+    <Grid x:Name="Root_Grid">
 
         <!-- Main -->
-        <Grid>
+        <Grid
+            x:Name="Main_Content"
+            Margin="5,5,5,5"
+            RowDefinitions="Auto,*"
+            RowSpacing="5">
 
-            <!-- Header -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200" MinWidth="120" MaxWidth="500"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*" MinWidth="250"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Menu -->
             <Grid
-                x:Name="Header"
-                Height="{StaticResource OverlayMarginTop}"
-                VerticalAlignment="Top"
-                PointerPressed="Header_PointerPressed">
+                Height="{StaticResource HeaderHeight}"
+                ColumnDefinitions="Auto,Auto,*"
+                ColumnSpacing="4"
+                VerticalAlignment="Stretch">
+
+                <Button
+                    x:Name="Settings_Button"
+                    Grid.Column="0"
+                    Width="30"
+                    Height="30"
+                    Padding="0"
+                    Click="Settings_OnClicked">
+                    <Image
+                        Source="{SvgImage /Assets/settings.svg}"
+                        Margin="4"/>
+                </Button>
+
+                <Button
+                    x:Name="Users_Button"
+                    Grid.Column="1"
+                    Width="30"
+                    Height="30"
+                    Padding="0"
+                    Click="Users_OnClicked">
+                    <Image
+                        Source="{SvgImage /Assets/users.svg}"
+                        Margin="4"/>
+                </Button>
+
+                <Button
+                    x:Name="Account_Button"
+                    Grid.Column="2"
+                    Content="Account"
+                    FontWeight="Bold"
+                    FontSize="{DynamicResource FontSize.18}"
+                    Height="30"
+                    FontFamily="Consolas"
+                    HorizontalAlignment="Stretch"
+                    Click="Account_OnClicked"/>
             </Grid>
 
-            <!-- Main -->
+            <!-- Left -->
+            <Border
+                x:Name="Left_Frame"
+                Grid.Column="0"
+                Grid.Row="1"
+                Classes="leftFrame">
+
+                <ListBox
+                    x:Name="Rooms_ListView"
+                    Classes="Rooms"
+                    Background="Transparent"
+                    SelectionChanged="Rooms_ListView_SelectionChanged">
+                    <ListBox.ItemTemplate>
+                        <local:RoomItemTemplate/>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ContextFlyout>
+                        <MenuFlyout>
+                            <MenuItem
+                                x:Name="Room_Rename_MenuItem"
+                                Header="Rename"
+                                Click="RoomRename_OnClicked"/>
+                            <MenuItem
+                                x:Name="Room_Pin_MenuItem"
+                                Header="Pin"
+                                Click="RoomPin_OnClicked"/>
+                            <Separator/>
+                            <MenuItem
+                                x:Name="Room_Delete_MenuItem"
+                                Header="Delete"
+                                Click="RoomDelete_OnClicked"/>
+                        </MenuFlyout>
+                    </ListBox.ContextFlyout>
+                </ListBox>
+
+            </Border>
+
+            <!-- Resizable divider between rooms and chat: shown on hover/drag -->
+            <Border
+                x:Name="Resizer_Line"
+                Grid.Column="1"
+                Grid.Row="1"
+                Width="1"
+                Margin="0,15"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Stretch"
+                Background="{DynamicResource Brush.Support}"
+                Opacity="0"
+                IsVisible="False"
+                IsHitTestVisible="False"/>
+            <GridSplitter
+                x:Name="Resizer"
+                Grid.Column="1"
+                Grid.Row="1"
+                Classes="resizer"
+                ResizeDirection="Columns"
+                ResizeBehavior="PreviousAndNext"
+                PointerEntered="Resizer_PointerEntered"
+                PointerExited="Resizer_PointerExited"/>
+
+            <!-- Room Name -->
             <Grid
-                Margin="5,5,5,5"
-                ColumnDefinitions="200,*"
-                ColumnSpacing="5"
-                RowDefinitions="Auto,*"
-                RowSpacing="5">
+                x:Name="Room_Header"
+                Grid.Column="2"
+                Grid.Row="0">
 
-                <!-- Menu -->
-                <Grid
-                    Height="{StaticResource HeaderHeight}"
-                    ColumnDefinitions="Auto,Auto,*"
-                    ColumnSpacing="4"
-                    VerticalAlignment="Stretch">
-
-                    <Button
-                        x:Name="Settings_Button"
-                        Grid.Column="0"
-                        Width="30"
-                        Height="30"
-                        Background="Gray">
-                        <Image
-                            Source="{SvgImage /Assets/settings.svg}"
-                            Margin="4"/>
-                    </Button>
-
-                    <Button
-                        x:Name="Users_Button"
-                        Grid.Column="1"
-                        Width="30"
-                        Height="30"
-                        Click="Users_OnClicked">
-                        <Image
-                            Source="{SvgImage /Assets/users.svg}"
-                            Margin="4"/>
-                    </Button>
-
-                    <Button
-                        x:Name="Account_Button"
-                        Grid.Column="2"
-                        Content="Account"
-                        FontWeight="Bold"
-                        FontSize="18"
-                        Height="30"
-                        FontFamily="Consolas"
-                        HorizontalAlignment="Stretch"/>
-                </Grid>
-
-                <!-- Left -->
-                <Grid
-                    Grid.Column="0"
-                    Grid.Row="1">
-
-                    <ListBox
-                        x:Name="Rooms_ListView"
-                        Classes="Rooms"
-                        SelectionChanged="Rooms_ListView_SelectionChanged">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="voidnet:Room">
-                                <TextBlock
-                                    Text="{Binding}"
-                                    Height="15"
-                                    VerticalAlignment="Center"/>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-
-                </Grid>
-
-                <!-- Room Name -->
-                <Grid
-                    Grid.Column="1"
-                    Grid.Row="0"
-                    ColumnDefinitions="*,140">
-
-                    <Border
-                        Grid.Column="0"
-                        CornerRadius="4"
-                        IsHitTestVisible="False">
+                <Border
+                    CornerRadius="4"
+                    IsHitTestVisible="False">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="8">
+                        <ContentControl
+                            x:Name="Room_Icon_Host"
+                            VerticalAlignment="Center"/>
                         <TextBlock
                             x:Name="Room_Text"
                             Text="Room"
-                            FontSize="18"
-                            Margin="15,0,0,0"
-                            VerticalAlignment="Center"
-                            HorizontalAlignment="Center"/>
-                    </Border>
+                            FontSize="{DynamicResource FontSize.20}"
+                            VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
 
-                    <Grid Grid.Column="1" />
+            </Grid>
 
-                </Grid>
+            <!-- Main Right -->
+            <Grid
+                x:Name="RightPanel"
+                Grid.Column="2"
+                Grid.Row="1"
+                RowDefinitions="*"
+                DragDrop.AllowDrop="True"
+                DragDrop.Drop="OnDrop"
+                DragDrop.DragOver="OnDragOver">
 
-                <!-- Main Right -->
-                <Grid
-                    x:Name="RightPanel"
-                    Grid.Column="1"
-                    Grid.Row="1"
-                    RowDefinitions="*,Auto,Auto"
-                    DragDrop.AllowDrop="True"
-                    DragDrop.Drop="OnDrop"
-                    DragDrop.DragOver="OnDragOver">
+                <!-- Chat frame: messages + status + embedded input -->
+                <Border
+                    Grid.Row="0"
+                    Classes="chatFrame">
+                    <Grid RowDefinitions="*,Auto,Auto">
 
-                    <!-- Messages -->
-                    <ListBox
-                        x:Name="Messages_ListView"
-                        Classes="Messages"
-                        Grid.Column="1"
-                        Grid.Row="0">
-                        <ListBox.ItemTemplate>
-                            <local:MessagesStyles/>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                        <!-- Messages -->
+                        <ListBox
+                            x:Name="Messages_ListView"
+                            Classes="Messages"
+                            Grid.Row="0"
+                            Background="Transparent"
+                            FocusAdorner="{x:Null}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <local:MessagesStyles/>
+                            </ListBox.ItemTemplate>
+                            <ListBox.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuItem
+                                        x:Name="Copy_Selected_MenuItem"
+                                        Header="Copy"
+                                        Click="CopySelected_OnClicked"/>
+                                    <MenuItem
+                                        x:Name="Copy_Message_MenuItem"
+                                        Header="Copy message"
+                                        Click="CopyMessage_OnClicked"/>
+                                    <MenuItem
+                                        x:Name="Edit_Message_MenuItem"
+                                        Header="Edit message"
+                                        Click="EditMessage_OnClicked"/>
+                                </MenuFlyout>
+                            </ListBox.ContextFlyout>
+                        </ListBox>
 
-                    <!-- Status -->
-                    <TextBlock
-                        x:Name="Status_Text"
-                        Grid.Column="1"
-                        Grid.Row="1"
-                        Padding="5,0,0,0"
-                        FontSize="16"
-                        Foreground="{DynamicResource Brush.Support}"
-                        Text="Status..."/>
-
-                    <!-- Input -->
-                    <Grid
-                        Grid.Column="1"
-                        Grid.Row="2"
-                        ColumnDefinitions="*,Auto"
-                        ColumnSpacing="4">
-
-                        <TextBox
-                            x:Name="Text_TextField"
-                            AcceptsReturn="False"
-                            KeyDown="TextField_KeyDown" />
-
+                        <!-- New messages note (shown when scrolled up) -->
                         <Button
-                            x:Name="Send_Button"
-                            Grid.Column="1"
-                            FontSize="24"
-                            Height="32"
-                            Width="{Binding $self.Height}"
-                            Click="Send_OnClicked" >
-                            <Image
-                                Source="{SvgImage /Assets/send-horizontal.svg}"
-                                Margin="4" />
-                        </Button>
+                            x:Name="NewMessages_Button"
+                            Grid.Row="0"
+                            Content="↓ New messages"
+                            FontSize="{DynamicResource FontSize.12}"
+                            Height="24"
+                            Padding="10,4"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Bottom"
+                            Margin="0,0,0,8"
+                            IsVisible="False"
+                            Click="NewMessages_OnClicked" />
+
+                        <!-- Status line, at the bottom of the chat frame -->
+                        <TextBlock
+                            x:Name="Status_Text"
+                            Grid.Row="1"
+                            Margin="10,0,10,3"
+                            FontSize="{DynamicResource FontSize.13}"
+                            Foreground="{DynamicResource Brush.Support}"
+                            TextTrimming="CharacterEllipsis"
+                            Text="Status..."/>
+
+                        <!-- Input, embedded into the messages frame -->
+                        <Grid
+                            Grid.Row="2"
+                            Margin="6,0,6,6"
+                            ColumnDefinitions="*,Auto">
+
+                            <TextBox
+                                x:Name="Text_TextField"
+                                Classes="chatInput"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="2"
+                                AcceptsReturn="False"
+                                KeyDown="TextField_KeyDown"
+                                Height="34"/>
+
+                            <Button
+                                x:Name="Send_Button"
+                                Grid.Column="1"
+                                Width="28"
+                                Height="28"
+                                CornerRadius="14"
+                                Padding="0"
+                                Margin="0,0,4,0"
+                                VerticalAlignment="Center"
+                                Click="Send_OnClicked">
+                                <Image
+                                    Source="{SvgImage /Assets/send-horizontal.svg}"
+                                    Margin="4" />
+                            </Button>
+
+                        </Grid>
 
                     </Grid>
-
-                </Grid>
+                </Border>
 
             </Grid>
 
@@ -200,15 +389,17 @@
 
             <Grid Grid.Row="0" />
 
+            <!-- Users overlay -->
             <Grid
                 x:Name="UsersOverlay"
                 Grid.Row="1"
-                Background="#B0000000"
-                IsVisible="False"
+                Classes="overlayBackdrop"
                 PointerPressed="UsersHide">
                 <Border
+                    x:Name="Users_Panel"
                     Width="500"
                     Height="400"
+                    Classes="overlayPanel"
                     Background="{StaticResource Brush.Background}"
                     CornerRadius="8"
                     Padding="10"
@@ -217,25 +408,34 @@
                     PointerPressed="UsersOverlay_OnClicked">
                     <Grid
                         ColumnDefinitions="*,*"
-                        RowDefinitions="Auto,*"
-                        ColumnSpacing="10">
+                        RowDefinitions="Auto,Auto,*"
+                        ColumnSpacing="10"
+                        RowSpacing="4">
+
+                        <TextBlock
+                            x:Name="Users_Title"
+                            Grid.Row="0"
+                            Grid.ColumnSpan="2"
+                            Text="Users"
+                            FontSize="{DynamicResource FontSize.20}"
+                            FontWeight="Bold"
+                            VerticalAlignment="Center"
+                            Margin="0,0,0,4"/>
 
                         <!-- Online -->
                         <TextBlock
                             Text="Online"
+                            Grid.Row="1"
                             Grid.Column="0"
                             Margin="10,0,0,5"
                             Foreground="{StaticResource Brush.Foreground}"/>
                         <ListBox
                             x:Name="UsersOnline_ListView"
                             Classes="Users"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Grid.Column="0">
-
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="voidnet:ClientInfo">
-                                    <TextBlock Text="{Binding}" />
-                                </DataTemplate>
+                                <local:UserItemTemplate/>
                             </ListBox.ItemTemplate>
 
                             <ListBox.ContextFlyout>
@@ -250,19 +450,17 @@
                         <!-- All -->
                         <TextBlock
                             Text="All"
+                            Grid.Row="1"
                             Grid.Column="1"
                             Margin="10,0,0,5"
                             Foreground="{StaticResource Brush.Foreground}"/>
                         <ListBox
                             x:Name="UsersAll_ListView"
                             Classes="Users"
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Grid.Column="1">
-
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="voidnet:ClientInfo">
-                                    <TextBlock Text="{Binding}" />
-                                </DataTemplate>
+                                <local:UserItemTemplate/>
                             </ListBox.ItemTemplate>
 
                             <ListBox.ContextFlyout>
@@ -278,6 +476,336 @@
                     </Grid>
                 </Border>
             </Grid>
+
+            <!-- Tabs overlay (Settings / Account) -->
+            <Grid
+                x:Name="Tabs_Overlay"
+                Grid.Row="1"
+                Classes="overlayBackdrop"
+                PointerPressed="Tabs_Backdrop_OnPressed">
+                <Border
+                    x:Name="Tabs_Panel"
+                    Width="580"
+                    Height="520"
+                    Classes="overlayPanel"
+                    Background="{StaticResource Brush.Background}"
+                    CornerRadius="10"
+                    Padding="16"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    PointerPressed="Tabs_Panel_OnPressed">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+
+                        <Grid Grid.Row="0">
+                            <TextBlock
+                                x:Name="Tab_Title"
+                                Text="Settings"
+                                FontSize="{DynamicResource FontSize.20}"
+                                FontWeight="Bold"
+                                VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                            <Grid>
+                                <!-- Settings tab -->
+                                <StackPanel
+                                    x:Name="Settings_Tab"
+                                    Classes="tabContent"
+                                    Spacing="6">
+                                    <StackPanel x:Name="Settings_Fields_Panel" Spacing="4"/>
+                                </StackPanel>
+
+                                <!-- Account tab -->
+                                <StackPanel
+                                    x:Name="Account_Tab"
+                                    Classes="tabContent"
+                                    IsVisible="False"
+                                    Spacing="8">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" Spacing="6" Width="112">
+                                            <Border
+                                                x:Name="Account_Avatar_Host"
+                                                Width="96"
+                                                Height="96"
+                                                CornerRadius="48"
+                                                ClipToBounds="True"
+                                                HorizontalAlignment="Center"
+                                                Cursor="Hand"
+                                                PointerPressed="AccountAvatar_OnPressed">
+                                                <ToolTip.Tip>Click to view · right-click to copy</ToolTip.Tip>
+                                            </Border>
+                                            <Button
+                                                x:Name="Account_Avatar_Choose_Button"
+                                                Classes="tabButton"
+                                                Content="Choose..."
+                                                HorizontalAlignment="Stretch"
+                                                Click="AvatarChoose_OnClicked"/>
+                                            <Button
+                                                x:Name="Account_Avatar_Reset_Button"
+                                                Classes="tabButton"
+                                                Content="Remove"
+                                                HorizontalAlignment="Stretch"
+                                                Click="AvatarReset_OnClicked"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="Display name" Classes="tabLabel"/>
+                                            <TextBox x:Name="Account_Name_Box" MaxLength="32"/>
+                                            <TextBlock Text="Username color (name or #hex)" Classes="tabLabel"/>
+                                            <TextBox x:Name="Account_ColorUser_Box"/>
+                                            <TextBlock Text="Message color (name or #hex)" Classes="tabLabel"/>
+                                            <TextBox x:Name="Account_ColorChat_Box"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid
+                                        x:Name="Account_Buttons_Panel"
+                                        ColumnDefinitions="*,Auto"
+                                        ColumnSpacing="8"
+                                        Margin="0,4,0,0">
+                                        <Button
+                                            x:Name="Account_Save_Button"
+                                            Classes="tabButton success"
+                                            Grid.Column="0"
+                                            Content="Save"
+                                            HorizontalAlignment="Left"
+                                            Click="AccountSave_OnClicked"/>
+                                        <Button
+                                            x:Name="Account_Logout_Button"
+                                            Classes="tabButton danger"
+                                            Grid.Column="1"
+                                            Content="Log out"
+                                            Click="Logout_OnClicked"/>
+                                    </Grid>
+
+                                    <TextBlock
+                                        x:Name="Account_Status_Text"
+                                        Foreground="{DynamicResource Brush.Support}"
+                                        TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+
+                        <!-- Settings footer -->
+                        <Grid
+                            x:Name="Settings_Footer"
+                            Grid.Row="2"
+                            ColumnDefinitions="*,Auto,Auto"
+                            ColumnSpacing="8">
+                            <TextBlock
+                                x:Name="Style_Status_Text"
+                                Grid.Column="0"
+                                Foreground="{DynamicResource Brush.Support}"
+                                VerticalAlignment="Center"/>
+                            <Button
+                                x:Name="Style_Reset_Button"
+                                Classes="tabButton danger"
+                                Grid.Column="1"
+                                Content="Reset"
+                                Click="StyleReset_OnClicked"/>
+                            <Button
+                                x:Name="Style_Save_Button"
+                                Classes="tabButton success"
+                                Grid.Column="2"
+                                Content="Save"
+                                Click="StyleSave_OnClicked"/>
+                        </Grid>
+
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Input / confirm dialog overlay -->
+            <Grid
+                x:Name="Dialog_Overlay"
+                Grid.Row="1"
+                Classes="overlayBackdrop"
+                PointerPressed="DialogBackdrop_OnPressed">
+                <Border
+                    x:Name="Dialog_Panel"
+                    Width="420"
+                    Classes="overlayPanel"
+                    Background="{StaticResource Brush.Background}"
+                    CornerRadius="10"
+                    Padding="16"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    PointerPressed="DialogPanel_OnPressed">
+                    <StackPanel Spacing="10">
+                        <TextBlock
+                            x:Name="Dialog_Title"
+                            FontSize="{DynamicResource FontSize.18}"
+                            FontWeight="Bold"/>
+                        <TextBlock
+                            x:Name="Dialog_Message"
+                            IsVisible="False"
+                            TextWrapping="Wrap"
+                            Foreground="{DynamicResource Brush.Support}"/>
+                        <TextBox
+                            x:Name="Dialog_Input"
+                            KeyDown="Dialog_Input_KeyDown"/>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock
+                                x:Name="Dialog_Error"
+                                Grid.Column="0"
+                                Foreground="#E06C5A"
+                                VerticalAlignment="Center"
+                                TextWrapping="Wrap"/>
+                            <Button
+                                x:Name="Dialog_Cancel_Button"
+                                Grid.Column="1"
+                                Classes="tabButton danger"
+                                Content="Cancel"
+                                Click="DialogCancel_OnClicked"/>
+                            <Button
+                                x:Name="Dialog_Confirm_Button"
+                                Grid.Column="2"
+                                Classes="tabButton success"
+                                Content="Save"
+                                Click="DialogConfirm_OnClicked"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Media viewer overlay -->
+        <Grid
+            x:Name="Media_Overlay"
+            IsVisible="False"
+            Background="#CC000000"
+            PointerPressed="MediaBackdrop_OnPressed">
+            <Border
+                x:Name="Media_Panel"
+                Classes="overlayPanel"
+                MaxWidth="920"
+                MaxHeight="620"
+                Margin="30"
+                Background="{StaticResource Brush.Background}"
+                CornerRadius="10"
+                Padding="10"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                PointerPressed="MediaPanel_OnPressed">
+                <Border.ContextFlyout>
+                    <MenuFlyout>
+                        <MenuItem
+                            x:Name="Media_Copy_MenuItem"
+                            Header="Copy image"
+                            Click="MediaCopy_OnClicked"/>
+                        <Separator/>
+                        <MenuItem
+                            x:Name="Media_OpenExternal_MenuItem"
+                            Header="Open in default app"
+                            Click="MediaOpenExternal_OnClicked"/>
+                        <MenuItem
+                            x:Name="Media_OpenFolder_MenuItem"
+                            Header="Open in folder"
+                            Click="MediaOpenFolder_OnClicked"/>
+                    </MenuFlyout>
+                </Border.ContextFlyout>
+                <Grid RowDefinitions="*,Auto" RowSpacing="8">
+                    <Image
+                        x:Name="Media_Image"
+                        Grid.Row="0"
+                        Stretch="Uniform"
+                        MaxWidth="880"
+                        MaxHeight="500"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"/>
+                    <StackPanel
+                        x:Name="Media_Video_Panel"
+                        Grid.Row="0"
+                        IsVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10"
+                        Width="380">
+                        <TextBlock
+                            Text="Video"
+                            FontSize="{DynamicResource FontSize.22}"
+                            FontWeight="Bold"
+                            HorizontalAlignment="Center"/>
+                        <TextBlock
+                            x:Name="Media_Video_Note"
+                            Text="In-app video playback is not available yet."
+                            Foreground="{DynamicResource Brush.Support}"
+                            TextWrapping="Wrap"
+                            TextAlignment="Center"/>
+                        <Button
+                            Classes="tabButton"
+                            Content="Open in default app"
+                            HorizontalAlignment="Center"
+                            Click="MediaOpenExternal_OnClicked"/>
+                    </StackPanel>
+                    <Grid
+                        Grid.Row="1"
+                        ColumnDefinitions="*,Auto,Auto,Auto"
+                        ColumnSpacing="8">
+                        <TextBlock
+                            x:Name="Media_Name_Text"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                            Foreground="{DynamicResource Brush.Support}"/>
+                        <Button
+                            x:Name="Media_Copy_Button"
+                            Grid.Column="1"
+                            Classes="tabButton"
+                            Content="Copy"
+                            Click="MediaCopy_OnClicked"/>
+                        <Button
+                            x:Name="Media_OpenFolder_Button"
+                            Grid.Column="2"
+                            Classes="tabButton"
+                            Content="Open in folder"
+                            Click="MediaOpenFolder_OnClicked"/>
+                        <Button
+                            x:Name="Media_Close_Button"
+                            Grid.Column="3"
+                            Classes="tabButton"
+                            Content="✕"
+                            Click="MediaClose_OnClicked"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Full-app loading overlay -->
+        <Grid
+            x:Name="Loading_Overlay"
+            IsVisible="False"
+            Background="{DynamicResource Brush.Background}">
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="10">
+                <Image
+                    Source="avares://Void.Net/Assets/appicon.png"
+                    Width="72"
+                    Height="72"
+                    HorizontalAlignment="Center"/>
+                <TextBlock
+                    Text="Void.Net"
+                    FontSize="{DynamicResource FontSize.28}"
+                    FontWeight="Bold"
+                    FontFamily="Inter"
+                    HorizontalAlignment="Center"
+                    Foreground="{DynamicResource Brush.Accent}"/>
+                <TextBlock
+                    x:Name="Loading_Spinner"
+                    Text="/"
+                    FontSize="{DynamicResource FontSize.32}"
+                    FontFamily="Consolas"
+                    HorizontalAlignment="Center"
+                    Foreground="{DynamicResource Brush.Accent}"/>
+                <TextBlock
+                    x:Name="Loading_Text"
+                    Text="Loading..."
+                    FontSize="{DynamicResource FontSize.14}"
+                    HorizontalAlignment="Center"
+                    Foreground="{DynamicResource Brush.Support}"/>
+            </StackPanel>
         </Grid>
 
     </Grid>

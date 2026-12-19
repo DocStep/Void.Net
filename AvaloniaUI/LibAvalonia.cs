@@ -92,10 +92,8 @@ public static class LibAvalonia {
         var scrollViewer = listBox.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         if (scrollViewer is null) return;
 
-        scrollViewer.Offset = new Vector(
-            scrollViewer.Offset.X,
-            scrollViewer.Extent.Height
-        );
+        double maxOffset = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+        scrollViewer.Offset = new Vector(scrollViewer.Offset.X, maxOffset);
     }
 
 }

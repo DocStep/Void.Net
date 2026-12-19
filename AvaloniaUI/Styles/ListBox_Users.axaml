@@ -15,7 +15,7 @@
 
 
     <Style Selector="ListBox.Users ListBoxItem">
-        <Setter Property="Height" Value="30" />
+        <Setter Property="Height" Value="32" />
     </Style>
 
 

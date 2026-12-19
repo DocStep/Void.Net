@@ -6,6 +6,10 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Runtime.CompilerServices;
 using System.Collections.ObjectModel;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 
 namespace VoidNet;
 
@@ -45,6 +49,8 @@ public class NetClient : NetMember {
     public Action<ClientInfo> de_Sync_Login;
 
     public Action<Packet_Chat_Server> de_Chat_Server;
+    public Action<Room> de_Room_Updated;
+    public Action<Guid> de_Room_Deleted;
 
     public Action<Guid> de_Chat_Message_Received;
     public Action<Packet_ServerMessage_Runtime> de_Chat_ServerMessage;
@@ -52,6 +58,8 @@ public class NetClient : NetMember {
 
     public Action<string> de_File_Server;
     public Action<string> de_File_Server_Finished;
+    public Action<Packet_File_Server> de_File_Received;
+    public Action de_LoggedOut;
     //new public Action<string, int, int> de_PacketSendProgress;
     //new public Action<string, int, int> de_PacketReadProgress;
 
@@ -66,6 +74,16 @@ public class NetClient : NetMember {
     public bool doRehost = true;
 
     private int queue = -1;
+    private volatile bool loggingOut = false;
+    private volatile bool disconnecting = false;
+    private readonly object logoutLock = new object();
+    private readonly SemaphoreSlim loginsSaveLock = new SemaphoreSlim(1, 1);
+    private string serverFingerprint = null;
+    private TcpClient handlerClient = null;
+
+    public ClientInfo SelfInfo => UsersAll.FirstOrDefault(x => x.login == Config?.login);
+    public bool IsLoggedIn => loginAccepted;
+    private bool loginAccepted = false;
 
 
     public ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
@@ -84,10 +102,29 @@ public class NetClient : NetMember {
     public List<Guid> RoomGuids = new List<Guid>();
     public Dictionary<Guid, string> RoomNames = new Dictionary<Guid, string>();
     public void RoomAdd (Room room) {
-        Rooms.Add(room);
-        RoomGuids.Add(room.guid);
-        RoomNames.Add(room.guid, room.name);
-        room.Save();
+        if (room is null) return;
+
+        int existing = RoomGuids.IndexOf(room.guid);
+        if (0 <= existing) {
+            Rooms[existing] = room;
+        } else {
+            Rooms.Add(room);
+            RoomGuids.Add(room.guid);
+        }
+        RoomNames[room.guid] = room.name ?? string.Empty;
+        try {
+            room.Save();
+        } catch (IOException ex) {
+            /// A locked room file must not look like a socket failure to HandleClient
+            LogError($"Room save failed:\n{ex.Message}");
+        }
+    }
+    static bool MembersEqual (List<Guid>? a, List<Guid>? b) {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null || a.Count != b.Count) return false;
+        for (int i = 0; i < a.Count; i++)
+            if (a[i] != b[i]) return false;
+        return true;
     }
     public void RoomsReset () {
         Rooms.Clear();
@@ -97,8 +134,10 @@ public class NetClient : NetMember {
 
 
     public void Reset () {
+        loginAccepted = false;
         UsersReset();
         RoomsReset();
+        queue = -1;
 
         de_Rehost?.Invoke();
     }
@@ -108,21 +147,39 @@ public class NetClient : NetMember {
 
     public async void Start (bool startHandler) {
         LogInfo(NetConfig.message_clientStart(guid));
-        if (tcpClient != null) {
-            tcpClient.Close();
-            tcpClient.Dispose();
-        }
 
+        disconnecting = false;
+        queue = -1;
+
+        TcpClient previous = tcpClient;
         tcpClient = new TcpClient();
-        //return;
-        if (startHandler)
-            _ = HandleClient(tcpClient, debug: NetConfig.consoleClient);
+        if (previous is not null) {
+            try { previous.Close(); } catch { }
+            try { previous.Dispose(); } catch { }
+        }
 
         await TryConnect();
     }
 
+    private void EnsureHandler (TcpClient client) {
+        if (ReferenceEquals(handlerClient, client)) return;
+        handlerClient = client;
+        _ = HandleClient(client, debug: NetConfig.consoleClient);
+    }
+
+    private static bool IsHex (string value) {
+        if (string.IsNullOrEmpty(value)) return false;
+        for (int i = 0; i < value.Length; i++) {
+            char c = value[i];
+            bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!hex) return false;
+        }
+        return true;
+    }
+
     public async Task<IPEndPoint> Discover (int port) {
         string message;
+        serverFingerprint = null;
         using UdpClient udpClient = new UdpClient();
         udpClient.EnableBroadcast = true;
         IPEndPoint broadcast = new IPEndPoint(IPAddress.Broadcast, port);
@@ -136,8 +193,17 @@ public class NetClient : NetMember {
                 var result = await udpClient.ReceiveAsync(cts.Token);
                 string response = Encoding.UTF8.GetString(result.Buffer);
 
-                if (response.StartsWith(DISCOVER_MESSAGE_RESPONSE))
-                    return result.RemoteEndPoint;
+                /// Response: VOID_SERVER|<machineName>|<cert SHA-256 fingerprint>
+                if (response.StartsWith(DISCOVER_MESSAGE_RESPONSE + "|", StringComparison.Ordinal)) {
+                    string[] parts = response.Split('|');
+                    if (parts.Length >= 3) {
+                        string fingerprint = parts[2].Trim();
+                        if (fingerprint.Length == 64 && IsHex(fingerprint)) {
+                            serverFingerprint = fingerprint.ToUpperInvariant();
+                            return result.RemoteEndPoint;
+                        }
+                    }
+                }
             } catch (OperationCanceledException) {
                 /// Timeout occurred, continue to next attempt
             }
@@ -153,26 +219,60 @@ public class NetClient : NetMember {
         return null;
     }
 
+    private async Task AuthenticateConnection (TcpClient client, string expectedFingerprint) {
+        if (string.IsNullOrEmpty(expectedFingerprint))
+            throw new IOException("Missing server certificate fingerprint");
+        byte[] expected = Encoding.ASCII.GetBytes(expectedFingerprint);
+
+        SslStream ssl = new SslStream(client.GetStream(), leaveInnerStreamOpen: false,
+            (sender, certificate, chain, errors) => {
+                if (certificate is null) return false;
+                byte[] raw = certificate.GetRawCertData();
+                string actual = Convert.ToHexString(SHA256.HashData(raw));
+                byte[] actualBytes = Encoding.ASCII.GetBytes(actual);
+                return actualBytes.Length == expected.Length &&
+                       CryptographicOperations.FixedTimeEquals(actualBytes, expected);
+            });
+        try {
+            await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions {
+                TargetHost = "Void.Net",
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
+            });
+            SetConnectionStream(client, ssl);
+        } catch {
+            ssl.Dispose();
+            throw;
+        }
+    }
+
 
 
 
     public async Task TryConnect () {
-        if (!await Connect()) {
+        while (!disconnecting) {
+            if (await Connect()) return;
+
             if (Config.host)
                 await Server.NetServer.Start();
-            while (!await Connect()) { }
+
+            /// Keep looking: the server may come up later, also when hosting is disabled
+            await Task.Delay(NetConfig.connectionFailedDelay);
         }
     }
     public async Task<bool> Connect () {
         LogInfo(NetConfig.message_searchingServer);
         IPEndPoint serverEndPoint = await Discover(NetConfig.portBroadcaster);
         if (serverEndPoint == null) return false;
+        string expectedFingerprint = serverFingerprint;
 
         if (tcpClient.Connected) {
             Log(NetConfig.message_alreadyConnectedLogin);
             IPEndPoint remote = (IPEndPoint)tcpClient.Client.RemoteEndPoint;
-            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) 
+            if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) {
+                EnsureHandler(tcpClient);
                 return true;
+            }
 
             tcpClient.Close();
             tcpClient.Dispose();
@@ -183,10 +283,16 @@ public class NetClient : NetMember {
             LogInfo(NetConfig.message_connectingTo(serverEndPoint.Address, NetConfig.port));
             de_Connecting?.Invoke(NetConfig.message_connecting);
 
-            await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port);
+            using var cts = new CancellationTokenSource(NetConfig.connectionTimeout);
+            await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port, cts.Token);
+            await AuthenticateConnection(tcpClient, expectedFingerprint);
+            EnsureHandler(tcpClient);
             de_Connected?.Invoke(NetConfig.message_connected);
         } catch (Exception ex) {
             LogError(NetConfig.message_connectionFailedFull(ex));
+            try { tcpClient.Close(); } catch { }
+            try { tcpClient.Dispose(); } catch { }
+            tcpClient = new TcpClient();
             await Task.Delay(NetConfig.connectionFailedDelay);
             return false;
         }
@@ -196,19 +302,115 @@ public class NetClient : NetMember {
 
 
     public async void LoginRequest () {
-        Packet_Login_Request packet_Login_ClientRequest = 
+        Packet_Login_Request packet_Login_ClientRequest =
             new Packet_Login_Request(NetConfig.version, Config.login, Config.password, Config.host);
         await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
     }
     public async void ChangePassword () {
-        Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login, 
+        Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login,
             Config.password, Config.newPassword);
         await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
     }
 
+    /// Send the edited profile to the host; the host validates and broadcasts it back.
+    public async void UpdateProfile (string name, string avatar, string colorUser, string colorChat) {
+        ClientInfo packet = new ClientInfo();
+        packet.guid = SelfInfo?.guid ?? Guid.Empty;
+        packet.login = Config.login;
+        packet.name = name ?? string.Empty;
+        packet.avatar = avatar ?? string.Empty;
+        packet.colorUser = colorUser ?? string.Empty;
+        packet.colorChat = colorChat ?? string.Empty;
+        packet.timestampLastChange = NetConfig.currectTimeLong;
+        await SendMessage_Shared(tcpClient, PacketTypes.Profile_Update_Client, packet.ToJson().ToPayload());
+    }
+
+    /// Ask the host to resend a file this client doesn't have on disk.
+    public async void RequestFile (Guid roomGuid, Guid fileGuid) {
+        Packet_File_Request request = new Packet_File_Request(roomGuid, fileGuid);
+        await SendMessage_Shared(tcpClient, PacketTypes.File_Request, request.ToJson().ToPayload());
+    }
+
+    public async void RenameRoom (Guid roomGuid, string name) {
+        Room room = Rooms.FirstOrDefault(x => x.guid == roomGuid);
+        if (room is null) return;
+        name = (name ?? string.Empty).Trim();
+        if (name.Length == 0) return;
+        if (name.Length > NetConfig.maxRoomNameLength)
+            name = name.Substring(0, NetConfig.maxRoomNameLength);
+        Packet_Room_Update packet = new Packet_Room_Update(roomGuid, name, room.pinned);
+        await SendMessage_Shared(tcpClient, PacketTypes.Room_Update, packet.ToJson().ToPayload());
+    }
+
+    public async void SetRoomPinned (Guid roomGuid, bool pinned) {
+        Room room = Rooms.FirstOrDefault(x => x.guid == roomGuid);
+        if (room is null) return;
+        Packet_Room_Update packet = new Packet_Room_Update(roomGuid, room.name ?? string.Empty, pinned);
+        await SendMessage_Shared(tcpClient, PacketTypes.Room_Update, packet.ToJson().ToPayload());
+    }
+
+    public async void DeleteRoom (Guid roomGuid) {
+        if (roomGuid == Room.message_roomDefaultGuid) return;
+        await SendMessage_Shared(tcpClient, PacketTypes.Room_Delete, roomGuid.ToString().ToPayload());
+    }
+
+    public async void EditMessage (Guid roomGuid, Guid messageGuid, string message) {
+        if (message is null) return;
+        Packet_Chat_Edit packet = new Packet_Chat_Edit(roomGuid, messageGuid, message);
+        if (packet.cipher is null || packet.cipher.Length > NetConfig.maxMessageLength) return;
+        await SendMessage_Shared(tcpClient, PacketTypes.Chat_Edit, packet.ToJson().ToPayload());
+    }
+
+    /// Leave the account without closing the app. The socket is closed
+    /// locally after notifying the host, so logout never depends on the host.
+    public async void Logout () {
+        TcpClient connection;
+        lock (logoutLock) {
+            if (loggingOut) return;
+            loggingOut = true;
+            loginAccepted = false;
+            connection = tcpClient;
+        }
+
+        Config.autoLogin = false;
+        Config.Save();
+
+        if (connection is not null) {
+            try {
+                if (connection.Connected)
+                    await SendMessage_Shared(connection, PacketTypes.LogOut_Client, Array.Empty<byte>());
+            } catch { }
+            try { connection.Close(); } catch { }
+        }
+
+        FinishLogout(connection);
+    }
+
+    private void FinishLogout (TcpClient connection) {
+        lock (logoutLock) {
+            if (!loggingOut) return;
+            loggingOut = false;
+            loginAccepted = false;
+            if (connection is not null && ReferenceEquals(tcpClient, connection)) {
+                try { tcpClient.Close(); } catch { }
+                try { tcpClient.Dispose(); } catch { }
+                tcpClient = new TcpClient();
+            }
+        }
+
+        UsersReset();
+        RoomsReset();
+        de_LoggedOut?.Invoke();
+    }
+
     public void Disconnect () {
-        tcpClient.Close();
-        tcpClient.Dispose();
+        disconnecting = true;
+
+        TcpClient client = tcpClient;
+        if (client is null) return;
+
+        try { client.Close(); } catch { }
+        try { client.Dispose(); } catch { }
     }
 
 
@@ -226,31 +428,59 @@ public class NetClient : NetMember {
     }*/
 
     protected override async Task HandleConnectionLost (TcpClient tcpClient) {
-        //await base.HandleConnectionLost();
+        TcpClient connectionToClose = null;
+        lock (logoutLock) {
+            if (!loggingOut) {
+                /// Ignore events from connections that were already replaced.
+                if (!ReferenceEquals(tcpClient, this.tcpClient)) return;
+                connectionToClose = this.tcpClient;
+                this.tcpClient = new TcpClient();
+            }
+        }
 
-        //LogError($"FORM HandleConnectionLost");
+        if (connectionToClose is null) {
+            FinishLogout(tcpClient);
+            return;
+        }
+
         de_Connection_Lost?.Invoke();
 
-        this.tcpClient.Close();
-        this.tcpClient.Dispose();
-        this.tcpClient = new TcpClient();
+        try { connectionToClose.Close(); } catch { }
+        try { connectionToClose.Dispose(); } catch { }
 
-        Packet_ServerMessage_Runtime message_Runtime = 
+        if (loggingOut) {
+            FinishLogout(tcpClient);
+            return;
+        }
+
+        if (disconnecting) {
+            de_Close?.Invoke();
+            return;
+        }
+
+        loginAccepted = false;
+        Packet_ServerMessage_Runtime message_Runtime =
             new Packet_ServerMessage_Runtime(NetConfig.message_serverLost, Room.message_roomDefaultGuid);
         de_Chat_ServerMessage?.Invoke(message_Runtime);
 
-        if (Config.doReshost && Config.host) {
+        bool rehost = Config.doReshost && Config.host && 0 <= queue;
+        if (rehost) {
+            /// This client is first in the rehost queue: become the server
             LogInfo(NetConfig.message_rehostQueue(queue));
-            if (0 <= queue) {
-                Log(NetConfig.message_rehostTry(name));
-                Reset();
-                await Server.NetServer.Start();
-                _ = HandleClient(this.tcpClient, debug: true);
-                await Connect();
-                LoginRequest();
-            } else {
-                de_Close?.Invoke();
+            Log(NetConfig.message_rehostTry(name));
+            Reset();
+            await Server.NetServer.Start();
+        }
+
+        /// Whoever hosts now, everyone has to find the server again
+        while (!disconnecting) {
+            if (await Connect()) {
+                /// Log back in with the credentials from the last session
+                if (!string.IsNullOrEmpty(Config.login) && !string.IsNullOrEmpty(Config.password))
+                    LoginRequest();
+                return;
             }
+            await Task.Delay(NetConfig.connectionFailedDelay);
         }
     }
 
@@ -258,8 +488,8 @@ public class NetClient : NetMember {
         //if (NetConfig.debugClient) Log($"Received: {type}");
         switch (type) {
             case PacketTypes.Login_Refuse: {
-                    //string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
+                    if (packet_ServerMessage_Status is null) return;
                     de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
                 }
                 return;
@@ -274,11 +504,16 @@ public class NetClient : NetMember {
                 return;
 
             case PacketTypes.Sync_Server_Logins: {
-                    //string payloadString = payload.ToPayloadString();
                     List<ClientInfo> clientInfos = Json.ToObj<List<ClientInfo>>(payload);
+                    if (clientInfos is null) return;
                     UsersAll.Clear();
                     for (int c = 0; c < clientInfos.Count; c++) {
-                        UsersAll.Add(clientInfos[c]);
+                        if (clientInfos[c] is not null) UsersAll.Add(clientInfos[c]);
+                    }
+                    /// Refresh online entries too (names / avatars / colors may have changed).
+                    for (int c = 0; c < UsersOnline.Count; c++) {
+                        ClientInfo updated = clientInfos.FirstOrDefault(x => x is not null && x.guid == UsersOnline[c].guid);
+                        if (updated is not null) UsersOnline[c] = updated;
                     }
                     LoginsAll_Save(clientInfos);
                     de_Sync_Login_All?.Invoke(UsersAll);
@@ -292,20 +527,33 @@ public class NetClient : NetMember {
                 }
                 return;*/
             case PacketTypes.Sync_Server_Rooms: {
-                    //string payloadString = payload.ToPayloadString();
                     List<Room> rooms = Json.ToObj<List<Room>>(payload);
+                    if (rooms is null) return;
                     RoomsReset();
-                    for (int r = 0; r < rooms.Count; r++) {
-                        RoomAdd(rooms[r]);
+                    HashSet<Guid> seenRooms = new HashSet<Guid>();
+                    for (int r = 0; r < rooms.Count && Rooms.Count < NetConfig.maxRooms; r++) {
+                        Room room = rooms[r];
+                        if (room is null) continue;
+                        if (!seenRooms.Add(room.guid)) continue;
+                        room.name = room.name ?? string.Empty;
+                        if (room.name.Length > NetConfig.maxRoomNameLength)
+                            room.name = room.name.Substring(0, NetConfig.maxRoomNameLength);
+                        room.MemberGuids ??= new List<Guid>();
+                        if (room.Messages is null)
+                            room.Messages = new ObservableCollection<Chat_Message>();
+                        while (room.Messages.Count > NetConfig.maxMessagesPerRoom)
+                            room.Messages.RemoveAt(room.Messages.Count - 1);
+                        RoomAdd(room);
                     }
                     Console.WriteLine($"de_Server_Room_All");
                 }
                 return;
 
             case PacketTypes.Sync_Server_Finished: {
-                    //string payloadString = payload.ToPayloadString();
                     Packet_Sync_Finished packet_Sync_Finished = Json.ToObj<Packet_Sync_Finished>(payload);
+                    if (packet_Sync_Finished is null) return;
                     queue = packet_Sync_Finished.queue;
+                    loginAccepted = true;
 
                     de_Login_Accepted?.Invoke();
                     LogInfo($"Logged as {Config.login}");
@@ -321,33 +569,41 @@ public class NetClient : NetMember {
 
             case PacketTypes.Sync_Server_User_Connected: {
                     ClientInfo info = Json.ToObj<ClientInfo>(payload);
+                    if (info is null) return;
+                    int existingIndex = -1;
+                    for (int u = 0; u < UsersOnline.Count; u++)
+                        if (UsersOnline[u].guid == info.guid) { existingIndex = u; break; }
+                    if (existingIndex >= 0) UsersOnline[existingIndex] = info;
+                    else UsersOnline.Add(info);
                     de_Server_Client_Connect?.Invoke(info);
-                    UsersOnline.Add(info);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Connected_All: {
                     List<ClientInfo> clientsLoggedIn = Json.ToObj<List<ClientInfo>>(payload);
+                    if (clientsLoggedIn is null) return;
                     UsersOnline.Clear();
                     for (int c = 0; c < clientsLoggedIn.Count; c++) {
-                        UsersOnline.Add(clientsLoggedIn[c]);
+                        if (clientsLoggedIn[c] is not null) UsersOnline.Add(clientsLoggedIn[c]);
                     }
                     de_Server_Client_Connect_All?.Invoke(UsersOnline);
                 }
                 return;
             case PacketTypes.Sync_Server_User_Disconnected: {
-                    Packet_ServerMessage_Runtime packet_ServerMessage = 
+                    Packet_ServerMessage_Runtime packet_ServerMessage =
                         Json.ToObj<Packet_ServerMessage_Runtime>(payload);
+                    if (packet_ServerMessage is null) return;
 
-                    Guid guid = Guid.Parse(packet_ServerMessage.message);
-                    ClientInfo clientInfo = UsersOnline.First(x => x.guid == guid);
+                    if (!Guid.TryParse(packet_ServerMessage.message, out Guid guid)) return;
+                    ClientInfo clientInfo = UsersOnline.FirstOrDefault(x => x.guid == guid);
+                    if (clientInfo is null) return;
                     packet_ServerMessage.message = NetConfig.message_clientDisconnected(clientInfo.name);
 
                     int idx = UsersOnline.IndexOf(clientInfo);
                     UsersOnline.RemoveAt(idx);
                     de_Server_Client_Disconnect?.Invoke(idx);
 
-                    Room room = Rooms.First(x => x.guid == packet_ServerMessage.roomGuid);
-                    room.Messages.Add(packet_ServerMessage);
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
+                    room?.Messages.Add(packet_ServerMessage);
                 }
                 return;
 
@@ -355,20 +611,20 @@ public class NetClient : NetMember {
                 de_PasswordChange_Accepted?.Invoke();
                 return;
             case PacketTypes.Server_Message: {
-                    //string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Runtime packet_ServerMessage = Json.ToObj<Packet_ServerMessage_Runtime>(payload);
+                    if (packet_ServerMessage is null) return;
                     Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
                     if (room is null) return;
 
-                    Packet_ServerMessage_Runtime chatMessage_Runtime = 
+                    Packet_ServerMessage_Runtime chatMessage_Runtime =
                         new Packet_ServerMessage_Runtime(packet_ServerMessage.message, packet_ServerMessage.roomGuid);
                     room.Messages.Add(chatMessage_Runtime);
                     de_Chat_ServerMessage?.Invoke(chatMessage_Runtime);
                 }
                 return;
             case PacketTypes.Server_Message_Status: {
-                    //string payloadString = payload.ToPayloadString();
                     Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
+                    if (packet_ServerMessage_Status is null) return;
                     de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
 
                     LogError($"{PacketTypes.Server_Message_Status}");
@@ -377,51 +633,167 @@ public class NetClient : NetMember {
 
             case PacketTypes.Room_Create: {
                     RoomMeta roomMeta = Json.ToObj<RoomMeta>(payload);
+                    if (roomMeta is null) return;
                     Room room = new Room(roomMeta);
-                    RoomAdd(room);
-                }
-                return;
+                    room.name = room.name ?? string.Empty;
+                    if (room.name.Length > NetConfig.maxRoomNameLength)
+                        room.name = room.name.Substring(0, NetConfig.maxRoomNameLength);
+                    room.MemberGuids ??= new List<Guid>();
 
-            case PacketTypes.Chat_Server: {
-                    //string payloadString = payload.ToPayloadString();
-                    Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payload);
-                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Server.roomGuid);
-                    if (room == null) return;
-
-                    room.Messages.Add(packet_Message_Server);
-                    Message_Save(packet_Message_Server);
-                    de_Chat_Server?.Invoke(packet_Message_Server);
-                    ClientInfo info = UsersOnline.First(x => x.guid == packet_Message_Server.userGuid);
-                    Log(packet_Message_Server.ToDateNameMessage(), NetConfig.console_chat);
-                }
-                return;
-            case PacketTypes.Chat_File: {
-                    Packet.ParseFilePayload(payload, out byte[] payloadMeta, out byte[] payloadFile);
-                    Packet_File packet_File = payloadMeta.ToObj<Packet_File>();
-
-                    string folder = Dirs.chatFileFolderPath(packet_File.roomGuid.ToString());
-                    Dirs.DirectoryExists(folder);
-                    string path = Path.Combine(folder, packet_File.name);
-
-                    await File.WriteAllBytesAsync(path, payloadFile);
-
-                    LogInfo($"File saved: {packet_File.name}");
-
-                    de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(packet_File.name));
-
-                    Packet_ServerMessage_Runtime packet_ServerMessage =
-                        new Packet_ServerMessage_Runtime(NetConfig.message_fileSent(
-                            guid_userName(packet_File.userGuid), packet_File.name), packet_File.roomGuid);
-                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_ServerMessage.roomGuid);
-                    if (room is not null) {
-                        room.Messages.Add(packet_ServerMessage);
+                    /// Starting a chat with someone who already has a direct
+                    /// room echoes that room's meta. Merge the metadata into
+                    /// the local room instead of replacing it, which would
+                    /// wipe the already loaded messages.
+                    int existingIndex = RoomGuids.IndexOf(room.guid);
+                    if (existingIndex >= 0 && existingIndex < Rooms.Count) {
+                        Room existing = Rooms[existingIndex];
+                        bool changed = existing.name != room.name ||
+                                       existing.pinned != room.pinned ||
+                                       !MembersEqual(existing.MemberGuids, room.MemberGuids);
+                        existing.name = room.name;
+                        existing.pinned = room.pinned;
+                        existing.MemberGuids = room.MemberGuids;
+                        RoomNames[existing.guid] = existing.name;
+                        if (changed) existing.SaveMeta();
+                        /// Replacing the slot with the same instance raises
+                        /// CollectionChanged so the UI can select the room
+                        /// without dropping its Message list.
+                        Rooms[existingIndex] = existing;
+                    } else {
+                        RoomAdd(room);
                     }
                 }
                 return;
 
+            case PacketTypes.Room_Update: {
+                    Packet_Room_Update packet = Json.ToObj<Packet_Room_Update>(payload);
+                    if (packet is null) return;
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet.roomGuid);
+                    if (room is null) return;
+                    string name = (packet.name ?? string.Empty).Trim();
+                    if (name.Length == 0) return;
+                    if (name.Length > NetConfig.maxRoomNameLength)
+                        name = name.Substring(0, NetConfig.maxRoomNameLength);
+                    room.name = name;
+                    room.pinned = packet.pinned;
+                    RoomNames[room.guid] = room.name;
+                    room.SaveMeta();
+                    de_Room_Updated?.Invoke(room);
+                }
+                return;
+
+            case PacketTypes.Room_Delete: {
+                    if (!Guid.TryParse(payload.ToPayloadString(), out Guid roomGuid)) return;
+                    if (roomGuid == Room.message_roomDefaultGuid) return;
+                    Room room = Rooms.FirstOrDefault(x => x.guid == roomGuid);
+                    if (room is null) return;
+                    Rooms.Remove(room);
+                    RoomGuids.Remove(roomGuid);
+                    RoomNames.Remove(roomGuid);
+                    try {
+                        string folder = Dirs.roomFolderPath(roomGuid.ToString());
+                        if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                    } catch (Exception ex) {
+                        LogWarning($"Room folder delete failed: {ex.GetType().Name}");
+                    }
+                    de_Room_Deleted?.Invoke(roomGuid);
+                }
+                return;
+
+            case PacketTypes.Chat_Server: {
+                    Packet_Chat_Server packet_Message_Server = Json.ToObj<Packet_Chat_Server>(payload);
+                    if (packet_Message_Server is null) return;
+                    if (packet_Message_Server.guid == Guid.Empty) return;
+                    if (packet_Message_Server.cipher is not null &&
+                        packet_Message_Server.cipher.Length > NetConfig.maxMessageLength) return;
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_Message_Server.roomGuid);
+                    if (room == null) return;
+                    if (room.Messages.Count >= NetConfig.maxMessagesPerRoom) return;
+
+                    room.Messages.Add(packet_Message_Server);
+                    Message_Save(packet_Message_Server);
+                    de_Chat_Server?.Invoke(packet_Message_Server);
+                    Log(packet_Message_Server.ToDateNameMessage(), NetConfig.console_chat);
+                }
+                return;
+            case PacketTypes.Chat_Edit: {
+                    Packet_Chat_Server updated = Json.ToObj<Packet_Chat_Server>(payload);
+                    if (updated is null || updated.guid == Guid.Empty) return;
+                    if (updated.cipher is null || updated.cipher.Length > NetConfig.maxMessageLength) return;
+                    Room room = Rooms.FirstOrDefault(x => x.guid == updated.roomGuid);
+                    if (room is null) return;
+
+                    int index = -1;
+                    for (int i = 0; i < room.Messages.Count; i++) {
+                        if (room.Messages[i] is Packet_Chat_Server chat && chat.guid == updated.guid) {
+                            index = i;
+                            break;
+                        }
+                    }
+                    if (index < 0) return;
+
+                    Packet_Chat_Server existing = (Packet_Chat_Server)room.Messages[index];
+                    /// Identity, author and original time are immutable.
+                    updated.guid = existing.guid;
+                    updated.roomGuid = room.guid;
+                    updated.userGuid = existing.userGuid;
+                    updated.timestamp = existing.timestamp;
+                    updated.edited = true;
+                    long now = NetConfig.currectTimeLong;
+                    if (updated.editedTimestamp <= 0 || updated.editedTimestamp > now)
+                        updated.editedTimestamp = now;
+
+                    room.Messages[index] = updated;
+                    room.SaveMessages();
+                    de_Chat_Server?.Invoke(updated);
+                    Log(updated.ToDateNameMessage(), NetConfig.console_chat);
+                }
+                return;
+
+            case PacketTypes.Chat_File: {
+                    Packet_File packet_File;
+                    byte[] payloadFile;
+                    try {
+                        Packet.ParseFilePayload(payload, out byte[] payloadMeta, out payloadFile);
+                        packet_File = payloadMeta.ToObj<Packet_File>();
+                    } catch (Exception ex) {
+                        LogWarning($"Chat_File invalid payload: {ex.GetType().Name}");
+                        return;
+                    }
+                    if (packet_File is null || packet_File.guid == Guid.Empty) return;
+                    if (payloadFile.LongLength > NetConfig.maxFileSize) return;
+
+                    Room room = Rooms.FirstOrDefault(x => x.guid == packet_File.roomGuid);
+                    if (room is null) return;
+
+                    string roomGuidString = packet_File.roomGuid.ToString();
+                    string name = Dirs.SanitizeFileName(packet_File.name ?? string.Empty);
+                    if (string.IsNullOrWhiteSpace(name)) name = "file";
+                    Dirs.DirectoryExists(Dirs.chatFileFolderPath(roomGuidString));
+                    string path = Dirs.chatFileMessagePath(roomGuidString, packet_File.guid, name);
+                    await File.WriteAllBytesAsync(path, payloadFile);
+
+                    LogInfo($"File saved: {name}");
+
+                    Packet_File_Server fileMessage = room.Messages.OfType<Packet_File_Server>()
+                        .FirstOrDefault(x => x.guid == packet_File.guid);
+
+                    if (fileMessage is null) {
+                        Packet_File_Server newMessage = new Packet_File_Server(packet_File);
+                        newMessage.name = name;
+                        newMessage.size = payloadFile.LongLength;
+                        room.Messages.Add(newMessage);
+                        Message_Save(newMessage);
+                        fileMessage = newMessage;
+                    }
+
+                    de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(name));
+                    if (fileMessage is not null) de_File_Received?.Invoke(fileMessage);
+                }
+                return;
+
             default: {
-                    string payloadString = NetConfig.ToPayloadString(payload);
-                    LogWarning(NetConfig.message_unhandledHeader(type, payloadString));
+                    LogWarning(NetConfig.message_unhandledHeader(type, payload));
                 }
 
                 return;
@@ -435,25 +807,54 @@ public class NetClient : NetMember {
 
     public async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
+        name = Dirs.SanitizeFileName(name);
+
+        /// Check size before reading the whole file into memory.
+        long fileLength;
+        try {
+            FileInfo info = new FileInfo(path);
+            if (!info.Exists) {
+                LogError($"File not found: {name}");
+                return;
+            }
+            fileLength = info.Length;
+        } catch (Exception ex) {
+            LogError($"File check error: {ex.Message}");
+            return;
+        }
+        if (fileLength > NetConfig.maxFileSize) {
+            LogError($"File too large: {name}");
+            return;
+        }
+
         Packet_File packet_File = new Packet_File(name, guidTarget);
+        packet_File.userGuid = SelfInfo?.guid ?? Guid.Empty;
 
-        //byte[] payloadFile = await File.ReadAllBytesAsync(path);
         byte[] payloadFile = await ReadFileChunked(path);
+        if (payloadFile.LongLength > NetConfig.maxFileSize) {
+            LogError($"File too large: {name}");
+            return;
+        }
+        packet_File.size = payloadFile.LongLength;
 
-        await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient);
+        await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient, name);
     }
 
     public async Task<byte[]> ReadFileChunked (string path) {
         using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 
         long length = fs.Length;
+        if (length < 0 || length > NetConfig.maxFileSize)
+            throw new IOException("File too large");
         byte[] result = new byte[length];
+        if (length == 0) return result;
 
         int offset = 0;
         int bytesRead;
-        byte[] buffer = new byte[NetConfig.fileChunk];
+        byte[] buffer = new byte[(int)Math.Min(NetConfig.fileChunk, length)];
         int chunkCount = 0;
-        while (0 < (bytesRead = await fs.ReadAsync(buffer, 0, buffer.Length))) {
+        while (offset < result.Length &&
+               0 < (bytesRead = await fs.ReadAsync(buffer, 0, Math.Min(buffer.Length, result.Length - offset)))) {
             Buffer.BlockCopy(buffer, 0, result, offset, bytesRead);
             offset += bytesRead;
 
@@ -467,12 +868,23 @@ public class NetClient : NetMember {
 
 
     private async void LoginsAll_Save (List<ClientInfo> clientInfos) {
-        string path = Dirs.loginsFilePath;
-        string text = string.Empty;
-        for (int l = 0; l < clientInfos.Count; l++) {
-            text += Json.ToJson(clientInfos[l]) + Environment.NewLine;
+        try {
+            string path = Dirs.loginsFilePath;
+            StringBuilder text = new StringBuilder();
+            for (int l = 0; l < clientInfos.Count; l++) {
+                if (clientInfos[l] is null) continue;
+                text.Append(Json.ToJson(clientInfos[l])).Append(Environment.NewLine);
+            }
+
+            await loginsSaveLock.WaitAsync();
+            try {
+                await File.WriteAllTextAsync(path, text.ToString());
+            } finally {
+                loginsSaveLock.Release();
+            }
+        } catch (Exception ex) {
+            LogError($"Logins save error: {ex.Message}");
         }
-        await File.WriteAllTextAsync(path, text);
     }
     /*private async void Login_Save (ClientInfo clientInfo) {
         string path = Dirs.loginsFilePath;
@@ -481,11 +893,15 @@ public class NetClient : NetMember {
 
 
     
-    private async void Message_Save (Packet_Chat_Server packet_Message_Server) {
-        Dirs.DirectoryExists(Dirs.roomsFolderPath);
-        string guidString = packet_Message_Server.roomGuid.ToString();
-        string path = Dirs.chatFilePath(guidString);
-        File.AppendAllText(path, packet_Message_Server.ToJson() + Environment.NewLine);
+    private async void Message_Save (Chat_Message message) {
+        try {
+            string guidString = message.roomGuid.ToString();
+            Dirs.DirectoryExists(Dirs.roomFolderPath(guidString));
+            string path = Dirs.chatFilePath(guidString);
+            await File.AppendAllTextAsync(path, Json.ToJsonTyped<Chat_Message>(message) + Environment.NewLine);
+        } catch (Exception ex) {
+            LogError($"Message save error: {ex.Message}");
+        }
     }
 
 

@@ -13,11 +13,13 @@ public class RoomMeta {
     public RoomMeta (Room room) {
         roomGuid = room.guid;
         name = room.name;
+        pinned = room.pinned;
         MemberGuids = room.MemberGuids;
     }
 
     public Guid roomGuid;
     public string name;
+    public bool pinned;
 
     public List<Guid> MemberGuids = new List<Guid>();
 

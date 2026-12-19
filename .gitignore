@@ -55,6 +55,7 @@ nunit-*.xml
 ~$*
 *~
 CodeCoverage/
+temp/
 prompt*.md
 
 # Obsidian design notes (kept local, not versioned)

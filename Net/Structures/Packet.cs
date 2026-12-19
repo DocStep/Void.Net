@@ -39,55 +39,56 @@ public static class Packet {
     }
 
     /// [ID] [Length]-[[Length]-[Meta] [Length]-[Payload]]
-    public unsafe static async Task<byte[]> BuildFile (PacketTypes type, byte[] payloadMeta, byte[] payloadFile) {
-        int payloadSize = Packet.Length_Size + payloadMeta.Length + Packet.Length_Size + payloadFile.Length;
-        byte[] payload = new byte[payloadSize];
-
-        fixed (byte* pPayload = payload)
-        fixed (byte* pMeta = payloadMeta)
-        fixed (byte* pFile = payloadFile) {
-            byte* ptr = pPayload;
-
-            WriteInt(ptr, payloadMeta.Length);
-            ptr += Packet.Length_Size;
-
-            Buffer.MemoryCopy(pMeta, ptr, payloadMeta.Length, payloadMeta.Length);
-            ptr += payloadMeta.Length;
-
-            WriteInt(ptr, payloadFile.Length);
-            ptr += Packet.Length_Size;
-
-            Buffer.MemoryCopy(pFile, ptr, payloadFile.Length, payloadFile.Length);
-        }
-
-        return Build(type, payload);
+    public static async Task<byte[]> BuildFile (PacketTypes type, byte[] payloadMeta, byte[] payloadFile) {
+        return Build(type, BuildFilePayload(payloadMeta, payloadFile));
     }
-    static unsafe void WriteInt (byte* ptr, int value) {
+
+    /// [Length]-[Meta] [Length]-[Payload]
+    public static byte[] BuildFilePayload (byte[] payloadMeta, byte[] payloadFile) {
+        byte[] payload = new byte[Packet.Length_Size + payloadMeta.Length + Packet.Length_Size + payloadFile.Length];
+        int offset = 0;
+
+        WriteInt(payload, offset, payloadMeta.Length);
+        offset += Packet.Length_Size;
+
+        Buffer.BlockCopy(payloadMeta, 0, payload, offset, payloadMeta.Length);
+        offset += payloadMeta.Length;
+
+        WriteInt(payload, offset, payloadFile.Length);
+        offset += Packet.Length_Size;
+
+        Buffer.BlockCopy(payloadFile, 0, payload, offset, payloadFile.Length);
+        return payload;
+    }
+    static void WriteInt (byte[] buffer, int offset, int value) {
         if (BitConverter.IsLittleEndian) {
-            ptr[0] = (byte)value;
-            ptr[1] = (byte)(value >> 8);
-            ptr[2] = (byte)(value >> 16);
-            ptr[3] = (byte)(value >> 24);
+            buffer[offset] = (byte)value;
+            buffer[offset + 1] = (byte)(value >> 8);
+            buffer[offset + 2] = (byte)(value >> 16);
+            buffer[offset + 3] = (byte)(value >> 24);
         } else {
-            ptr[0] = (byte)(value >> 24);
-            ptr[1] = (byte)(value >> 16);
-            ptr[2] = (byte)(value >> 8);
-            ptr[3] = (byte)value;
+            buffer[offset] = (byte)(value >> 24);
+            buffer[offset + 1] = (byte)(value >> 16);
+            buffer[offset + 2] = (byte)(value >> 8);
+            buffer[offset + 3] = (byte)value;
         }
     }
 
 
     public static void ParseFilePayload (byte[] payload, out byte[] payloadMeta, out byte[] payloadFile) {
+        payloadMeta = Array.Empty<byte>();
+        payloadFile = Array.Empty<byte>();
+        if (payload is null || payload.Length < Length_Size * 2)
+            throw new InvalidDataException("Invalid file payload");
+
         int offset = 0;
 
         /// read meta length
         int metaLength = ReadInt(payload, ref offset);
 
         /// bounds check (important)
-        if (metaLength < 0 || payload.Length < offset + metaLength) {
-            Console.WriteLine($"metaL: {metaLength}, payloadL: {payload.Length}, offsetL: {offset}, totalL: {payload.Length}");
-            throw new Exception($"Invalid meta length {metaLength} {payload.Length}");
-        }
+        if (metaLength < 0 || payload.Length - offset < metaLength + Length_Size)
+            throw new InvalidDataException($"Invalid meta length {metaLength}");
 
         payloadMeta = new byte[metaLength];
         payload.AsSpan(offset, metaLength).CopyTo(payloadMeta);
@@ -96,15 +97,16 @@ public static class Packet {
         /// read file length
         int fileLength = ReadInt(payload, ref offset);
 
-        if (fileLength < 0 || payload.Length < offset + fileLength) {
-            Console.WriteLine($"metaL: {metaLength}, fileL: {fileLength}, totalL: {payload.Length}");
-            throw new Exception($"Invalid meta length {metaLength} {payload.Length}");
-        }
+        if (fileLength < 0 || payload.Length - offset != fileLength)
+            throw new InvalidDataException($"Invalid file length {fileLength}");
 
         payloadFile = new byte[fileLength];
         payload.AsSpan(offset, fileLength).CopyTo(payloadFile);
     }
     static int ReadInt (byte[] buffer, ref int offset) {
+        if (offset < 0 || buffer.Length - offset < Length_Size)
+            throw new InvalidDataException("Truncated integer");
+
         int value;
 
         if (BitConverter.IsLittleEndian) {

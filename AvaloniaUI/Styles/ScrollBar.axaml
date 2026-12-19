@@ -1,0 +1,132 @@
+﻿<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Slim rounded scrollbars: transparent track, no arrow buttons, soft
+         floating thumb that brightens immediately on hover. -->
+    <Style Selector="ScrollBar">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="ShowDelay" Value="0:0:0.1"/>
+        <Setter Property="HideDelay" Value="0:0:0"/>
+    </Style>
+
+    <Style Selector="ScrollBar[Orientation=Vertical]">
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="MinWidth" Value="14"/>
+    </Style>
+    <Style Selector="ScrollBar[Orientation=Horizontal]">
+        <Setter Property="Height" Value="14"/>
+        <Setter Property="MinHeight" Value="14"/>
+    </Style>
+
+    <!-- Fluent's template still provides the Track; strip its chrome. -->
+    <Style Selector="ScrollBar /template/ RepeatButton#PART_LineUpButton">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ RepeatButton#PART_LineDownButton">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Rectangle#TrackRect">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Border#VerticalRoot">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Border#HorizontalRoot">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+    </Style>
+    <!-- Keep the track chrome-free in hover / expanded states too. -->
+    <Style Selector="ScrollBar:pointerover /template/ Border#VerticalRoot">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ScrollBar:pointerover /template/ Border#HorizontalRoot">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ScrollBar:expanded /template/ Border#VerticalRoot">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ScrollBar:expanded /template/ Border#HorizontalRoot">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+
+    <Style Selector="ScrollBar[Orientation=Vertical] /template/ Thumb">
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Transitions" Value="{x:Null}"/>
+    </Style>
+    <Style Selector="ScrollBar[Orientation=Horizontal] /template/ Thumb">
+        <Setter Property="Height" Value="14"/>
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="MinWidth" Value="32"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Transitions" Value="{x:Null}"/>
+    </Style>
+
+    <Style Selector="ScrollBar /template/ Thumb">
+        <Setter Property="Transitions" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!-- Full-size transparent hit area so the whole bar width drags,
+                     with the visible pill inset inside it. -->
+                <Border Name="ThumbHit" Background="Transparent">
+                    <Border Name="ThumbRect"
+                            Margin="4"
+                            CornerRadius="4"
+                            Background="{DynamicResource Brush.Support}"
+                            Opacity="0.7"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- Fluent paints the Thumb root Border light grey on hover; keep the
+         whole hit area invisible so only the rounded pill shows. -->
+    <Style Selector="ScrollBar /template/ Thumb /template/ Border#ThumbHit">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pointerover /template/ Border#ThumbHit">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pressed /template/ Border#ThumbHit">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+
+    <!-- Hover reacts immediately (no transition / auto-hide delay). -->
+    <Style Selector="ScrollBar:pointerover /template/ Thumb /template/ Border#ThumbRect">
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pointerover /template/ Border#ThumbRect">
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pressed /template/ Border#ThumbRect">
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.AccentAlt}"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+</Styles>
