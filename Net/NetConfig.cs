@@ -8,12 +8,12 @@ namespace VoidNet;
 public static class NetConfig {
 
     public const string ProjectName = "Void.Net";
-    public static string TitleName (string title) => $"{NetConfig.ProjectName}/{title}";
+    public static string TitleName (string title) => $"{ProjectName}/{title}";
 
 
-    public const string version = "0.4.0.0";
-    public const string versionMin = "0.4.0.0";
-    public const string versionMax = "0.5.0.0";
+    public const string version = "0.7.0.0";
+    public const string versionMin = "0.7.0.0";
+    public const string versionMax = "0.8.0.0";
 
     public static int port = 7777;
     public static int portBroadcaster = 7778;
@@ -188,10 +188,10 @@ public static class NetConfig {
     public const string message_serverLost = $"{Server.NetServer.Name} lost";
 
     public const long fileChunkSize = 1048576;
-    public static string message_fileSending (string name, int sent, int length) => 
+    public static string message_fileSending (string name, long sent, long length) =>
         $"Sending {name}: {sent/fileChunkSize}/{length/fileChunkSize}";
     public static string message_fileSent (string login, string name) => $"{login} sent: {name}";
-    public static string message_fileDownloading (string name, int received, int length) => 
+    public static string message_fileDownloading (string name, long received, long length) =>
         $"Downloading {name}: {received/fileChunkSize}/{length/fileChunkSize}";
     public static string message_downloaded (string name) => $"Downloaded {name}";
     

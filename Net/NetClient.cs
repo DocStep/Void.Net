@@ -13,6 +13,9 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace VoidNet;
 
+public enum FileTransferPhase { Upload, Download }
+public enum FileTransferStatus { Progress, Completed, Failed }
+
 
 public class NetClient : NetMember {
     public NetClient () : base(Name) {
@@ -60,9 +63,28 @@ public class NetClient : NetMember {
     public Action<string> de_File_Server;
     public Action<string> de_File_Server_Finished;
     public Action<Packet_File_Server> de_File_Received;
+    /// <summary> Progress/terminal events for chunked uploads and downloads. </summary>
+    public Action<Guid, Guid, FileTransferPhase, FileTransferStatus, long, long> de_File_Transfer;
     public Action de_LoggedOut;
     //new public Action<string, int, int> de_PacketSendProgress;
     //new public Action<string, int, int> de_PacketReadProgress;
+
+    private sealed class DownloadState {
+        public Guid RoomGuid;
+        public Guid FileGuid;
+        public string Name;
+        public long Size;
+        public string FinalPath;
+        public string TempPath;
+        public long Received;
+        public long LastReported;
+        public long ProgressStep;
+        public FileStream Stream;
+        public bool Finished;
+        public readonly object Sync = new object();
+    }
+    private readonly object transferGate = new object();
+    private readonly Dictionary<Guid, DownloadState> activeDownloads = new Dictionary<Guid, DownloadState>();
 
     public Action<ClientInfo> de_Server_Client_Connect;
     public Action<ObservableCollection<ClientInfo>> de_Server_Client_Connect_All;
@@ -136,6 +158,7 @@ public class NetClient : NetMember {
 
     public void Reset () {
         loginAccepted = false;
+        ResetTransfers();
         UsersReset();
         RoomsReset();
         queue = -1;
@@ -331,9 +354,246 @@ public class NetClient : NetMember {
     }
 
     /// Ask the host to resend a file this client doesn't have on disk.
-    public async void RequestFile (Guid roomGuid, Guid fileGuid) {
-        Packet_File_Request request = new Packet_File_Request(roomGuid, fileGuid);
-        await SendMessage_Shared(tcpClient, PacketTypes.File_Request, request.ToJson().ToPayload());
+    public void RequestFile (Guid roomGuid, Guid fileGuid) {
+        if (fileGuid == Guid.Empty) return;
+        Room room = Rooms.FirstOrDefault(x => x.guid == roomGuid);
+        Packet_File_Server file = room?.Messages?.OfType<Packet_File_Server>()
+            .FirstOrDefault(x => x.guid == fileGuid);
+        if (file is null) return;
+
+        string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(name)) name = "file";
+        string finalPath = Dirs.chatFileMessagePath(roomGuid.ToString(), fileGuid, name);
+        DownloadState state;
+        lock (transferGate) {
+            if (activeDownloads.ContainsKey(fileGuid)) return;
+            state = new DownloadState {
+                RoomGuid = roomGuid,
+                FileGuid = fileGuid,
+                Name = name,
+                Size = Math.Max(0, file.size),
+                FinalPath = finalPath,
+                TempPath = finalPath + ".part",
+                ProgressStep = Math.Max(1, Math.Min(5L * 1024 * 1024, Math.Max(1, file.size / 200))),
+            };
+            activeDownloads[fileGuid] = state;
+        }
+
+        if (File.Exists(finalPath) && new FileInfo(finalPath).Length == state.Size) {
+            bool removed;
+            lock (transferGate) removed = activeDownloads.Remove(fileGuid);
+            if (removed) {
+                state.Finished = true;
+                NotifyFileTransfer(state.RoomGuid, state.FileGuid, state.Name,
+                    FileTransferPhase.Download, FileTransferStatus.Completed, state.Size, state.Size);
+                de_File_Received?.Invoke(file);
+            }
+            return;
+        }
+
+        NotifyFileTransfer(state.RoomGuid, state.FileGuid, state.Name,
+            FileTransferPhase.Download, FileTransferStatus.Progress, 0, state.Size);
+        _ = SendFileRequestAsync(state);
+    }
+
+    private async Task SendFileRequestAsync (DownloadState state) {
+        try {
+            Packet_File_Request request = new Packet_File_Request(state.RoomGuid, state.FileGuid);
+            bool ok = await SendMessage(tcpClient, PacketTypes.File_Request,
+                request.ToJson().ToPayload(), !NetConfig.consoleClient).ConfigureAwait(false);
+            if (!ok) FailDownload(state, "request send failed");
+        } catch (Exception ex) {
+            LogWarning($"File_Request send failed: {ex.GetType().Name}");
+            FailDownload(state, "request send failed");
+        }
+    }
+
+    private bool IsActiveDownload (DownloadState state) {
+        lock (transferGate) {
+            return activeDownloads.TryGetValue(state.FileGuid, out DownloadState current) &&
+                ReferenceEquals(current, state);
+        }
+    }
+
+    private void NotifyFileTransfer (Guid roomGuid, Guid fileGuid, string name,
+        FileTransferPhase phase, FileTransferStatus status, long done, long total) {
+        try {
+            de_File_Transfer?.Invoke(roomGuid, fileGuid, phase, status, done, total);
+        } catch (Exception ex) {
+            LogWarning($"File transfer callback error: {ex.GetType().Name}");
+        }
+        if (status == FileTransferStatus.Failed) return;
+        if (done <= 0 && status != FileTransferStatus.Completed) return;
+        try {
+            if (phase == FileTransferPhase.Upload) de_PacketSendProgress_Shared?.Invoke(name, done, total);
+            else de_PacketReadProgress_Shared?.Invoke(name, done, total);
+        } catch { }
+    }
+
+    private bool RemoveDownload (DownloadState state, bool deleteTemp) {
+        bool changed = false;
+        lock (state.Sync) {
+            if (!state.Finished) {
+                state.Finished = true;
+                changed = true;
+            }
+            try { state.Stream?.Dispose(); } catch { }
+            state.Stream = null;
+            if (deleteTemp) {
+                try { if (File.Exists(state.TempPath)) File.Delete(state.TempPath); } catch { }
+            }
+        }
+        lock (transferGate) {
+            if (activeDownloads.TryGetValue(state.FileGuid, out DownloadState current) &&
+                ReferenceEquals(current, state))
+                activeDownloads.Remove(state.FileGuid);
+        }
+        return changed;
+    }
+
+    private void FailDownload (DownloadState state, string reason) {
+        bool changed = RemoveDownload(state, deleteTemp: true);
+        if (!changed) return;
+        LogWarning($"File download failed: {state.Name} ({reason})");
+        NotifyFileTransfer(state.RoomGuid, state.FileGuid, state.Name,
+            FileTransferPhase.Download, FileTransferStatus.Failed, state.Received, state.Size);
+    }
+
+    private bool EnsureDownloadStream (DownloadState state) {
+        if (state.Stream is not null) return true;
+        try {
+            Dirs.DirectoryExists(Dirs.chatFileFolderPath(state.RoomGuid.ToString()));
+            string folder = Path.GetDirectoryName(state.TempPath);
+            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+            if (File.Exists(state.TempPath)) File.Delete(state.TempPath);
+            state.Stream = new FileStream(state.TempPath, FileMode.Create, FileAccess.Write,
+                FileShare.None, 64 * 1024, FileOptions.SequentialScan);
+            return true;
+        } catch (Exception ex) {
+            LogWarning($"File download open failed: {state.Name} ({ex.GetType().Name})");
+            return false;
+        }
+    }
+
+    private void FinishDownload (DownloadState state) {
+        bool success = false;
+        string failure = null;
+        lock (state.Sync) {
+            if (state.Finished) return;
+            if (state.Received != state.Size) {
+                failure = $"size mismatch ({state.Received}/{state.Size})";
+            } else {
+                try {
+                    if (state.Stream is not null) {
+                        state.Stream.Flush();
+                        state.Stream.Dispose();
+                        state.Stream = null;
+                    }
+                    Dirs.DirectoryExists(Dirs.chatFileFolderPath(state.RoomGuid.ToString()));
+                    string folder = Path.GetDirectoryName(state.FinalPath);
+                    if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+
+                    if (File.Exists(state.FinalPath) && new FileInfo(state.FinalPath).Length == state.Size) {
+                        /// The host may be in the same process (same _Data folder), so the
+                        /// final file can already exist; just drop our temporary copy.
+                        try { if (File.Exists(state.TempPath)) File.Delete(state.TempPath); } catch { }
+                        success = true;
+                    } else if (File.Exists(state.TempPath)) {
+                        File.Move(state.TempPath, state.FinalPath, overwrite: true);
+                        success = true;
+                    } else if (state.Size == 0) {
+                        File.WriteAllBytes(state.FinalPath, Array.Empty<byte>());
+                        success = true;
+                    } else {
+                        failure = "temporary file missing";
+                    }
+                } catch (Exception ex) {
+                    failure = ex.GetType().Name;
+                }
+            }
+            if (success) state.Finished = true;
+        }
+
+        if (!success) {
+            FailDownload(state, failure ?? "unknown");
+            return;
+        }
+
+        lock (transferGate) {
+            if (activeDownloads.TryGetValue(state.FileGuid, out DownloadState current) &&
+                ReferenceEquals(current, state))
+                activeDownloads.Remove(state.FileGuid);
+        }
+        LogInfo($"File downloaded: {state.Name}");
+        NotifyFileTransfer(state.RoomGuid, state.FileGuid, state.Name,
+            FileTransferPhase.Download, FileTransferStatus.Completed, state.Size, state.Size);
+        de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(state.Name));
+
+        Room room = Rooms.FirstOrDefault(x => x.guid == state.RoomGuid);
+        Packet_File_Server fileMessage = room?.Messages?.OfType<Packet_File_Server>()
+            .FirstOrDefault(x => x.guid == state.FileGuid);
+        if (fileMessage is not null) de_File_Received?.Invoke(fileMessage);
+    }
+
+    private void ResetTransfers () {
+        List<DownloadState> states;
+        lock (transferGate) {
+            states = activeDownloads.Values.ToList();
+            activeDownloads.Clear();
+        }
+        for (int i = 0; i < states.Count; i++) {
+            DownloadState state = states[i];
+            bool changed = false;
+            lock (state.Sync) {
+                if (!state.Finished) {
+                    state.Finished = true;
+                    changed = true;
+                }
+                try { state.Stream?.Dispose(); } catch { }
+                state.Stream = null;
+                try { if (File.Exists(state.TempPath)) File.Delete(state.TempPath); } catch { }
+            }
+            if (changed) {
+                NotifyFileTransfer(state.RoomGuid, state.FileGuid, state.Name,
+                    FileTransferPhase.Download, FileTransferStatus.Failed, state.Received, state.Size);
+            }
+        }
+    }
+
+    public bool AutoDownloadAllowed (long size) {
+        long limit = Config?.autoDownloadMaxFileSizeLimit ?? 0;
+        if (limit < 0) limit = 0;
+        return 0 <= size && size <= limit && size <= NetConfig.maxFileSize;
+    }
+
+    private void TryAutoDownload (Room room, Packet_File_Server file) {
+        if (room is null || file is null || file.guid == Guid.Empty) return;
+        /// The host already stores every uploaded file in this process's data
+        /// folder; downloading it back from itself would just duplicate IO.
+        if (Server.NetServer.IsHosting) return;
+        if (!AutoDownloadAllowed(file.size)) return;
+        string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(name)) name = "file";
+        string path = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, name);
+        if (File.Exists(path)) return;
+        RequestFile(room.guid, file.guid);
+    }
+
+    /// <summary> Start automatic downloads for every known file under the configured size limit. </summary>
+    public void AutoDownloadPendingFiles () {
+        if (!loginAccepted) return;
+        List<Room> rooms;
+        try { rooms = Rooms.ToList(); } catch { return; }
+        for (int r = 0; r < rooms.Count; r++) {
+            Room room = rooms[r];
+            if (room?.Messages is null) continue;
+            List<Chat_Message> messages;
+            try { messages = room.Messages.ToList(); } catch { continue; }
+            for (int m = 0; m < messages.Count; m++) {
+                if (messages[m] is Packet_File_Server file && file.guid != Guid.Empty)
+                    TryAutoDownload(room, file);
+            }
+        }
     }
 
     public async void RenameRoom (Guid roomGuid, string name) {
@@ -409,6 +669,7 @@ public class NetClient : NetMember {
             }
         }
 
+        ResetTransfers();
         UsersReset();
         RoomsReset();
         de_LoggedOut?.Invoke();
@@ -450,10 +711,12 @@ public class NetClient : NetMember {
         }
 
         if (connectionToClose is null) {
+            ResetTransfers();
             FinishLogout(tcpClient);
             return;
         }
 
+        ResetTransfers();
         de_Connection_Lost?.Invoke();
 
         try { connectionToClose.Close(); } catch { }
@@ -567,6 +830,7 @@ public class NetClient : NetMember {
                     loginAccepted = true;
 
                     de_Login_Accepted?.Invoke();
+                    AutoDownloadPendingFiles();
                     LogInfo($"Logged as {Config.login}");
                     //de_Sync_Finished?.Invoke(packet_Sync_Finished);
                     /*for (int r = 0; r < Rooms.Count; r++) {
@@ -795,6 +1059,98 @@ public class NetClient : NetMember {
                 }
                 return;
 
+            case PacketTypes.File_Notify: {
+                    Packet_File_Server fileMessage = Json.ToObj<Packet_File_Server>(payload);
+                    if (fileMessage is null || fileMessage.guid == Guid.Empty) return;
+                    if (fileMessage.size < 0 || fileMessage.size > NetConfig.maxFileSize) return;
+                    string name = Dirs.SanitizeFileName(fileMessage.name ?? string.Empty);
+                    if (string.IsNullOrWhiteSpace(name)) name = "file";
+                    fileMessage.name = name;
+
+                    Room room = Rooms.FirstOrDefault(x => x.guid == fileMessage.roomGuid);
+                    if (room is null) return;
+
+                    bool added = false;
+                    lock (transferGate) {
+                        if (!room.Messages.OfType<Packet_File_Server>().Any(x => x.guid == fileMessage.guid)) {
+                            room.Messages.Add(fileMessage);
+                            added = true;
+                        }
+                    }
+                    if (added) Message_Save(fileMessage);
+
+                    string path = Dirs.chatFileMessagePath(room.guid.ToString(), fileMessage.guid, name);
+                    if (File.Exists(path)) {
+                        de_File_Received?.Invoke(fileMessage);
+                    } else if (added) {
+                        TryAutoDownload(room, fileMessage);
+                    }
+                }
+                return;
+
+            case PacketTypes.File_Download_Chunk: {
+                    if (payload is null || payload.Length <= 16) return;
+                    Guid fileGuid = new Guid(payload.AsSpan(0, 16));
+                    DownloadState state;
+                    lock (transferGate) activeDownloads.TryGetValue(fileGuid, out state);
+                    if (state is null) return;
+
+                    int dataOffset = 16;
+                    int dataLen = payload.Length - dataOffset;
+                    bool fail = false;
+                    bool emit = false;
+                    long received = 0, total = 0;
+                    string fileName = null;
+                    Guid roomGuid = Guid.Empty;
+                    lock (state.Sync) {
+                        if (state.Finished) return;
+                        if (state.Received + dataLen > state.Size) {
+                            fail = true;
+                        } else if (!EnsureDownloadStream(state)) {
+                            fail = true;
+                        } else {
+                            try {
+                                state.Stream.Write(payload, dataOffset, dataLen);
+                                state.Received += dataLen;
+                                received = state.Received;
+                                total = state.Size;
+                                fileName = state.Name;
+                                roomGuid = state.RoomGuid;
+                                if (received == total || received - state.LastReported >= state.ProgressStep) {
+                                    state.LastReported = received;
+                                    emit = true;
+                                }
+                            } catch {
+                                fail = true;
+                            }
+                        }
+                    }
+                    if (fail) {
+                        FailDownload(state, "write failed");
+                        return;
+                    }
+                    if (emit) {
+                        NotifyFileTransfer(roomGuid, state.FileGuid, fileName,
+                            FileTransferPhase.Download, FileTransferStatus.Progress, received, total);
+                    }
+                }
+                return;
+
+            case PacketTypes.File_Download_End: {
+                    if (payload is null || payload.Length < 17) return;
+                    Guid fileGuid = new Guid(payload.AsSpan(0, 16));
+                    byte status = payload[16];
+                    DownloadState state;
+                    lock (transferGate) activeDownloads.TryGetValue(fileGuid, out state);
+                    if (state is null) return;
+                    if (status != 1) {
+                        FailDownload(state, $"server status {status}");
+                        return;
+                    }
+                    FinishDownload(state);
+                }
+                return;
+
             case PacketTypes.Chat_File: {
                     Packet_File packet_File;
                     byte[] payloadFile;
@@ -853,8 +1209,10 @@ public class NetClient : NetMember {
     public async Task SendFile_Shared (TcpClient tcpClient, string path, Guid guidTarget, string name = null) {
         if (string.IsNullOrEmpty(name)) name = Path.GetFileName(path);
         name = Dirs.SanitizeFileName(name);
+        if (string.IsNullOrWhiteSpace(name)) name = "file";
 
-        /// Check size before reading the whole file into memory.
+        /// Check size before reading; the file is streamed in chunks so a
+        /// multi-gigabyte upload never has to fit in memory or one packet.
         long fileLength;
         try {
             FileInfo info = new FileInfo(path);
@@ -867,22 +1225,90 @@ public class NetClient : NetMember {
             LogError($"File check error: {ex.Message}");
             return;
         }
-        if (NetConfig.maxFileSize < fileLength) {
+        if (fileLength < 0 || NetConfig.maxFileSize < fileLength) {
             LogError($"File too large: {name}");
             return;
         }
 
         Packet_File packet_File = new Packet_File(name, guidTarget);
         packet_File.userGuid = SelfInfo?.guid ?? Guid.Empty;
+        packet_File.size = fileLength;
+        Guid fileGuid = packet_File.guid;
+        Guid roomGuid = guidTarget;
 
-        byte[] payloadFile = await ReadFileChunked(path).ConfigureAwait(false);
-        if (NetConfig.maxFileSize < payloadFile.LongLength) {
-            LogError($"File too large: {name}");
+        bool started = await SendMessage(tcpClient, PacketTypes.File_Upload_Start,
+            packet_File.ToJson().ToPayload(), !NetConfig.consoleClient).ConfigureAwait(false);
+        if (!started) {
+            LogError($"File upload start failed: {name}");
+            NotifyFileTransfer(roomGuid, fileGuid, name, FileTransferPhase.Upload,
+                FileTransferStatus.Failed, 0, fileLength);
             return;
         }
-        packet_File.size = payloadFile.LongLength;
+        NotifyFileTransfer(roomGuid, fileGuid, name, FileTransferPhase.Upload,
+            FileTransferStatus.Progress, 0, fileLength);
 
-        await SendFile(tcpClient, packet_File.ToJson().ToPayload(), payloadFile, !NetConfig.consoleClient, name).ConfigureAwait(false);
+        int chunkSize = (int)Math.Min(NetConfig.fileChunkSize, int.MaxValue - 16);
+        byte[] chunkBuffer = new byte[16 + chunkSize];
+        byte[] guidBytes = fileGuid.ToByteArray();
+        Buffer.BlockCopy(guidBytes, 0, chunkBuffer, 0, 16);
+
+        long sent = 0;
+        long lastReported = 0;
+        long progressStep = Math.Max(1, Math.Min(5L * 1024 * 1024, Math.Max(1, fileLength / 200)));
+        string failReason = null;
+
+        try {
+            using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, 64 * 1024,
+                FileOptions.Asynchronous | FileOptions.SequentialScan);
+            if (fs.Length < fileLength) failReason = "file shortened";
+
+            while (failReason is null && sent < fileLength) {
+                int want = (int)Math.Min(chunkSize, fileLength - sent);
+                int read = 0;
+                while (read < want) {
+                    int n = await fs.ReadAsync(chunkBuffer.AsMemory(16 + read, want - read)).ConfigureAwait(false);
+                    if (n <= 0) break;
+                    read += n;
+                }
+                if (read != want) {
+                    failReason = "file changed while reading";
+                    break;
+                }
+
+                bool chunkOk = await SendMessage(tcpClient, PacketTypes.File_Upload_Chunk,
+                    chunkBuffer, 0, 16 + read, false).ConfigureAwait(false);
+                if (!chunkOk) {
+                    failReason = "connection lost";
+                    break;
+                }
+
+                sent += read;
+                if (sent == fileLength || sent - lastReported >= progressStep) {
+                    lastReported = sent;
+                    NotifyFileTransfer(roomGuid, fileGuid, name, FileTransferPhase.Upload,
+                        FileTransferStatus.Progress, sent, fileLength);
+                }
+            }
+        } catch (Exception ex) {
+            failReason = ex.GetType().Name;
+        }
+
+        byte[] endPayload = new byte[17];
+        Buffer.BlockCopy(guidBytes, 0, endPayload, 0, 16);
+        endPayload[16] = failReason is null ? (byte)1 : (byte)0;
+        bool endOk = await SendMessage(tcpClient, PacketTypes.File_Upload_End,
+            endPayload, 0, endPayload.Length, !NetConfig.consoleClient).ConfigureAwait(false);
+
+        if (failReason is null && endOk) {
+            LogInfo($"File upload sent: {name}");
+            NotifyFileTransfer(roomGuid, fileGuid, name, FileTransferPhase.Upload,
+                FileTransferStatus.Completed, sent, fileLength);
+        } else {
+            LogError($"File upload failed: {name} ({failReason ?? "connection lost"})");
+            NotifyFileTransfer(roomGuid, fileGuid, name, FileTransferPhase.Upload,
+                FileTransferStatus.Failed, sent, fileLength);
+        }
     }
 
     public async Task<byte[]> ReadFileChunked (string path) {

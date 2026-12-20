@@ -78,6 +78,13 @@
         <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" Color="{DynamicResource Color.Accent}" />
         <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminateDisabled" Color="{DynamicResource Color.Support}" />
 
+        <!-- Smaller slider handles -->
+        <system:Double x:Key="SliderHorizontalThumbWidth">12</system:Double>
+        <system:Double x:Key="SliderHorizontalThumbHeight">12</system:Double>
+        <system:Double x:Key="SliderVerticalThumbWidth">12</system:Double>
+        <system:Double x:Key="SliderVerticalThumbHeight">12</system:Double>
+        <CornerRadius x:Key="SliderThumbCornerRadius">6</CornerRadius>
+
         <!-- Font sizes (scaled at runtime by VoidStyle.FontScale) -->
         <system:Double x:Key="FontSize.11">11</system:Double>
         <system:Double x:Key="FontSize.12">12</system:Double>
@@ -99,6 +106,17 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"/>
+
+        <!-- Tooltips follow the app palette instead of Fluent's accent-coloured defaults. -->
+        <Style Selector="ToolTip">
+            <Setter Property="Background" Value="{DynamicResource Brush.BackgroundInner}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Select}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.12}"/>
+        </Style>
 
         <StyleInclude Source="avares://Void.Net/Styles/Border.axaml"/>
         <StyleInclude Source="avares://Void.Net/Styles/Button.axaml"/>

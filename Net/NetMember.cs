@@ -28,10 +28,10 @@ public class NetMember {
         connectionStreams.TryRemove(tcpClient, out _);
 
 
-    protected Action<string, int, int> de_PacketSendProgress;
-    public Action<string, int, int> de_PacketSendProgress_Shared;
-    protected Action<string, int, int> de_PacketReadProgress;
-    public Action<string, int, int> de_PacketReadProgress_Shared;
+    protected Action<string, long, long> de_PacketSendProgress;
+    public Action<string, long, long> de_PacketSendProgress_Shared;
+    protected Action<string, long, long> de_PacketReadProgress;
+    public Action<string, long, long> de_PacketReadProgress_Shared;
     protected string fileNameDownloading = string.Empty;
 
 
@@ -198,25 +198,33 @@ public class NetMember {
     protected SemaphoreSlim SendLock (TcpClient tcpClient) =>
         sendLocks.GetOrAdd(tcpClient, _ => new SemaphoreSlim(1, 1));
 
-    protected async Task SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug) {
-        if (tcpClient is null) return;
-        byte[] packet = Packet.Build(type, payload);
+    protected Task<bool> SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, bool debug) =>
+        SendMessage(tcpClient, type, payload, 0, payload?.Length ?? 0, debug);
+
+    protected async Task<bool> SendMessage (TcpClient tcpClient, PacketTypes type, byte[] payload, int offset, int count, bool debug) {
+        if (tcpClient is null) return false;
+        byte[] packet = Packet.Build(type, payload, offset, count);
         SemaphoreSlim gate = SendLock(tcpClient);
         await gate.WaitAsync().ConfigureAwait(false);
         try {
             Stream stream = GetConnectionStream(tcpClient);
-            if (stream == null || !stream.CanWrite) return;
+            if (stream == null || !stream.CanWrite) return false;
 
-            if (debug) Log($"Send: {type}:{payload.Length}");
+            if (debug) Log($"Send: {type}:{count}");
             await stream.WriteAsync(packet, 0, packet.Length).ConfigureAwait(false);
+            return true;
         } catch (IOException ex) {
             LogError($"Transport-level failure (socket reset):\n{ex}");
+            return false;
         } catch (ObjectDisposedException ex) {
             LogError($"Stream closes:\n{ex}");
+            return false;
         } catch (SocketException ex) {
             LogError($"Socket exception:\n{ex}");
+            return false;
         } catch (Exception ex) {
             LogError($"Send Error:\n{ex}");
+            return false;
         } finally {
             gate.Release();
         }

@@ -136,8 +136,28 @@ public sealed class NetServer : NetMember {
 
     public Action de_OnExit;
 
-    /// <summary> Guards ClientLogins, ClientsLogged and Rooms; each connection is handled on its own task. </summary>
+    /// <summary> Guards ClientLogins, ClientsLogged, Rooms and activeUploads; each connection is handled on its own task. </summary>
     private readonly object gate = new object();
+
+    private sealed class UploadState {
+        public TcpClient Client;
+        public Guid RoomGuid;
+        public Guid FileGuid;
+        public string Name;
+        public long Size;
+        public long Received;
+        public string FinalPath;
+        public string TempPath;
+        public FileStream Stream;
+        public Packet_File_Server Message;
+        public bool Aborted;
+        public bool Completed;
+        public readonly object Sync = new object();
+        public readonly TaskCompletionSource<bool> CompletedSignal =
+            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+    /// <summary> In-progress chunked uploads keyed by file guid; guarded by gate. </summary>
+    private readonly Dictionary<Guid, UploadState> activeUploads = new Dictionary<Guid, UploadState>();
 
     private List<ClientInfo> ClientLogins = new List<ClientInfo>();
     public Dictionary<TcpClient, ClientInfo> ClientsLogged = new Dictionary<TcpClient, ClientInfo>();
@@ -195,6 +215,9 @@ public sealed class NetServer : NetMember {
 
     private static NetServer current;
     private volatile bool running;
+
+    /// <summary> True while this process is serving as the room host. </summary>
+    public static bool IsHosting => current is not null && current.running;
 
     public static async Task Start () {
         /// The same process can trigger a rehost while its server is still listening;
@@ -775,10 +798,155 @@ public sealed class NetServer : NetMember {
                     if (fileToDelete is not null) {
                         try { if (File.Exists(fileToDelete)) File.Delete(fileToDelete); }
                         catch (Exception ex) { LogWarning($"Chat_Delete file remove failed: {ex.GetType().Name}"); }
+                        UploadState upload;
+                        lock (gate) activeUploads.TryGetValue(packet.messageGuid, out upload);
+                        if (upload is not null) AbortUpload(upload, broadcastDelete: false, "deleted");
                     }
 
                     await SendMessage_List(clientsInRoom(room), PacketTypes.Chat_Delete,
                         new Packet_Chat_Delete(room.guid, packet.messageGuid).ToJson());
+                }
+                return;
+
+            case PacketTypes.File_Upload_Start: {
+                    ClientInfo clientInfo = Tcp_Info(tcpClient);
+                    if (clientInfo == null) return;
+                    if (!AllowRate(fileRates, tcpClient, 20, 30_000)) return;
+
+                    Packet_File packet_File = Json.ToObj<Packet_File>(payload);
+                    if (packet_File is null || packet_File.guid == Guid.Empty) return;
+
+                    Room room = RoomFind(packet_File.roomGuid);
+                    if (room is null) return;
+                    if (!RoomMemberSnapshot(room).Contains(clientInfo.guid)) {
+                        LogWarning($"File_Upload_Start: {clientInfo.login} is not a member of {room.guid}");
+                        return;
+                    }
+                    long size = packet_File.size;
+                    if (size < 0 || size > NetConfig.maxFileSize) {
+                        LogWarning($"File_Upload_Start too large: {size}");
+                        return;
+                    }
+
+                    Guid fileGuid = packet_File.guid;
+                    string name = Dirs.SanitizeFileName(packet_File.name ?? string.Empty);
+                    if (string.IsNullOrWhiteSpace(name)) name = "file";
+                    string roomGuidString = room.guid.ToString();
+                    string finalPath = Dirs.chatFileMessagePath(roomGuidString, fileGuid, name);
+                    string tempPath = finalPath + ".part";
+
+                    FileStream stream = null;
+                    try {
+                        Dirs.DirectoryExists(Dirs.chatFileFolderPath(roomGuidString));
+                        string folder = Path.GetDirectoryName(tempPath);
+                        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                        if (File.Exists(tempPath)) File.Delete(tempPath);
+                        stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write,
+                            FileShare.None, 64 * 1024, FileOptions.SequentialScan);
+                    } catch (Exception ex) {
+                        LogWarning($"File_Upload_Start unavailable: {ex.Message}");
+                        try { stream?.Dispose(); } catch { }
+                        try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                        return;
+                    }
+
+                    UploadState state = null;
+                    Packet_File_Server fileMessage = null;
+                    lock (gate) {
+                        bool valid = room.Messages.Count < NetConfig.maxMessagesPerRoom &&
+                            !activeUploads.ContainsKey(fileGuid) &&
+                            !room.Messages.Any(x => x.guid == fileGuid);
+                        if (valid) {
+                            fileMessage = new Packet_File_Server();
+                            fileMessage.guid = fileGuid;
+                            fileMessage.roomGuid = room.guid;
+                            fileMessage.userGuid = clientInfo.guid;
+                            fileMessage.name = name;
+                            fileMessage.size = size;
+                            fileMessage.timestamp = NetConfig.currectTimeLong;
+
+                            state = new UploadState {
+                                Client = tcpClient,
+                                RoomGuid = room.guid,
+                                FileGuid = fileGuid,
+                                Name = name,
+                                Size = size,
+                                FinalPath = finalPath,
+                                TempPath = tempPath,
+                                Stream = stream,
+                                Message = fileMessage,
+                            };
+                            room.Messages.Add(fileMessage);
+                            activeUploads[fileGuid] = state;
+                        }
+                    }
+                    if (state is null) {
+                        try { stream.Dispose(); } catch { }
+                        try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                        return;
+                    }
+
+                    LogInfo($"File upload start: {name} ({size} bytes)");
+                    await SendMessage_List(clientsInRoom(room), PacketTypes.File_Notify,
+                        fileMessage.ToJson().ToPayload());
+                }
+                return;
+
+            case PacketTypes.File_Upload_Chunk: {
+                    if (payload is null || payload.Length <= 16) return;
+                    Guid fileGuid = new Guid(payload.AsSpan(0, 16));
+                    UploadState state;
+                    lock (gate) activeUploads.TryGetValue(fileGuid, out state);
+                    if (state is null || !ReferenceEquals(state.Client, tcpClient)) return;
+
+                    int dataOffset = 16;
+                    int dataLen = payload.Length - dataOffset;
+                    if ((long)dataLen > NetConfig.fileChunkSize) {
+                        AbortUpload(state);
+                        return;
+                    }
+
+                    bool abort = false;
+                    lock (state.Sync) {
+                        if (state.Aborted || state.Completed) return;
+                        if (state.Received + dataLen > state.Size) {
+                            abort = true;
+                        } else {
+                            try {
+                                state.Stream.Write(payload, dataOffset, dataLen);
+                                state.Received += dataLen;
+                            } catch (Exception ex) {
+                                LogWarning($"File_Upload_Chunk write failed: {ex.Message}");
+                                abort = true;
+                            }
+                        }
+                    }
+                    if (abort) AbortUpload(state);
+                }
+                return;
+
+            case PacketTypes.File_Upload_End: {
+                    if (payload is null || payload.Length < 17) return;
+                    Guid fileGuid = new Guid(payload.AsSpan(0, 16));
+                    byte status = payload[16];
+                    UploadState state;
+                    lock (gate) activeUploads.TryGetValue(fileGuid, out state);
+                    if (state is null || !ReferenceEquals(state.Client, tcpClient)) return;
+
+                    if (status != 1) {
+                        AbortUpload(state);
+                        return;
+                    }
+                    bool sizeOk;
+                    lock (state.Sync) {
+                        if (state.Aborted || state.Completed) return;
+                        sizeOk = state.Received == state.Size;
+                    }
+                    if (!sizeOk) {
+                        AbortUpload(state, true, "size mismatch");
+                        return;
+                    }
+                    await CompleteUpload(state);
                 }
                 return;
 
@@ -841,7 +1009,7 @@ public sealed class NetServer : NetMember {
             case PacketTypes.File_Request: {
                     ClientInfo clientInfo = Tcp_Info(tcpClient);
                     if (clientInfo == null) return;
-                    if (!AllowRate(fileRequestRates, tcpClient, 20, 30_000)) return;
+                    if (!AllowRate(fileRequestRates, tcpClient, 300, 30_000)) return;
 
                     Packet_File_Request request = Json.ToObj<Packet_File_Request>(payload);
                     if (request is null) return;
@@ -856,23 +1024,15 @@ public sealed class NetServer : NetMember {
                     }
                     if (fileMessage is null) return;
 
-                    string path = Dirs.chatFileMessagePath(room.guid.ToString(), fileMessage.guid, fileMessage.name);
-                    if (!File.Exists(path)) {
-                        LogWarning($"File_Request: missing on host: {fileMessage.name}");
-                        return;
-                    }
+                    string name = Dirs.SanitizeFileName(fileMessage.name ?? string.Empty);
+                    if (string.IsNullOrWhiteSpace(name)) name = "file";
+                    Guid roomGuid = room.guid;
+                    Guid fileGuid = fileMessage.guid;
+                    long expectedSize = fileMessage.size;
 
-                    FileInfo fileInfo = new FileInfo(path);
-                    if (fileInfo.Length > NetConfig.maxFileSize) return;
-
-                    byte[] fileBytes = await File.ReadAllBytesAsync(path);
-                    Packet_File packet_File = new Packet_File(fileMessage.name, room.guid);
-                    packet_File.guid = fileMessage.guid;
-                    packet_File.userGuid = fileMessage.userGuid;
-                    packet_File.size = fileBytes.LongLength;
-                    packet_File.timestamp = fileMessage.timestamp;
-
-                    await SendFile(tcpClient, packet_File.ToJson().ToPayload(), fileBytes, false, fileMessage.name);
+                    /// Never await an upload/download from the receive loop: a client
+                    /// requesting its own upload would otherwise deadlock the connection.
+                    _ = Task.Run(() => ServeFileAsync(tcpClient, roomGuid, fileGuid, name, expectedSize));
                 }
                 return;
 
@@ -1296,21 +1456,223 @@ public sealed class NetServer : NetMember {
         return clientInfo;
     }
 
+    private void AbortUpload (UploadState state, bool broadcastDelete = true, string reason = null) {
+        lock (state.Sync) {
+            if (state.Completed || state.Aborted) return;
+            state.Aborted = true;
+            try { state.Stream?.Dispose(); } catch { }
+            state.Stream = null;
+            try { if (File.Exists(state.TempPath)) File.Delete(state.TempPath); } catch { }
+        }
+
+        bool wasActive = false;
+        bool removedMessage = false;
+        Room room = null;
+        lock (gate) {
+            if (activeUploads.TryGetValue(state.FileGuid, out UploadState current) &&
+                ReferenceEquals(current, state)) {
+                activeUploads.Remove(state.FileGuid);
+                wasActive = true;
+            }
+            room = Rooms.FirstOrDefault(x => x.guid == state.RoomGuid);
+            if (room != null) {
+                int index = -1;
+                for (int i = 0; i < room.Messages.Count; i++) {
+                    if (room.Messages[i] is Packet_File_Server file && file.guid == state.FileGuid) {
+                        index = i;
+                        break;
+                    }
+                }
+                if (index >= 0) {
+                    room.Messages.RemoveAt(index);
+                    removedMessage = true;
+                }
+            }
+        }
+
+        state.CompletedSignal.TrySetResult(false);
+        if (wasActive || removedMessage)
+            LogWarning($"File upload aborted: {state.Name} ({reason ?? "cancelled"})");
+        if (broadcastDelete && removedMessage && room != null) {
+            Room target = room;
+            Guid messageGuid = state.FileGuid;
+            _ = Task.Run(() => SendUploadDeleted(target, messageGuid));
+        }
+    }
+
+    private async Task SendUploadDeleted (Room room, Guid messageGuid) {
+        try {
+            await SendMessage_List(clientsInRoom(room), PacketTypes.Chat_Delete,
+                new Packet_Chat_Delete(room.guid, messageGuid).ToJson()).ConfigureAwait(false);
+        } catch (Exception ex) {
+            LogWarning($"Upload abort broadcast failed: {ex.GetType().Name}");
+        }
+    }
+
+    private async Task CompleteUpload (UploadState state) {
+        bool ok = false;
+        string failure = null;
+        lock (state.Sync) {
+            if (state.Aborted || state.Completed) return;
+            try {
+                state.Stream?.Flush();
+                state.Stream?.Dispose();
+                state.Stream = null;
+                string folder = Path.GetDirectoryName(state.FinalPath);
+                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                File.Move(state.TempPath, state.FinalPath, overwrite: true);
+                state.Completed = true;
+                ok = true;
+            } catch (Exception ex) {
+                failure = ex.Message;
+            }
+        }
+        if (!ok) {
+            AbortUpload(state, true, failure ?? "finalize failed");
+            return;
+        }
+
+        lock (gate) {
+            if (activeUploads.TryGetValue(state.FileGuid, out UploadState current) &&
+                ReferenceEquals(current, state))
+                activeUploads.Remove(state.FileGuid);
+        }
+        state.CompletedSignal.TrySetResult(true);
+        LogInfo($"File upload complete: {state.Name} ({state.Size} bytes)");
+
+        /// Re-announce the file now that it is on disk; clients that were
+        /// waiting for the upload (including the host's own UI client, which
+        /// shares this data folder) refresh the row to the real preview.
+        Room room = RoomFind(state.RoomGuid);
+        if (room is null) return;
+        Packet_File_Server fileMessage;
+        lock (gate) {
+            fileMessage = room.Messages.OfType<Packet_File_Server>()
+                .FirstOrDefault(x => x.guid == state.FileGuid);
+        }
+        if (fileMessage is null) return;
+        try {
+            await SendMessage_List(clientsInRoom(room), PacketTypes.File_Notify,
+                fileMessage.ToJson().ToPayload()).ConfigureAwait(false);
+        } catch (Exception ex) {
+            LogWarning($"File upload complete notify failed: {ex.GetType().Name}");
+        }
+    }
+
+    private async Task ServeFileAsync (TcpClient tcpClient, Guid roomGuid, Guid fileGuid, string name, long expectedSize) {
+        try {
+            UploadState uploading;
+            lock (gate) activeUploads.TryGetValue(fileGuid, out uploading);
+            if (uploading is not null && uploading.RoomGuid == roomGuid) {
+                bool uploadOk = await uploading.CompletedSignal.Task.ConfigureAwait(false);
+                if (!uploadOk) {
+                    await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            Packet_File_Server fileMessage = null;
+            Room room = RoomFind(roomGuid);
+            if (room is not null) {
+                lock (gate) {
+                    fileMessage = room.Messages.OfType<Packet_File_Server>()
+                        .FirstOrDefault(x => x.guid == fileGuid);
+                }
+            }
+            if (fileMessage is null) {
+                LogWarning($"File_Request: message gone: {name}");
+                await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);
+                return;
+            }
+
+            string path = Dirs.chatFileMessagePath(roomGuid.ToString(), fileGuid, name);
+            if (!File.Exists(path)) {
+                LogWarning($"File_Request: missing on host: {name}");
+                await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);
+                return;
+            }
+
+            FileInfo info = new FileInfo(path);
+            if (info.Length < 0 || info.Length > NetConfig.maxFileSize) {
+                await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);
+                return;
+            }
+            if (expectedSize >= 0 && info.Length != expectedSize) {
+                LogWarning($"File_Request: size mismatch for {name}: {info.Length} != {expectedSize}");
+                await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);
+                return;
+            }
+
+            int chunkSize = (int)Math.Min(NetConfig.fileChunkSize, int.MaxValue - 16);
+            byte[] buffer = new byte[16 + chunkSize];
+            byte[] guidBytes = fileGuid.ToByteArray();
+            Buffer.BlockCopy(guidBytes, 0, buffer, 0, 16);
+
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete, 64 * 1024,
+                FileOptions.Asynchronous | FileOptions.SequentialScan)) {
+                long total = fs.Length;
+                long sent = 0;
+                while (sent < total) {
+                    int want = (int)Math.Min(chunkSize, total - sent);
+                    int read = 0;
+                    while (read < want) {
+                        int n = await fs.ReadAsync(buffer.AsMemory(16 + read, want - read)).ConfigureAwait(false);
+                        if (n <= 0) break;
+                        read += n;
+                    }
+                    if (read <= 0) {
+                        await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);
+                        return;
+                    }
+                    bool ok = await SendMessage(tcpClient, PacketTypes.File_Download_Chunk,
+                        buffer, 0, 16 + read, false).ConfigureAwait(false);
+                    if (!ok) {
+                        LogWarning($"File_Request: client disconnected during {name}");
+                        return;
+                    }
+                    sent += read;
+                }
+            }
+
+            await SendDownloadEnd(tcpClient, fileGuid, 1).ConfigureAwait(false);
+        } catch (Exception ex) {
+            LogWarning($"File_Request failed for {name}: {ex.GetType().Name}");
+            try { await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false); } catch { }
+        }
+    }
+
+    private Task<bool> SendDownloadEnd (TcpClient tcpClient, Guid fileGuid, byte status) {
+        byte[] endPayload = new byte[17];
+        Buffer.BlockCopy(fileGuid.ToByteArray(), 0, endPayload, 0, 16);
+        endPayload[16] = status;
+        return SendMessage(tcpClient, PacketTypes.File_Download_End,
+            endPayload, 0, endPayload.Length, false);
+    }
+
     private async Task Client_Disconnected (TcpClient tcpClient) {
         RemoveRates(tcpClient);
 
         ClientInfo clientInfo;
         List<Room> roomsWithClient;
+        List<UploadState> uploadsToAbort = new List<UploadState>();
         lock (gate) {
             hostablePending.Remove(tcpClient);
+            foreach (UploadState upload in activeUploads.Values) {
+                if (ReferenceEquals(upload.Client, tcpClient)) uploadsToAbort.Add(upload);
+            }
             if (!ClientsLogged.TryGetValue(tcpClient, out clientInfo)) {
                 LogInfo("Client disconnected before login");
-                return;
+                clientInfo = null;
+                roomsWithClient = null;
+            } else {
+                ClientsLogged.Remove(tcpClient);
+                roomsWithClient = Rooms.Where(x => x.MemberGuids.Contains(clientInfo.guid)).ToList();
             }
-
-            ClientsLogged.Remove(tcpClient);
-            roomsWithClient = Rooms.Where(x => x.MemberGuids.Contains(clientInfo.guid)).ToList();
         }
+        for (int i = 0; i < uploadsToAbort.Count; i++)
+            AbortUpload(uploadsToAbort[i], true, "client disconnected");
+        if (clientInfo is null) return;
 
         /// Notify rooms with client
         string guidS = clientInfo.guid.ToString();

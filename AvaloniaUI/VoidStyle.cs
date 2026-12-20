@@ -102,6 +102,13 @@ public class VoidStyle {
     }
     public VoidStyle Save () {
         string json = this.ToJson(pretty: true);
+        try {
+            if (File.Exists(filePath) &&
+                string.Equals(File.ReadAllText(filePath), json, StringComparison.Ordinal))
+                return this;
+        } catch {
+            /// Fall through and rewrite the file.
+        }
         File.WriteAllText(filePath, json);
         System.Console.WriteLine($"Style saved");
         return this;

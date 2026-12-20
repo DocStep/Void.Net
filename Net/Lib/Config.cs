@@ -22,6 +22,9 @@ public class Config {
     [JsonProperty("width")] public int width = 900;
     [JsonProperty("height")] public int height = 600;
     [JsonProperty("showImagesOriginalSize")] public bool showImagesOriginalSize = true;
+    /// Files up to this size are downloaded automatically when a file message arrives.
+    /// Larger files wait for the user to click download.
+    [JsonProperty("autoDownloadMaxFileSizeLimit")] public long autoDownloadMaxFileSizeLimit = 64L * 1024 * 1024;
 
     /// Temp
     [JsonIgnore] public string newPassword = string.Empty;

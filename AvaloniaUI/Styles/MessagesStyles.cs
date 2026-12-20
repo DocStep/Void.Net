@@ -8,6 +8,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using VoidNet;
 
@@ -159,6 +160,12 @@ public class MessagesStyles : IDataTemplate {
         bool isImage = Array.IndexOf(imageExtensions, ext) >= 0;
         bool isVideo = Array.IndexOf(videoExtensions, ext) >= 0;
 
+        /// While an upload/download is in flight, show the blurred preview
+        /// placeholder with a progress bar instead of the download button.
+        FileTransfers.Snapshot? transfer = FileTransfers.Get(file.guid);
+        if (transfer is not null && transfer.IsActive)
+            return new FileTransferCard(file, isVideo, isImage);
+
         if (!File.Exists(path)) {
             /// Not on disk yet: ask the host to resend it.
             Button download = new Button {
@@ -221,6 +228,12 @@ public class MessagesStyles : IDataTemplate {
             /// Could not decode: fall through to a plain file card.
         }
 
+        if (isVideo) {
+            Bitmap? thumbnail = VideoThumbnails.TryGetBitmap(path);
+            if (thumbnail is not null)
+                return BuildVideoThumbnail(file, path, name, thumbnail);
+        }
+
         string prefix = isVideo ? "▶ " : "📄 ";
         string suffix = isVideo ? $" ({FormatSize(file.size)})" : $" ({FormatSize(file.size)})";
         Button open = new Button {
@@ -241,6 +254,87 @@ public class MessagesStyles : IDataTemplate {
                 OpenFile(open, path);
         };
         return open;
+    }
+
+
+    static Control BuildVideoThumbnail (Packet_File_Server file, string path, string name, Bitmap thumbnail) {
+        const double maxWidth = 360;
+        const double maxHeight = 240;
+        double naturalWidth = thumbnail.Size.Width;
+        double naturalHeight = thumbnail.Size.Height;
+        if (naturalWidth <= 0 || naturalHeight <= 0) {
+            naturalWidth = thumbnail.PixelSize.Width;
+            naturalHeight = thumbnail.PixelSize.Height;
+        }
+        double scale = Math.Min(maxWidth / naturalWidth, maxHeight / naturalHeight);
+        if (!double.IsFinite(scale) || scale <= 0) scale = 1;
+        double width = Math.Max(1, Math.Round(naturalWidth * scale));
+        double height = Math.Max(1, Math.Round(naturalHeight * scale));
+
+        Image image = new Image {
+            Source = thumbnail,
+            Width = width,
+            Height = height,
+            Stretch = Stretch.Uniform,
+        };
+        Border playBadge = new Border {
+            Width = 46,
+            Height = 46,
+            CornerRadius = new CornerRadius(23),
+            Background = new SolidColorBrush(Color.FromArgb(180, 0, 0, 0)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false,
+            Child = new TextBlock {
+                Text = "▶",
+                Foreground = Brushes.White,
+                FontSize = 20,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(4, 0, 0, 0),
+            },
+        };
+        Grid imageLayer = new Grid {
+            Width = width,
+            Height = height,
+        };
+        imageLayer.Children.Add(image);
+        imageLayer.Children.Add(playBadge);
+
+        Border frame = new Border {
+            CornerRadius = new CornerRadius(6),
+            ClipToBounds = true,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = Brushes.Black,
+            Child = imageLayer,
+            Classes = { "videoThumbnail" },
+        };
+
+        TextBlock caption = new TextBlock {
+            Text = $"{name} · {FormatSize(file.size)}",
+            Foreground = new SolidColorBrush(Palette(c => c.Support, "#696969")),
+            FontSize = 11,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxWidth = Math.Max(width, 120),
+        };
+
+        StackPanel card = new StackPanel {
+            Orientation = Orientation.Vertical,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Spacing = 2,
+            Margin = new Thickness(0, 4, 0, 2),
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Tag = path,
+        };
+        card.Children.Add(frame);
+        card.Children.Add(caption);
+        card.PointerPressed += (_, e) => {
+            if (!e.GetCurrentPoint(card).Properties.IsLeftButtonPressed) return;
+            OpenMediaInApp(card, path, name, isVideo: true);
+            e.Handled = true;
+        };
+        card.ContextFlyout = BuildFileContextMenu(card, path, file);
+        return card;
     }
 
 

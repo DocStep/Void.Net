@@ -10,16 +10,22 @@ public static class Packet {
 
 
     /// [ID] [Length]-[Payload]
-    public static byte[] Build (PacketTypes type, byte[] payload) {
-        byte[] packet = new byte[Header_Size + payload.Length];
+    public static byte[] Build (PacketTypes type, byte[] payload) =>
+        Build(type, payload, 0, payload?.Length ?? 0);
+
+    /// [ID] [Length]-[Payload slice] — avoids copying a chunk into a right-sized buffer first.
+    public static byte[] Build (PacketTypes type, byte[] payload, int offset, int count) {
+        if (payload is null || offset < 0 || count < 0 || payload.Length - offset < count)
+            throw new ArgumentException("Invalid payload slice");
+        byte[] packet = new byte[Header_Size + count];
         packet[0] = (byte)type;
 
         /// Always write Little Endian explicitly
-        byte[] length = BitConverter.GetBytes(payload.Length);
+        byte[] length = BitConverter.GetBytes(count);
         if (!BitConverter.IsLittleEndian) Array.Reverse(length);
 
         Array.Copy(length, 0, packet, ID_Size, Length_Size);
-        Array.Copy(payload, 0, packet, Header_Size, payload.Length);
+        Array.Copy(payload, offset, packet, Header_Size, count);
 
         return packet;
     }

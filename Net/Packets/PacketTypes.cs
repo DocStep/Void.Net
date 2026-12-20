@@ -38,5 +38,17 @@
     Chat_File = 110,
     File_Request = 111,
 
+    /// Chunked file transfer (files can be up to NetConfig.maxFileSize).
+    /// File_Upload_Start: Packet_File JSON; File_Upload_Chunk: [16-byte guid][bytes];
+    /// File_Upload_End: [16-byte guid][1-byte status].
+    /// File_Notify: Packet_File_Server JSON metadata; File_Download_Chunk: [16-byte guid][bytes];
+    /// File_Download_End: [16-byte guid][1-byte status].
+    File_Upload_Start = 112,
+    File_Upload_Chunk = 113,
+    File_Upload_End = 114,
+    File_Notify = 115,
+    File_Download_Chunk = 116,
+    File_Download_End = 117,
+
     Profile_Update_Client = 60,
 }

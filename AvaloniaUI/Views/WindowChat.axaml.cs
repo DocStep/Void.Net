@@ -35,6 +35,24 @@ public partial class WindowChat : Window {
     public WindowChat () {
         InitializeComponent();
 
+        Media_Video_Seek_Slider.ValueChanged += MediaVideoSeek_ValueChanged;
+        /// Tunnel handlers with handledEventsToo so the thumb's own pointer
+        /// handling cannot swallow drag start / end.
+        Media_Video_Seek_Slider.AddHandler(InputElement.PointerPressedEvent, (_, _) => {
+            videoSeekDragging = true;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        Media_Video_Seek_Slider.AddHandler(InputElement.PointerReleasedEvent, (_, _) => {
+            EndMediaVideoSeekDrag();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        Media_Video_Seek_Slider.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) => {
+            if (!videoSeekDragging) return;
+            EndMediaVideoSeekDrag();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        videoSeekTimer.Tick += (_, _) => FlushVideoSeekPreview();
+        Media_Video_Volume_Slider.ValueChanged += MediaVideoVolume_ValueChanged;
+        Media_Video_Host.PointerPressed += MediaVideoSurface_OnPressed;
+        Media_Video_Stage.SizeChanged += (_, _) => UpdateMediaVideoLayout();
+
         Resizer.AddHandler(InputElement.PointerPressedEvent, Resizer_PointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         Resizer.AddHandler(InputElement.PointerReleasedEvent, Resizer_PointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         Resizer.AddHandler(InputElement.PointerCaptureLostEvent, Resizer_PointerCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -79,6 +97,7 @@ public partial class WindowChat : Window {
         };
         PropertyChanged += Window_PropertyChanged;
         SizeChanged += (s, e) => {
+            if (Media_Overlay.IsVisible && Media_Video_Panel.IsVisible) UpdateMediaPanelSize();
             if (WindowState == WindowState.Maximized) return;
             resizeReleaseTimer.Stop();
             resizeReleaseTimer.Start();
@@ -127,6 +146,14 @@ public partial class WindowChat : Window {
         /// Whole top strip drags the window except interactive controls.
         AddHandler(PointerPressedEvent, Window_PointerPressed, RoutingStrategies.Tunnel);
 
+        /// Media viewer playback shortcuts (arrows / volume / space), registered
+        /// as tunnel so focused sliders or buttons do not consume them first.
+        AddHandler(KeyDownEvent, Window_MediaKeyDown, RoutingStrategies.Tunnel);
+
+        /// Dialog / overlay keyboard shortcuts (Esc = cancel, Enter = accept)
+        /// run in the tunnel phase so focused text boxes cannot swallow them.
+        AddHandler(KeyDownEvent, Window_OverlayKeyDown, RoutingStrategies.Tunnel);
+
         /// Mouse back / forward buttons navigate the room history.
         AddHandler(PointerPressedEvent, Window_NavPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
 
@@ -169,6 +196,8 @@ public partial class WindowChat : Window {
         NetClient.instance.de_File_Server += Server_Status_Received;
         NetClient.instance.de_File_Server_Finished += Server_Status_Received;
         NetClient.instance.de_File_Received += File_Received;
+        NetClient.instance.de_File_Transfer += File_Transfer;
+        VideoThumbnails.ThumbnailReady += VideoThumbnailReady;
 
         NetClient.instance.de_PacketSendProgress_Shared += Server_Status_File_Sending;
         NetClient.instance.de_PacketReadProgress_Shared += Server_Status_File_Receiving;
@@ -200,9 +229,9 @@ public partial class WindowChat : Window {
         }
         if (e.Key == Key.Escape) {
             if (Dialog_Overlay.IsVisible) { CloseDialog(); e.Handled = true; return; }
-            if (Media_Overlay.IsVisible) { CloseMediaViewer(); e.Handled = true; return; }
             if (Tabs_Overlay.IsVisible) { CloseTabsLayer(); e.Handled = true; return; }
             if (UsersOverlay.IsVisible) { CloseOverlay(UsersOverlay); e.Handled = true; return; }
+            if (Media_Overlay.IsVisible) { CloseMediaViewer(); e.Handled = true; return; }
             return;
         }
         if (e.Key == Key.Enter && !Dialog_Overlay.IsVisible && !Tabs_Overlay.IsVisible &&
@@ -304,6 +333,22 @@ public partial class WindowChat : Window {
     private string? mediaViewerPath;
     private Bitmap? mediaViewerBitmap;
     private string mediaViewerName = string.Empty;
+    private VideoPlayerSession? mediaVideoSession;
+    private string? mediaVideoPath;
+    private bool updatingVideoSeek;
+    private bool videoSeekDragging;
+    private bool updatingVideoVolume;
+    private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private long videoSeekPendingTarget;
+    private bool videoSeekPending;
+    private long pendingVideoResumeMs;
+    private int mediaVideoWidth = 16;
+    private int mediaVideoHeight = 9;
+    private readonly Dictionary<string, (long timeMs, int volume)> mediaVideoMemory = new(StringComparer.OrdinalIgnoreCase);
+    private bool mediaVideoRepeat;
+    private int mediaVideoLastVolume = 100;
+    private const long mediaSeekStepMs = 5000;
+    private const int mediaVolumeStep = 5;
     private bool resizerHovered;
     private bool resizerDragging;
 
@@ -331,10 +376,14 @@ public partial class WindowChat : Window {
 
 
     private void Closed_Unsubscribe () {
+        StopMediaVideo();
+        FileTransfers.Clear();
+        VideoThumbnails.ThumbnailReady -= VideoThumbnailReady;
         NetClient.instance.de_Server_Message_Status -= Server_Status_Received;
         NetClient.instance.de_File_Server -= Server_Status_Received;
         NetClient.instance.de_File_Server_Finished -= Server_Status_Received;
         NetClient.instance.de_File_Received -= File_Received;
+        NetClient.instance.de_File_Transfer -= File_Transfer;
 
         NetClient.instance.de_PacketSendProgress_Shared -= Server_Status_File_Sending;
         NetClient.instance.de_PacketReadProgress_Shared -= Server_Status_File_Receiving;
@@ -450,7 +499,10 @@ public partial class WindowChat : Window {
         }
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
 
+        StopMediaVideo();
+        ResetMediaVideoPanel();
         mediaViewerPath = path;
+        mediaVideoPath = isVideo ? path : null;
         mediaViewerName = string.IsNullOrEmpty(name) ? Path.GetFileName(path) : name;
         mediaViewerBitmap = null;
         Media_Name_Text.Text = mediaViewerName;
@@ -464,6 +516,7 @@ public partial class WindowChat : Window {
             Media_Image.Source = null;
             Media_Image.IsVisible = false;
             Media_Video_Panel.IsVisible = true;
+            StartMediaVideo(path);
         } else {
             Media_Video_Panel.IsVisible = false;
             try {
@@ -480,10 +533,10 @@ public partial class WindowChat : Window {
             } catch {
                 Media_Image.Source = null;
                 Media_Image.IsVisible = false;
-                Media_Video_Note.Text = "Could not display this file.";
-                Media_Video_Panel.IsVisible = true;
+                ShowMediaVideoFallback("Could not display this file.");
             }
         }
+        UpdateMediaPanelSize();
 
         OpenOverlay(Media_Overlay, Media_Panel);
     }
@@ -497,6 +550,10 @@ public partial class WindowChat : Window {
 
         string name = info?.name ?? info?.login ?? NetClient.instance.Config.login ?? "Avatar";
         if (string.IsNullOrWhiteSpace(name)) name = "Avatar";
+
+        StopMediaVideo();
+        ResetMediaVideoPanel();
+        mediaVideoPath = null;
 
         Bitmap? bitmap = Avatar.TryBitmap(base64 ?? info?.avatar);
         if (bitmap is null) {
@@ -525,15 +582,571 @@ public partial class WindowChat : Window {
         Media_Copy_MenuItem.IsEnabled = bitmap is not null;
         Media_OpenExternal_MenuItem.IsEnabled = false;
         Media_OpenFolder_MenuItem.IsEnabled = false;
+        UpdateMediaPanelSize();
         OpenOverlay(Media_Overlay, Media_Panel);
     }
 
     private void CloseMediaViewer () {
         CloseOverlay(Media_Overlay);
+        StopMediaVideo();
+        mediaVideoPath = null;
         Media_Image.Source = null;
         mediaViewerBitmap = null;
         mediaViewerPath = null;
     }
+
+
+    // ---------------------------------------------------------------- video playback
+
+    private void StartMediaVideo (string path) {
+        Media_Video_Host.Child = null;
+        Media_Video_Host.Width = double.NaN;
+        Media_Video_Host.Height = double.NaN;
+        Media_Video_Host.IsVisible = true;
+        Media_Video_Controls.IsVisible = true;
+        Media_Video_Fallback.IsVisible = false;
+        Media_Video_Time_Text.Text = "0:00 / 0:00";
+        mediaVideoWidth = 16;
+        mediaVideoHeight = 9;
+        pendingVideoResumeMs = 0;
+        SetMediaPlayIcon(playing: true);
+
+        bool hasMemory = false;
+        (long timeMs, int volume) memory = default;
+        string pathKey = MediaVideoKey(path);
+        if (mediaVideoMemory.TryGetValue(pathKey, out memory)) hasMemory = true;
+
+        VideoPlayerSession session = new VideoPlayerSession();
+        if (hasMemory) {
+            session.Volume = memory.volume;
+            pendingVideoResumeMs = Math.Max(0, memory.timeMs);
+        }
+        session.PlayingChanged += () => {
+            if (Dispatcher.UIThread.CheckAccess()) UpdateMediaVideoState(session);
+            else Dispatcher.UIThread.Post(() => UpdateMediaVideoState(session));
+        };
+        session.TimeChanged += () => {
+            if (Dispatcher.UIThread.CheckAccess()) UpdateMediaVideoTime(session);
+            else Dispatcher.UIThread.Post(() => UpdateMediaVideoTime(session));
+        };
+        session.VideoSizeChanged += (width, height) => {
+            Dispatcher.UIThread.Post(() => {
+                if (!ReferenceEquals(mediaVideoSession, session)) return;
+                if (width < 2 || height < 2) return;
+                /// LibVLC re-negotiates the decoded output format right after
+                /// a (re)start: e.g. a 1080p stream is first reported as
+                /// 1920x1088 and then 1920x1090, which after downscaling
+                /// differs by a pixel or two. Treat those tiny changes as the
+                /// same video, otherwise the panel resizes for a frame.
+                bool sameVideo = mediaVideoWidth >= 2 && mediaVideoHeight >= 2
+                    && Math.Abs(width - mediaVideoWidth) <= Math.Max(4, mediaVideoWidth / 200)
+                    && Math.Abs(height - mediaVideoHeight) <= Math.Max(4, mediaVideoHeight / 200);
+                if (sameVideo) return;
+                mediaVideoWidth = width;
+                mediaVideoHeight = height;
+                UpdateMediaVideoLayout();
+            });
+        };
+        session.Failed += message => {
+            Dispatcher.UIThread.Post(() => {
+                if (!ReferenceEquals(mediaVideoSession, session)) return;
+                ShowMediaVideoFallback(string.IsNullOrWhiteSpace(message)
+                    ? "In-app video playback is not available."
+                    : "In-app video playback failed: " + message);
+            });
+        };
+        session.Ended += () => {
+            if (Dispatcher.UIThread.CheckAccess()) HandleMediaVideoEnded(session);
+            else Dispatcher.UIThread.Post(() => HandleMediaVideoEnded(session));
+        };
+
+        mediaVideoSession = session;
+        Media_Video_Host.Child = session.Surface;
+        UpdateMediaRepeatUi();
+
+        if (!session.Initialize(path, out string? error)) {
+            ShowMediaVideoFallback(string.IsNullOrWhiteSpace(error)
+                ? "In-app video playback is not available."
+                : "In-app video playback is not available: " + error);
+            return;
+        }
+
+        SyncMediaVolume(session);
+        UpdateMediaVideoState(session);
+        UpdateMediaVideoTime(session);
+        Dispatcher.UIThread.Post(UpdateMediaVideoLayout, DispatcherPriority.Loaded);
+    }
+
+
+    private static string MediaVideoKey (string path) {
+        try { return Path.GetFullPath(path); } catch { return path; }
+    }
+
+
+    private const double MediaVideoChromeHeight = 76; // padding (4+10) + controls 24 + inner gap 6 + title gap 4 + title 28
+    private const double MediaVideoChromeWidth = 20;  // horizontal padding (10+10)
+
+
+    private void UpdateMediaPanelSize () {
+        if (!Media_Video_Panel.IsVisible) {
+            Media_Panel.Width = double.NaN;
+            Media_Panel.Height = double.NaN;
+            Media_Panel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+            Media_Panel.Margin = new Thickness(30);
+            Media_Panel.Padding = new Thickness(10);
+            return;
+        }
+        double availWidth = Bounds.Width > 0 ? Bounds.Width : ClientSize.Width;
+        double availHeight = Bounds.Height > 0 ? Bounds.Height : ClientSize.Height;
+        if (availWidth < 10 || availHeight < 10) return;
+
+        /// The media tab (video, controls and title) must fit inside roughly
+        /// 80% of the window, and inside the overlay after its header offset
+        /// and margins. The overlay starts 40px below the top and the panel
+        /// keeps 30px margins, so 100px are unavailable vertically.
+        double maxPanelWidth = Math.Min(Math.Round(availWidth * 0.8), availWidth - 60);
+        double maxPanelHeight = Math.Min(Math.Round(availHeight * 0.8), availHeight - 100);
+        if (maxPanelWidth < 120) maxPanelWidth = Math.Max(120, availWidth - 10);
+        if (maxPanelHeight < 120) maxPanelHeight = Math.Max(60, availHeight - 100);
+
+        /// Center the viewer in the content area, like the other tabs.
+        Media_Panel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        Media_Panel.Margin = new Thickness(30);
+        Media_Panel.Padding = new Thickness(10, 4, 10, 10);
+
+        if (Media_Video_Fallback.IsVisible) {
+            Media_Video_Host.Width = double.NaN;
+            Media_Video_Host.Height = double.NaN;
+            Media_Panel.Width = Math.Min(420, maxPanelWidth);
+            Media_Panel.Height = double.NaN;
+            return;
+        }
+
+        /// Size the picture to the largest area the tab leaves for it, keeping
+        /// the video aspect ratio. The panel then hugs the picture exactly:
+        /// controls and title sit directly underneath, same width, no slack.
+        double maxVideoWidth = Math.Max(2, maxPanelWidth - MediaVideoChromeWidth);
+        double maxVideoHeight = Math.Max(2, maxPanelHeight - MediaVideoChromeHeight);
+        double aspect = mediaVideoWidth >= 2 && mediaVideoHeight >= 2
+            ? (double)mediaVideoWidth / mediaVideoHeight
+            : 16.0 / 9.0;
+        double videoWidth = maxVideoWidth;
+        double videoHeight = videoWidth / aspect;
+        if (videoHeight > maxVideoHeight) {
+            videoHeight = maxVideoHeight;
+            videoWidth = videoHeight * aspect;
+        }
+        videoWidth = Math.Max(2, Math.Round(videoWidth));
+        videoHeight = Math.Max(2, Math.Round(videoHeight));
+        if (videoWidth > maxVideoWidth) videoWidth = Math.Max(2, Math.Floor(maxVideoWidth));
+        if (videoHeight > maxVideoHeight) videoHeight = Math.Max(2, Math.Floor(maxVideoHeight));
+
+        Media_Video_Host.Width = videoWidth;
+        Media_Video_Host.Height = videoHeight;
+        Media_Panel.Width = videoWidth + MediaVideoChromeWidth;
+        Media_Panel.Height = double.NaN;
+    }
+
+
+    private void UpdateMediaVideoLayout () {
+        if (!Media_Video_Panel.IsVisible || Media_Video_Fallback.IsVisible) return;
+        UpdateMediaPanelSize();
+    }
+
+
+    private void Window_OverlayKeyDown (object? sender, KeyEventArgs e) {
+        if (e.Key == Key.Escape) {
+            if (Dialog_Overlay.IsVisible) { CloseDialog(); e.Handled = true; return; }
+            if (Tabs_Overlay.IsVisible) { CloseTabsLayer(); e.Handled = true; return; }
+            if (UsersOverlay.IsVisible) { CloseOverlay(UsersOverlay); e.Handled = true; return; }
+            if (Media_Overlay.IsVisible) { CloseMediaViewer(); e.Handled = true; return; }
+            return;
+        }
+
+        if (e.Key != Key.Enter) return;
+
+        if (Dialog_Overlay.IsVisible) {
+            if (dialogSubmit is not null) {
+                bool confirm = e.Source is not TextBox input ||
+                    !input.AcceptsReturn || e.KeyModifiers.HasFlag(KeyModifiers.Control);
+                if (!confirm) return;
+                e.Handled = true;
+                DialogConfirm_OnClicked(sender, new RoutedEventArgs());
+            } else if (dialogAction is not null) {
+                e.Handled = true;
+                DialogConfirm_OnClicked(sender, new RoutedEventArgs());
+            }
+            return;
+        }
+
+        if (Tabs_Overlay.IsVisible && Account_Tab.IsVisible &&
+            e.KeyModifiers == KeyModifiers.None && IsTextInputSource(e.Source)) {
+            e.Handled = true;
+            AccountSave_OnClicked(sender, new RoutedEventArgs());
+        }
+    }
+
+
+    private static bool IsTextInputSource (object? source) {
+        if (source is not Visual visual) return false;
+        return visual is TextBox || visual.FindAncestorOfType<TextBox>() is not null;
+    }
+
+
+    private void SetMediaPlayIcon (bool playing) {
+        Media_Video_Play_Icon.IsVisible = !playing;
+        Media_Video_Pause_Icon.IsVisible = playing;
+    }
+
+
+    private void Window_MediaKeyDown (object? sender, KeyEventArgs e) {
+        if (!Media_Overlay.IsVisible || Tabs_Overlay.IsVisible || UsersOverlay.IsVisible ||
+            Dialog_Overlay.IsVisible || e.KeyModifiers != KeyModifiers.None) return;
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null || Media_Video_Fallback.IsVisible) return;
+
+        switch (e.Key) {
+            case Key.Left:
+                SeekMediaBy(session, -mediaSeekStepMs);
+                e.Handled = true;
+                break;
+            case Key.Right:
+                SeekMediaBy(session, mediaSeekStepMs);
+                e.Handled = true;
+                break;
+            case Key.Up:
+                AdjustMediaVolume(session, mediaVolumeStep);
+                e.Handled = true;
+                break;
+            case Key.Down:
+                AdjustMediaVolume(session, -mediaVolumeStep);
+                e.Handled = true;
+                break;
+            case Key.Space:
+                session.TogglePlayPause();
+                UpdateMediaVideoState(session);
+                e.Handled = true;
+                break;
+        }
+    }
+
+
+    private void SeekMediaBy (VideoPlayerSession session, long deltaMilliseconds) {
+        if (!ReferenceEquals(mediaVideoSession, session)) return;
+        long length = session.Length;
+        bool ended = session.HasEnded;
+        long current = ended ? length : session.Time;
+        long target = current + deltaMilliseconds;
+        if (length > 0) target = Math.Clamp(target, 0, length);
+        else target = Math.Max(0, target);
+        if (ended && target >= length) return;
+
+        session.Time = target;
+        updatingVideoSeek = true;
+        try {
+            Media_Video_Seek_Slider.Maximum = Math.Max(1, length);
+            Media_Video_Seek_Slider.Value = Math.Clamp(target, 0, Math.Max(1, length));
+        } finally {
+            updatingVideoSeek = false;
+        }
+        Media_Video_Time_Text.Text = $"{FormatMediaTime(target)} / {FormatMediaTime(length)}";
+    }
+
+
+    private void SetMediaVolume (VideoPlayerSession session, int value) {
+        value = Math.Clamp(value, 0, 100);
+        if (value > 0) mediaVideoLastVolume = value;
+        if (session.Volume != value) session.Volume = value;
+        updatingVideoVolume = true;
+        try {
+            Media_Video_Volume_Slider.Value = value;
+        } finally {
+            updatingVideoVolume = false;
+        }
+        UpdateMediaVolumeUi(value);
+    }
+
+
+    private void UpdateMediaVolumeUi (int volume) {
+        bool muted = volume <= 0;
+        Media_Video_Volume_Wave_Path.IsVisible = !muted;
+        Media_Video_Volume_Mute_Path.IsVisible = muted;
+    }
+
+
+    private void AdjustMediaVolume (VideoPlayerSession session, int delta) {
+        if (!ReferenceEquals(mediaVideoSession, session)) return;
+        SetMediaVolume(session, session.Volume + delta);
+    }
+
+
+    private void SyncMediaVolume (VideoPlayerSession session) {
+        int value = Math.Clamp(session.Volume, 0, 100);
+        if (value > 0) mediaVideoLastVolume = value;
+        updatingVideoVolume = true;
+        try {
+            Media_Video_Volume_Slider.Value = value;
+        } finally {
+            updatingVideoVolume = false;
+        }
+        UpdateMediaVolumeUi(value);
+    }
+
+
+    private void MediaVideoVolume_ValueChanged (object? sender, RangeBaseValueChangedEventArgs e) {
+        if (updatingVideoVolume) return;
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null) return;
+        int value = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
+        if (session.Volume != value) session.Volume = value;
+        if (value > 0) mediaVideoLastVolume = value;
+        UpdateMediaVolumeUi(value);
+    }
+
+
+    private void MediaVideoMute_OnClicked (object? sender, RoutedEventArgs e) {
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null) return;
+        if (session.Volume > 0) {
+            mediaVideoLastVolume = session.Volume;
+            SetMediaVolume(session, 0);
+        } else {
+            SetMediaVolume(session, mediaVideoLastVolume > 0 ? mediaVideoLastVolume : 100);
+        }
+    }
+
+
+    private void UpdateMediaRepeatUi () {
+        Media_Video_Repeat_Button.Classes.Set("active", mediaVideoRepeat);
+    }
+
+
+    private void MediaVideoRepeat_OnClicked (object? sender, RoutedEventArgs e) {
+        mediaVideoRepeat = !mediaVideoRepeat;
+        UpdateMediaRepeatUi();
+        VideoPlayerSession? session = mediaVideoSession;
+        if (mediaVideoRepeat && session is not null && session.HasEnded) {
+            session.Play();
+            UpdateMediaVideoState(session);
+        }
+    }
+
+
+    private void HandleMediaVideoEnded (VideoPlayerSession session) {
+        if (!ReferenceEquals(mediaVideoSession, session)) return;
+        if (mediaVideoRepeat) {
+            session.Play();
+            UpdateMediaVideoState(session);
+            return;
+        }
+        SetMediaPlayIcon(playing: false);
+        UpdateMediaVideoTime(session);
+    }
+
+
+    private void MediaVideoSurface_OnPressed (object? sender, PointerPressedEventArgs e) {
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null || Media_Video_Fallback.IsVisible) return;
+        if (!e.GetCurrentPoint(Media_Video_Host).Properties.IsLeftButtonPressed) return;
+        session.TogglePlayPause();
+        UpdateMediaVideoState(session);
+        e.Handled = true;
+    }
+
+
+    private void UpdateMediaVideoState (VideoPlayerSession session) {
+        if (!ReferenceEquals(mediaVideoSession, session)) return;
+        SetMediaPlayIcon(session.IsPlaying);
+    }
+
+
+    private void TryApplyPendingVideoResume (VideoPlayerSession session) {
+        if (pendingVideoResumeMs <= 0) return;
+        long length = session.Length;
+        if (length <= 0) return;
+        long target = Math.Min(pendingVideoResumeMs, Math.Max(0, length - 1000));
+        pendingVideoResumeMs = 0;
+        if (target > 0) session.Time = target;
+    }
+
+
+    private void UpdateMediaVideoTime (VideoPlayerSession session) {
+        if (!ReferenceEquals(mediaVideoSession, session)) return;
+        TryApplyPendingVideoResume(session);
+        long length = session.Length;
+        bool ended = session.HasEnded;
+        long time = ended ? length : session.Time;
+        double maximum = Math.Max(1, length);
+        updatingVideoSeek = true;
+        try {
+            Media_Video_Seek_Slider.Maximum = maximum;
+            if (!videoSeekDragging)
+                Media_Video_Seek_Slider.Value = ended ? maximum : Math.Clamp(time, 0, maximum);
+        } finally {
+            updatingVideoSeek = false;
+        }
+        long shown = videoSeekDragging ? (long)Media_Video_Seek_Slider.Value : time;
+        Media_Video_Time_Text.Text = $"{FormatMediaTime(shown)} / {FormatMediaTime(length)}";
+    }
+
+
+    private static string FormatMediaTime (long milliseconds) {
+        if (milliseconds < 0) milliseconds = 0;
+        long totalSeconds = milliseconds / 1000;
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        return hours > 0
+            ? $"{hours}:{minutes:00}:{seconds:00}"
+            : $"{minutes}:{seconds:00}";
+    }
+
+
+    private void EndMediaVideoSeekDrag () {
+        if (!videoSeekDragging) return;
+        videoSeekDragging = false;
+        videoSeekTimer.Stop();
+        videoSeekPending = false;
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null) return;
+        long target = (long)Math.Max(0, Media_Video_Seek_Slider.Value);
+        long length = session.Length;
+        if (length > 0) target = Math.Min(target, length);
+        session.Time = target;
+        UpdateMediaVideoTime(session);
+    }
+
+
+    private void MediaVideoSeek_ValueChanged (object? sender, RangeBaseValueChangedEventArgs e) {
+        if (updatingVideoSeek) return;
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null) return;
+        long target = (long)Math.Max(0, e.NewValue);
+        long length = session.Length;
+        if (length > 0) target = Math.Min(target, length);
+        Media_Video_Time_Text.Text = $"{FormatMediaTime(target)} / {FormatMediaTime(length)}";
+
+        if (videoSeekDragging) {
+            /// Coalesce rapid drag updates into periodic keyframe seeks so
+            /// the preview frame keeps up with the handle.
+            videoSeekPendingTarget = target;
+            videoSeekPending = true;
+            if (!videoSeekTimer.IsEnabled) videoSeekTimer.Start();
+            return;
+        }
+
+        videoSeekPending = false;
+        videoSeekTimer.Stop();
+        session.Time = target;
+    }
+
+
+    private void FlushVideoSeekPreview () {
+        VideoPlayerSession? session = mediaVideoSession;
+        if (!videoSeekDragging || session is null) {
+            videoSeekTimer.Stop();
+            videoSeekPending = false;
+            return;
+        }
+        if (!videoSeekPending) {
+            videoSeekTimer.Stop();
+            return;
+        }
+        videoSeekPending = false;
+        session.SeekPreview(videoSeekPendingTarget);
+    }
+
+
+    private void MediaVideoPlayPause_OnClicked (object? sender, RoutedEventArgs e) {
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null) return;
+        session.TogglePlayPause();
+        UpdateMediaVideoState(session);
+    }
+
+
+    private void ResetMediaVideoPanel () {
+        Media_Video_Host.Child = null;
+        Media_Video_Host.IsVisible = true;
+        Media_Video_Controls.IsVisible = true;
+        Media_Video_Fallback.IsVisible = false;
+        Media_Video_Note.Text = "In-app video playback is not available.";
+        SetMediaPlayIcon(playing: true);
+        Media_Video_Time_Text.Text = "0:00 / 0:00";
+        videoSeekTimer.Stop();
+        videoSeekPending = false;
+        updatingVideoSeek = true;
+        try {
+            Media_Video_Seek_Slider.Maximum = 1;
+            Media_Video_Seek_Slider.Value = 0;
+        } finally {
+            updatingVideoSeek = false;
+        }
+        updatingVideoVolume = true;
+        try {
+            Media_Video_Volume_Slider.Value = 100;
+        } finally {
+            updatingVideoVolume = false;
+        }
+        mediaVideoLastVolume = 100;
+        UpdateMediaVolumeUi(100);
+        UpdateMediaRepeatUi();
+    }
+
+
+    private void ShowMediaVideoFallback (string note) {
+        StopMediaVideo();
+        Media_Video_Host.Child = null;
+        Media_Video_Host.Width = double.NaN;
+        Media_Video_Host.Height = double.NaN;
+        Media_Video_Host.IsVisible = false;
+        Media_Video_Controls.IsVisible = false;
+        Media_Video_Fallback.IsVisible = true;
+        Media_Video_Note.Text = string.IsNullOrWhiteSpace(note)
+            ? "In-app video playback is not available."
+            : note;
+        Media_Video_Panel.IsVisible = true;
+        UpdateMediaPanelSize();
+    }
+
+
+    private void StopMediaVideo () {
+        VideoPlayerSession? session = mediaVideoSession;
+        mediaVideoSession = null;
+        videoSeekTimer.Stop();
+        videoSeekPending = false;
+        pendingVideoResumeMs = 0;
+        if (session is not null) {
+            string? path = mediaVideoPath;
+            if (!string.IsNullOrEmpty(path)) {
+                try {
+                    long length = session.Length;
+                    long time = session.Time;
+                    int volume = Math.Clamp(session.Volume, 0, 100);
+                    string key = MediaVideoKey(path);
+                    if (length <= 0 && mediaVideoMemory.TryGetValue(key, out var existing)) {
+                        /// Player never started (or failed to open): keep the
+                        /// previously remembered position, only update volume.
+                        time = existing.timeMs;
+                    } else if (length > 0 && time >= length - 1000) {
+                        time = 0;
+                    }
+                    mediaVideoMemory[key] = (Math.Max(0, time), volume);
+                } catch { }
+            }
+            try { session.Dispose(); } catch { }
+        }
+        Media_Video_Host.Child = null;
+        videoSeekDragging = false;
+        Media_Video_Time_Text.Text = "0:00 / 0:00";
+        updatingVideoSeek = true;
+        try {
+            Media_Video_Seek_Slider.Value = 0;
+        } finally {
+            updatingVideoSeek = false;
+        }
+    }
+
 
     private void MediaBackdrop_OnPressed (object? sender, PointerPressedEventArgs e) {
         CloseMediaViewer();
@@ -588,9 +1201,20 @@ public partial class WindowChat : Window {
     private void Window_PointerPressed (object? sender, PointerPressedEventArgs e) {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         Point position = e.GetPosition(this);
-        if (position.Y > dragAreaHeight) return;
+        double headerBottom = dragAreaHeight;
+        if (Room_Header.TranslatePoint(new Point(0, Room_Header.Bounds.Height), this) is { } bottom)
+            headerBottom = Math.Max(headerBottom, bottom.Y);
+        if (position.Y > headerBottom) return;
 
         if (IsInteractiveSource(e.Source)) return;
+
+        if (e.ClickCount == 2) {
+            WindowState = WindowState == WindowState.Maximized
+                ? WindowState.Normal
+                : WindowState.Maximized;
+            e.Handled = true;
+            return;
+        }
 
         BeginMoveDrag(e);
         e.Handled = true;
@@ -1329,6 +1953,42 @@ public partial class WindowChat : Window {
     }
 
 
+    private void File_Transfer (Guid roomGuid, Guid fileGuid, FileTransferPhase phase,
+        FileTransferStatus status, long done, long total) {
+        Dispatcher.UIThread.Post(() => {
+            FileTransfers.Update(fileGuid, phase, status, done, total);
+            if (status == FileTransferStatus.Progress) return;
+            /// Rows update their progress bar in place; only terminal states
+            /// need a rebuilt row (download button or actual preview).
+            RefreshDisplayedFileByGuid(roomGuid, fileGuid);
+        });
+    }
+
+
+    private void RefreshDisplayedFileByGuid (Guid roomGuid, Guid fileGuid) {
+        if (selectedRoom is null || selectedRoom.guid != roomGuid) return;
+        int index = FindDisplayedIndex(fileGuid);
+        if (index < 0) return;
+        if (displayedMessages[index] is Packet_File_Server file)
+            RefreshDisplayedFileMessage(index, file);
+    }
+
+
+    private void VideoThumbnailReady (string path) {
+        Dispatcher.UIThread.Post(() => {
+            if (selectedRoom is null || string.IsNullOrEmpty(path)) return;
+            for (int i = displayedMessages.Count - 1; i >= 0; i--) {
+                if (displayedMessages[i] is not Packet_File_Server file) continue;
+                string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
+                if (string.IsNullOrWhiteSpace(name)) name = "file";
+                string filePath = Dirs.chatFileMessagePath(file.roomGuid.ToString(), file.guid, name);
+                if (!string.Equals(filePath, path, StringComparison.OrdinalIgnoreCase)) continue;
+                RefreshDisplayedFileMessage(i, file);
+            }
+        });
+    }
+
+
     /// Rebuild a single displayed message row in place (e.g. a file message
     /// whose image just became available) while keeping the viewport anchored
     /// to the same content.
@@ -1582,6 +2242,7 @@ public partial class WindowChat : Window {
     private Slider? styleFontScaleSlider;
     private TextBlock? styleFontScaleValue;
     private bool loadingStyleBoxes;
+    private bool updatingStylePalette;
 
     private void BuildSettingsPanel () {
         CheckBox showOriginalSize = new CheckBox {
@@ -1601,6 +2262,61 @@ public partial class WindowChat : Window {
             if (selectedRoom is not null) RefreshMessages(resetScroll: false);
         };
         Settings_Fields_Panel.Children.Add(showOriginalSize);
+
+        Grid autoDownloadRow = new Grid {
+            ColumnDefinitions = new ColumnDefinitions("160,*,Auto"),
+            ColumnSpacing = 8,
+            Margin = new Thickness(0, 0, 0, 6),
+        };
+        TextBlock autoDownloadLabel = new TextBlock {
+            Text = "Auto-download limit",
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Foreground = new SolidColorBrush(VoidStyle.ParseColor(VoidStyle.instance.Support, Colors.Gray)),
+        };
+        Grid.SetColumn(autoDownloadLabel, 0);
+        autoDownloadRow.Children.Add(autoDownloadLabel);
+
+        long defaultLimitMb = Math.Max(0, NetClient.instance.Config.autoDownloadMaxFileSizeLimit / (1024L * 1024L));
+        TextBox autoDownloadBox = new TextBox {
+            Text = defaultLimitMb.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Height = 30,
+            Padding = new Thickness(8, 4, 0, 0),
+        };
+        SetAutomation(autoDownloadBox, "Config_AutoDownloadLimit_Box");
+        ToolTip.SetTip(autoDownloadBox, "Files up to this size download automatically. Larger files wait for a manual download.");
+        Grid.SetColumn(autoDownloadBox, 1);
+        autoDownloadRow.Children.Add(autoDownloadBox);
+
+        TextBlock autoDownloadUnit = new TextBlock {
+            Text = "MB",
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+            Foreground = new SolidColorBrush(VoidStyle.ParseColor(VoidStyle.instance.Support, Colors.Gray)),
+        };
+        Grid.SetColumn(autoDownloadUnit, 2);
+        autoDownloadRow.Children.Add(autoDownloadUnit);
+
+        autoDownloadBox.TextChanged += (_, _) => {
+            if (NetClient.instance.Config is null) return;
+            string text = autoDownloadBox.Text?.Trim() ?? string.Empty;
+            if (!double.TryParse(text, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double mb) ||
+                double.IsNaN(mb) || double.IsInfinity(mb) || mb < 0) {
+                Style_Status_Text.Text = $"Invalid auto-download limit: {text}";
+                return;
+            }
+            long maxMb = NetConfig.maxFileSize / (1024L * 1024L);
+            if (mb > maxMb) {
+                Style_Status_Text.Text = $"Auto-download limit must be at most {maxMb} MB";
+                return;
+            }
+            long bytes = (long)Math.Round(mb * 1024d * 1024d);
+            if (NetClient.instance.Config.autoDownloadMaxFileSizeLimit == bytes) return;
+            NetClient.instance.Config.autoDownloadMaxFileSizeLimit = bytes;
+            NetClient.instance.Config.Save();
+            Style_Status_Text.Text = "Settings saved";
+            NetClient.instance.AutoDownloadPendingFiles();
+        };
+        Settings_Fields_Panel.Children.Add(autoDownloadRow);
 
         Grid scaleRow = new Grid {
             ColumnDefinitions = new ColumnDefinitions("160,*,Auto"),
@@ -1648,7 +2364,7 @@ public partial class WindowChat : Window {
             if (Math.Abs(VoidStyle.instance.FontScale - value) < 0.0005) return;
             VoidStyle.instance.FontScale = value;
             App.RefreshStyle();
-            Style_Status_Text.Text = "Unsaved changes";
+            SaveStyleAutomatically();
         };
         styleFontScaleSlider = scaleSlider;
         styleFontScaleValue = scaleValue;
@@ -1702,21 +2418,41 @@ public partial class WindowChat : Window {
 
             StyleField captured = field;
             box.TextChanged += (_, _) => {
-                if (loadingStyleBoxes) return;
+                if (loadingStyleBoxes || updatingStylePalette) return;
                 string text = box.Text?.Trim() ?? string.Empty;
                 if (!VoidStyle.IsValidColor(text)) {
                     Style_Status_Text.Text = $"Invalid color: {text}";
                     return;
                 }
+                string current = captured.Get(VoidStyle.instance);
+                if (string.Equals(current, text, StringComparison.Ordinal)) return;
                 Color color = Color.Parse(text);
+                /// Don't rewrite/save for a spelling variant of the same colour
+                /// (e.g. typed "Red" when the stored value is already the same).
+                if (VoidStyle.IsValidColor(current) &&
+                    VoidStyle.ParseColor(current, Colors.Transparent) == color)
+                    return;
                 swatch.Background = new SolidColorBrush(color);
-                palette.Color = color;
+                if (palette.Color != color) {
+                    updatingStylePalette = true;
+                    try {
+                        palette.Color = color;
+                    } finally {
+                        updatingStylePalette = false;
+                    }
+                }
                 captured.Set(VoidStyle.instance, text);
                 App.RefreshStyle();
-                Style_Status_Text.Text = "Unsaved changes";
+                SaveStyleAutomatically();
             };
             palette.ColorChanged += (_, e) => {
-                string hex = e.NewColor.ToString();
+                if (loadingStyleBoxes || updatingStylePalette) return;
+                /// Color.ToString() returns named colors for exact matches (e.g. "White"),
+                /// which would rewrite the stored text; emit canonical hex instead.
+                Color c = e.NewColor;
+                string hex = c.A == 255
+                    ? $"#{c.R:X2}{c.G:X2}{c.B:X2}"
+                    : $"#{c.A:X2}{c.R:X2}{c.G:X2}{c.B:X2}";
                 if (!string.Equals(box.Text?.Trim(), hex, StringComparison.OrdinalIgnoreCase))
                     box.Text = hex;
             };
@@ -1758,9 +2494,9 @@ public partial class WindowChat : Window {
         }
     }
 
-    private void StyleSave_OnClicked (object? sender, RoutedEventArgs e) {
+    private void SaveStyleAutomatically () {
         VoidStyle.instance.Save();
-        Style_Status_Text.Text = "Style saved";
+        Style_Status_Text.Text = "Saved automatically";
     }
 
     private void StyleReset_OnClicked (object? sender, RoutedEventArgs e) {
@@ -2018,12 +2754,12 @@ public partial class WindowChat : Window {
         await Status_Clear(token);
     }
 
-    async void Server_Status_File_Sending (string fileName, int received, int length) {
+    async void Server_Status_File_Sending (string fileName, long received, long length) {
         CancellationToken token = ResetStatusClearToken();
         SetStatus(NetConfig.message_fileSending(fileName, received, length));
         await Status_Clear(token);
     }
-    async void Server_Status_File_Receiving (string fileName, int received, int length) {
+    async void Server_Status_File_Receiving (string fileName, long received, long length) {
         CancellationToken token = ResetStatusClearToken();
         SetStatus(NetConfig.message_fileDownloading(fileName, received, length));
         await Status_Clear(token);

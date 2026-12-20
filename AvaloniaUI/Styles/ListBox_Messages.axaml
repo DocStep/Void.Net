@@ -26,8 +26,8 @@
         <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="ListBox.Messages ListBoxItem:pointerover ContentPresenter">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}"/>
-        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="Background" Value="{DynamicResource Brush.Hover}"/>
     </Style>
 
 
