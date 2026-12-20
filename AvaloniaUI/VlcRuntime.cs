@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Runtime.InteropServices;
 using LibVLCSharp.Shared;
 
 namespace AvaloniaUI;
@@ -25,7 +27,7 @@ public static class VlcRuntime {
                 return false;
             }
             try {
-                Core.Initialize();
+                Core.Initialize(BundledLibVlcDirectory());
                 state = 1;
                 error = null;
                 return true;
@@ -36,5 +38,33 @@ public static class VlcRuntime {
                 return false;
             }
         }
+    }
+
+
+    /// <summary>
+    /// The folder the build places LibVLC's native runtime in, next to the exe
+    /// (lib/&lt;rid&gt; on Windows, see AvaloniaUI.csproj). Returns null when that layout is
+    /// not present so LibVLCSharp falls back to its own search (Linux, dev layouts, Mac).
+    /// </summary>
+    private static string? BundledLibVlcDirectory () {
+        string rid;
+        string library;
+        if (OperatingSystem.IsWindows()) {
+            rid = RuntimeInformation.ProcessArchitecture switch {
+                Architecture.X86 => "win-x86",
+                Architecture.Arm64 => "win-arm64",
+                _ => "win-x64",
+            };
+            library = "libvlc.dll";
+        } else if (OperatingSystem.IsMacOS()) {
+            rid = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64";
+            library = "libvlc.dylib";
+        } else {
+            // Linux supports one native LibVLC per process via LD_LIBRARY_PATH; LibVLCSharp
+            // ignores a directory argument there.
+            return null;
+        }
+        string dir = Path.Combine(AppContext.BaseDirectory, "lib", rid);
+        return File.Exists(Path.Combine(dir, library)) ? dir : null;
     }
 }

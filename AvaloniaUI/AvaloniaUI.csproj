@@ -12,6 +12,53 @@
 	<AssemblyName>Void.Net</AssemblyName>
   </PropertyGroup>
 
+  <!-- Clean publish layout: one exe + lib/<rid> (LibVLC native runtime) + _Data (user data).
+       These two are SDK-wide properties and work the same on every platform. -->
+  <PropertyGroup>
+    <!-- Bundle native runtime libs (Skia, HarfBuzz, ANGLE) into the single-file exe; the host
+         extracts them to a private folder on first launch. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Don't copy .pdb files next to the published exe (own or referenced projects). -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishReferencesSymbols>false</PublishReferencesSymbols>
+  </PropertyGroup>
+
+  <!-- LibVLC native runtime on Windows: ship only the architecture being built, under lib/<rid>
+       instead of the package default libvlc/<rid>, and leave out the import .lib files that are
+       only used when linking C++ against LibVLC. VlcRuntime.cs loads it from lib/<rid>. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <_VlcRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_VlcRid>
+    <_VlcRid Condition="'$(_VlcRid)' == ''">win-$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</_VlcRid>
+    <!-- Explicit false first: the package turns every architecture on for AnyCPU builds. -->
+    <VlcWindowsX64Enabled>false</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+    <VlcWindowsX64Enabled Condition="'$(_VlcRid)' == 'win-x64'">true</VlcWindowsX64Enabled>
+    <VlcWindowsX86Enabled Condition="'$(_VlcRid)' == 'win-x86'">true</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled Condition="'$(_VlcRid)' == 'win-arm64'">true</VlcWindowsArm64Enabled>
+    <VlcWindowsX64TargetDir>lib\win-x64</VlcWindowsX64TargetDir>
+    <VlcWindowsX86TargetDir>lib\win-x86</VlcWindowsX86TargetDir>
+    <VlcWindowsArm64TargetDir>lib\win-arm64</VlcWindowsArm64TargetDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <VlcWindowsX64ExcludeFiles Include="libvlc.lib;libvlccore.lib" />
+    <VlcWindowsX86ExcludeFiles Include="libvlc.lib;libvlccore.lib" />
+    <VlcWindowsArm64ExcludeFiles Include="libvlc.lib;libvlccore.lib" />
+  </ItemGroup>
+
+  <!-- Single-file publish silently drops Content .dll files unless they carry
+       ExcludeFromSingleFile=true (they can't be bundled into the exe). Mark the LibVLC payload
+       so it is copied to lib/<rid> next to the exe instead of vanishing. Runs after the VLC
+       package target has created the Content items. -->
+  <Target Name="_KeepVlcOutOfSingleFile" AfterTargets="CollectVlcFilesToCopyWindows">
+    <ItemGroup>
+      <Content Condition="'%(Content.Link)' != '' and $([System.String]::Copy('%(Content.Link)').Replace('\', '/').StartsWith('lib/'))">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </Content>
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <Folder Include="Models\" />
     <AvaloniaResource Include="..\src\**" />

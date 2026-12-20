@@ -10,6 +10,9 @@
 		<SelfContained>false</SelfContained>
 		<RollForward>Major</RollForward>
 		<PublishSingleFile>true</PublishSingleFile>
+		<!-- Don't publish .pdb files next to the exe. -->
+		<CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+		<PublishReferencesSymbols>false</PublishReferencesSymbols>
 		
 		<NoWarn>CS1587,CS1570</NoWarn>
 		

@@ -9,6 +9,9 @@
 	<Version>0.1.0</Version>
     <PackageIcon>icon.png</PackageIcon>
     <ApplicationIcon>src\icon.ico</ApplicationIcon>
+    <!-- Don't copy .pdb files next to the published exe (own or referenced projects). -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishReferencesSymbols>false</PublishReferencesSymbols>
   </PropertyGroup>
 
   <ItemGroup>
