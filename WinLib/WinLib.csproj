@@ -4,9 +4,13 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- Class library: not an application, so Publish is meaningless and fails (NETSDK1099 with single-file). -->
-    <IsPublishable>false</IsPublishable>
   </PropertyGroup>
+
+  <!-- Class library: publishing it can never produce a runnable app. Fail with an actionable
+       message instead of the cryptic NETSDK1099 from PrepareForPublish. -->
+  <Target Name="_RejectLibraryPublish" BeforeTargets="PrepareForPublish">
+    <Error Text="$(MSBuildProjectName) is a class library and cannot be published. Publish an application project instead: in Visual Studio right-click AvaloniaUI (or WinFormUI) in Solution Explorer, choose Publish, and click Publish; for the MAUI target run build-windows.cmd from the repo root." />
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
