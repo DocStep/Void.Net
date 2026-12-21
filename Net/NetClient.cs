@@ -560,10 +560,14 @@ public class NetClient : NetMember {
         }
     }
 
-    public bool AutoDownloadAllowed (long size) {
+    public bool AutoDownloadAllowed (long size, string? fileName = null) {
+        if (size < 0 || size > NetConfig.maxFileSize) return false;
+        /// Shared media with the setting on skip the size limit; everything else
+        /// (and media with the setting off) follows autoDownloadMaxFileSizeLimit.
+        if (Config?.autoDownloadShareMedia == true && NetConfig.isSharedMedia(fileName ?? string.Empty)) return true;
         long limit = Config?.autoDownloadMaxFileSizeLimit ?? 0;
         if (limit < 0) limit = 0;
-        return 0 <= size && size <= limit && size <= NetConfig.maxFileSize;
+        return size <= limit;
     }
 
     private void TryAutoDownload (Room room, Packet_File_Server file) {
@@ -571,9 +575,9 @@ public class NetClient : NetMember {
         /// The host already stores every uploaded file in this process's data
         /// folder; downloading it back from itself would just duplicate IO.
         if (Server.NetServer.IsHosting) return;
-        if (!AutoDownloadAllowed(file.size)) return;
         string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
         if (string.IsNullOrWhiteSpace(name)) name = "file";
+        if (!AutoDownloadAllowed(file.size, name)) return;
         string path = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, name);
         if (File.Exists(path)) return;
         RequestFile(room.guid, file.guid);

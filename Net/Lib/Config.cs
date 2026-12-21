@@ -25,6 +25,10 @@ public class Config {
     /// Files up to this size are downloaded automatically when a file message arrives.
     /// Larger files wait for the user to click download.
     [JsonProperty("autoDownloadMaxFileSizeLimit")] public long autoDownloadMaxFileSizeLimit = 64L * 1024 * 1024;
+    /// Shared media (images, videos and audio files) are downloaded automatically when a
+    /// file message arrives, regardless of the size limit above. Other files still follow
+    /// the limit. When false, media follow the limit as well.
+    [JsonProperty("autoDownloadShareMedia")] public bool autoDownloadShareMedia = true;
 
     /// Temp
     [JsonIgnore] public string newPassword = string.Empty;

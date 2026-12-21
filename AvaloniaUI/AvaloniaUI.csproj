@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <!-- Clean publish layout: one exe + lib/<rid> (LibVLC native runtime) + _Data (user data).
-       These two are SDK-wide properties and work the same on every platform. -->
+       These are SDK-wide properties and work the same on every platform. -->
   <PropertyGroup>
     <!-- Bundle native runtime libs (Skia, HarfBuzz, ANGLE) into the single-file exe; the host
          extracts them to a private folder on first launch. -->
@@ -41,10 +41,77 @@
     <VlcWindowsArm64TargetDir>lib\win-arm64</VlcWindowsArm64TargetDir>
   </PropertyGroup>
 
+  <!-- LibVLC ships ~107 MB of plugins, most for streaming, hardware decode, disc
+       playback and obscure formats the app never opens. Ship only what local video/audio
+       playback (through VLC's in-process frame callbacks) needs: the core libraries,
+       avcodec (+ dav1d for AV1), the demuxers for the video/audio containers the chat
+       plays, the packetizers, chroma converters, audio outputs and the video output
+       modules used by frame callbacks and their Windows fallbacks. -->
   <ItemGroup>
-    <VlcWindowsX64ExcludeFiles Include="libvlc.lib;libvlccore.lib" />
-    <VlcWindowsX86ExcludeFiles Include="libvlc.lib;libvlccore.lib" />
-    <VlcWindowsArm64ExcludeFiles Include="libvlc.lib;libvlccore.lib" />
+    <_VlcRuntimeFiles Include="libvlc.dll" />
+    <_VlcRuntimeFiles Include="libvlccore.dll" />
+    <_VlcRuntimeFiles Include="plugins\codec\libavcodec_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\codec\libdav1d_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\codec\librawvideo_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\demux\libmp4_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\demux\libmkv_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\demux\libavi_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\demux\libasf_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\demux\libwav_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\demux\libogg_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\access\libfilesystem_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_av1_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_copy_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_dirac_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_dts_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_flac_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_h264_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_hevc_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_mlp_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_mpeg4audio_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_mpeg4video_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_mpegaudio_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_mpegvideo_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\packetizer\libpacketizer_vc1_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_output\libvmem_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_output\libvdummy_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_output\libdrawable_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_output\libdirect3d11_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_output\libdirect3d9_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_output\libwingdi_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\d3d11\libdirect3d11_filters_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\d3d9\libdirect3d9_filters_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libchain_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libgrey_yuv_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_10_p010_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_nv12_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_rgb_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_rgb_mmx_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_rgb_sse2_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_yuy2_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_yuy2_mmx_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi420_yuy2_sse2_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi422_i420_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi422_yuy2_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi422_yuy2_mmx_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libi422_yuy2_sse2_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\librv32_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libswscale_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libyuy2_i420_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libyuy2_i422_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\video_chroma\libyuvp_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libadummy_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libafile_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libamem_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libdirectsound_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libmmdevice_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libwasapi_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_output\libwaveout_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_mixer\libfloat_mixer_plugin.dll" />
+    <_VlcRuntimeFiles Include="plugins\audio_mixer\libinteger_mixer_plugin.dll" />
+    <VlcWindowsX64IncludeFiles Include="@(_VlcRuntimeFiles)" />
+    <VlcWindowsX86IncludeFiles Include="@(_VlcRuntimeFiles)" />
+    <VlcWindowsArm64IncludeFiles Include="@(_VlcRuntimeFiles)" />
   </ItemGroup>
 
   <!-- Single-file publish silently drops Content .dll files unless they carry
@@ -60,8 +127,11 @@
   </Target>
 
   <ItemGroup>
-    <Folder Include="Models\" />
     <AvaloniaResource Include="..\src\**" />
+    <AvaloniaXaml Remove="Models\**" />
+    <Compile Remove="Models\**" />
+    <EmbeddedResource Remove="Models\**" />
+    <None Remove="Models\**" />
     <AvaloniaResource Include="..\src\settings.svg" Link="Assets/settings.svg" />
     <AvaloniaResource Include="..\src\users.svg" Link="Assets/users.svg" />
     <AvaloniaResource Include="..\src\send-horizontal.svg" Link="Assets/send-horizontal.svg" />

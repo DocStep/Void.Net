@@ -2263,6 +2263,24 @@ public partial class WindowChat : Window {
         };
         Settings_Fields_Panel.Children.Add(showOriginalSize);
 
+        CheckBox autoDownloadShareMedia = new CheckBox {
+            Content = "Auto-download shared media",
+            IsChecked = NetClient.instance.Config.autoDownloadShareMedia,
+            Margin = new Thickness(0, 0, 0, 6),
+        };
+        SetAutomation(autoDownloadShareMedia, "AutoDownloadShareMedia");
+        ToolTip.SetTip(autoDownloadShareMedia, "Shared images, videos and audio download automatically, regardless of the size limit");
+        autoDownloadShareMedia.IsCheckedChanged += (_, _) => {
+            if (NetClient.instance.Config is null) return;
+            bool value = autoDownloadShareMedia.IsChecked == true;
+            if (NetClient.instance.Config.autoDownloadShareMedia == value) return;
+            NetClient.instance.Config.autoDownloadShareMedia = value;
+            NetClient.instance.Config.Save();
+            Style_Status_Text.Text = "Settings saved";
+            NetClient.instance.AutoDownloadPendingFiles();
+        };
+        Settings_Fields_Panel.Children.Add(autoDownloadShareMedia);
+
         Grid autoDownloadRow = new Grid {
             ColumnDefinitions = new ColumnDefinitions("160,*,Auto"),
             ColumnSpacing = 8,

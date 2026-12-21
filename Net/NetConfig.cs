@@ -230,10 +230,25 @@ public static class NetConfig {
     public static bool isValidPassword (string input) {
         if (string.IsNullOrEmpty(input)) return false;
         if (input.Length < 4) return false;
-        for (int i = 0; i < invalidPasswordCharacters.Count; i++) 
+        for (int i = 0; i < invalidPasswordCharacters.Count; i++)
             if (input.Contains(invalidPasswordCharacters[i])) return false;
 
         return true;
+    }
+
+
+    /// <summary> Image, video and audio extensions: files treated as shared media. </summary>
+    public static readonly string[] mediaExtensions = {
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico",
+        ".mp4", ".webm", ".mov", ".mkv", ".avi", ".m4v", ".wmv",
+        ".mp3", ".wav", ".flac", ".ogg", ".opus", ".aac", ".m4a", ".wma",
+    };
+
+    public static bool isSharedMedia (string fileName) {
+        if (string.IsNullOrEmpty(fileName)) return false;
+        string ext = Path.GetExtension(fileName);
+        if (ext.Length == 0) return false;
+        return Array.IndexOf(mediaExtensions, ext.ToLowerInvariant()) >= 0;
     }
 
 
