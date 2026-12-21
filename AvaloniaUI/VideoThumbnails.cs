@@ -122,15 +122,23 @@ public static class VideoThumbnails {
         height = 0;
         using LibVLC lib = new LibVLC("--no-audio", "--no-video-title-show", "--avcodec-hw=none", "--quiet", "--intf=dummy");
         using Media media = new Media(lib, path, FromType.FromPath);
-        using MediaPlayer player = new MediaPlayer(lib);
         using ThumbnailCapture capture = new ThumbnailCapture(maxWidth, maxHeight);
-        player.EncounteredError += (_, _) => capture.Cancel();
-        player.SetVideoFormatCallbacks(capture.FormatCb, capture.CleanupCb);
-        player.SetVideoCallbacks(capture.LockCb, capture.UnlockCb, capture.DisplayCb);
 
-        if (!player.Play(media)) return null;
-        bool ready = capture.WaitForFrame(8000);
-        try { player.Stop(); } catch { }
+        bool ready;
+        using (MediaPlayer player = new MediaPlayer(lib)) {
+            player.EncounteredError += (_, _) => capture.Cancel();
+            player.SetVideoFormatCallbacks(capture.FormatCb, capture.CleanupCb);
+            player.SetVideoCallbacks(capture.LockCb, capture.UnlockCb, capture.DisplayCb);
+
+            if (!player.Play(media)) return null;
+            ready = capture.WaitForFrame(8000);
+            /// Pause and give frame-threaded decoders time to finish so LibVLC
+            /// does not tear the video output down mid-decode (which makes
+            /// libavcodec log get_buffer() errors).
+            try { player.SetPause(true); } catch { }
+            Thread.Sleep(100);
+            try { player.Stop(); } catch { }
+        }
         if (!ready) return null;
         return capture.GetFrame(out width, out height);
     }
@@ -283,7 +291,9 @@ public static class VideoThumbnails {
 
 
         private void Cleanup (ref IntPtr opaque) {
-            lock (sync) FreeBufferLocked();
+            /// Keep the buffer alive until Dispose (after the native player is
+            /// gone): LibVLC calls Cleanup during video output teardown while
+            /// decoder threads may still ask for a picture buffer.
         }
 
 

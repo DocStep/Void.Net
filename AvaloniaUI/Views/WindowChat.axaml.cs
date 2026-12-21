@@ -97,7 +97,7 @@ public partial class WindowChat : Window {
         };
         PropertyChanged += Window_PropertyChanged;
         SizeChanged += (s, e) => {
-            if (Media_Overlay.IsVisible && Media_Video_Panel.IsVisible) UpdateMediaPanelSize();
+            if (Media_Overlay.IsVisible) UpdateMediaPanelSize();
             if (WindowState == WindowState.Maximized) return;
             resizeReleaseTimer.Stop();
             resizeReleaseTimer.Start();
@@ -591,6 +591,8 @@ public partial class WindowChat : Window {
         StopMediaVideo();
         mediaVideoPath = null;
         Media_Image.Source = null;
+        Media_Image.Width = double.NaN;
+        Media_Image.Height = double.NaN;
         mediaViewerBitmap = null;
         mediaViewerPath = null;
     }
@@ -684,26 +686,29 @@ public partial class WindowChat : Window {
 
 
     private const double MediaVideoChromeHeight = 76; // padding (4+10) + controls 24 + inner gap 6 + title gap 4 + title 28
+    private const double MediaImageChromeHeight = 46; // padding (4+10) + title gap 4 + title 28
     private const double MediaVideoChromeWidth = 20;  // horizontal padding (10+10)
 
 
     private void UpdateMediaPanelSize () {
-        if (!Media_Video_Panel.IsVisible) {
+        if (!Media_Video_Panel.IsVisible && !(Media_Image.IsVisible && mediaViewerBitmap is not null)) {
             Media_Panel.Width = double.NaN;
             Media_Panel.Height = double.NaN;
             Media_Panel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
             Media_Panel.Margin = new Thickness(30);
             Media_Panel.Padding = new Thickness(10);
+            Media_Image.Width = double.NaN;
+            Media_Image.Height = double.NaN;
             return;
         }
         double availWidth = Bounds.Width > 0 ? Bounds.Width : ClientSize.Width;
         double availHeight = Bounds.Height > 0 ? Bounds.Height : ClientSize.Height;
         if (availWidth < 10 || availHeight < 10) return;
 
-        /// The media tab (video, controls and title) must fit inside roughly
-        /// 80% of the window, and inside the overlay after its header offset
-        /// and margins. The overlay starts 40px below the top and the panel
-        /// keeps 30px margins, so 100px are unavailable vertically.
+        /// The media tab (picture, optional controls and title) must fit inside
+        /// roughly 80% of the window, and inside the overlay after its header
+        /// offset and margins. The overlay starts 40px below the top and the
+        /// panel keeps 30px margins, so 100px are unavailable vertically.
         double maxPanelWidth = Math.Min(Math.Round(availWidth * 0.8), availWidth - 60);
         double maxPanelHeight = Math.Min(Math.Round(availHeight * 0.8), availHeight - 100);
         if (maxPanelWidth < 120) maxPanelWidth = Math.Max(120, availWidth - 10);
@@ -713,6 +718,26 @@ public partial class WindowChat : Window {
         Media_Panel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         Media_Panel.Margin = new Thickness(30);
         Media_Panel.Padding = new Thickness(10, 4, 10, 10);
+
+        if (!Media_Video_Panel.IsVisible) {
+            /// Image viewer: resize with the window exactly like the video tab,
+            /// keeping the image aspect ratio. Images are never enlarged past
+            /// their natural size, so small pictures and avatars stay crisp.
+            Bitmap bitmap = mediaViewerBitmap!;
+            double naturalWidth = bitmap.PixelSize.Width;
+            double naturalHeight = bitmap.PixelSize.Height;
+            if (naturalWidth < 1 || naturalHeight < 1) return;
+            double maxImageWidth = Math.Max(2, maxPanelWidth - MediaVideoChromeWidth);
+            double maxImageHeight = Math.Max(2, maxPanelHeight - MediaImageChromeHeight);
+            double scale = Math.Min(1.0, Math.Min(maxImageWidth / naturalWidth, maxImageHeight / naturalHeight));
+            double imageWidth = Math.Max(1, Math.Round(naturalWidth * scale));
+            double imageHeight = Math.Max(1, Math.Round(naturalHeight * scale));
+            Media_Image.Width = imageWidth;
+            Media_Image.Height = imageHeight;
+            Media_Panel.Width = Math.Max(240, imageWidth + MediaVideoChromeWidth);
+            Media_Panel.Height = double.NaN;
+            return;
+        }
 
         if (Media_Video_Fallback.IsVisible) {
             Media_Video_Host.Width = double.NaN;

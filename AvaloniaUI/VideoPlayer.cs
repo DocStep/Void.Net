@@ -552,7 +552,11 @@ public sealed class VideoPlayerSession : IDisposable {
 
 
     private void Cleanup (ref IntPtr opaque) {
-        lock (sync) FreeBufferLocked();
+        /// The frame buffer is intentionally left allocated here. LibVLC calls
+        /// Cleanup while the video output is being torn down, but frame-threaded
+        /// decoders (e.g. H.264) can still ask for a picture buffer afterwards;
+        /// returning a freed/null plane makes them log "get_buffer() failed".
+        /// The buffer is released in Dispose once the native player is gone.
     }
 
 
@@ -592,6 +596,12 @@ public sealed class VideoPlayerSession : IDisposable {
             } catch { }
         }
 
+        /// Let the decoder drain before stopping: calling Stop() while frame
+        /// threads are mid-decode tears the video output down underneath them,
+        /// which makes libavcodec print get_buffer()/thread_get_buffer() errors.
+        try { playerToStop?.SetPause(true); } catch { }
+        if (playerToStop is not null) Thread.Sleep(100);
+
         try { playerToStop?.Stop(); } catch { }
 
         lock (sync) {
@@ -606,6 +616,7 @@ public sealed class VideoPlayerSession : IDisposable {
         try { libToDispose?.Dispose(); } catch { }
 
         lock (sync) {
+            /// Safe to release now: the player and its decoders are gone.
             FreeBufferLocked();
             work = null;
             upload = null;

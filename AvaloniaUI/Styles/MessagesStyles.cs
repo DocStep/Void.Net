@@ -186,8 +186,8 @@ public class MessagesStyles : IDataTemplate {
         if (isImage) {
             var bitmap = Avatar.TryFileBitmap(path);
             if (bitmap is not null) {
-                const double maxWidth = 360;
-                const double maxHeight = 280;
+                const double maxWidth = 520;
+                const double maxHeight = 400;
                 bool originalSize = NetClient.instance?.Config?.showImagesOriginalSize ?? true;
 
                 double naturalWidth = bitmap.Size.Width;
