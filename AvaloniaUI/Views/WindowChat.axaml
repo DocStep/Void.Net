@@ -18,8 +18,9 @@
     <Window.Resources>
         <system:Double x:Key="HeaderHeight">32</system:Double>
         <GridLength x:Key="HeaderHeightL">32</GridLength>
-        <system:Double x:Key="OverlayMarginTop">40</system:Double>
-        <GridLength x:Key="OverlayMarginTopL">40</GridLength>
+        <!-- Root-relative bottom of the top bar (Main content top margin 5 + header 32). -->
+        <system:Double x:Key="OverlayMarginTop">37</system:Double>
+        <GridLength x:Key="OverlayMarginTopL">37</GridLength>
     </Window.Resources>
 
     <Window.Styles>
@@ -162,16 +163,21 @@
             x:Name="Main_Content"
             Margin="5,5,5,5"
             RowDefinitions="Auto,*"
-            RowSpacing="5">
+            RowSpacing="12">
 
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="200" MinWidth="120" MaxWidth="500"/>
-                <ColumnDefinition Width="5"/>
-                <ColumnDefinition Width="*" MinWidth="250"/>
-            </Grid.ColumnDefinitions>
+            <!-- Top bar (menu + room name): kept outside the blur target so
+                 nothing in it is ever blurred. Its columns mirror the content
+                 columns below (kept in sync when the splitter is dragged). -->
+            <Grid x:Name="Top_Bar" Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="200" MinWidth="120" MaxWidth="500"/>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="*" MinWidth="250"/>
+                </Grid.ColumnDefinitions>
 
             <!-- Menu -->
             <Grid
+                Grid.Column="0"
                 Height="{StaticResource HeaderHeight}"
                 ColumnDefinitions="Auto,Auto,*"
                 ColumnSpacing="4"
@@ -229,12 +235,56 @@
                     Click="Account_OnClicked"/>
             </Grid>
 
-            <!-- Left -->
-            <Border
-                x:Name="Left_Frame"
-                Grid.Column="0"
+            <!-- Room Name -->
+            <Grid
+                x:Name="Room_Header"
+                Grid.Column="2">
+
+                <Border
+                    CornerRadius="4"
+                    IsHitTestVisible="False">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="8">
+                        <ContentControl
+                            x:Name="Room_Icon_Host"
+                            VerticalAlignment="Center"/>
+                        <TextBlock
+                            x:Name="Room_Text"
+                            Text="Room"
+                            FontSize="{DynamicResource FontSize.20}"
+                            VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+            </Grid>
+            </Grid>
+
+            <!-- Content region: spans the full app width and the area below the
+                 top bar (into the gap above the frames). Blurring this one target
+                 lets the blur bleed past the frames to the app edges and fade
+                 smoothly in the gap, while the clip keeps the top bar untouched. -->
+            <Grid
+                x:Name="Content_Blur_Clip"
                 Grid.Row="1"
-                Classes="leftFrame">
+                Margin="-5,-12,-5,-5"
+                ClipToBounds="True">
+                <Grid
+                    x:Name="Content_Blur_Target"
+                    Margin="5,12,5,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" MinWidth="120" MaxWidth="500"/>
+                        <ColumnDefinition Width="5"/>
+                        <ColumnDefinition Width="*" MinWidth="250"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left -->
+                    <Border
+                        x:Name="Left_Frame"
+                        Grid.Column="0"
+                        Classes="leftFrame">
 
                 <ListBox
                     x:Name="Rooms_ListView"
@@ -269,7 +319,6 @@
             <Border
                 x:Name="Resizer_Line"
                 Grid.Column="1"
-                Grid.Row="1"
                 Width="1"
                 Margin="0,15"
                 HorizontalAlignment="Center"
@@ -281,45 +330,16 @@
             <GridSplitter
                 x:Name="Resizer"
                 Grid.Column="1"
-                Grid.Row="1"
                 Classes="resizer"
                 ResizeDirection="Columns"
                 ResizeBehavior="PreviousAndNext"
                 PointerEntered="Resizer_PointerEntered"
                 PointerExited="Resizer_PointerExited"/>
 
-            <!-- Room Name -->
-            <Grid
-                x:Name="Room_Header"
-                Grid.Column="2"
-                Grid.Row="0">
-
-                <Border
-                    CornerRadius="4"
-                    IsHitTestVisible="False">
-                    <StackPanel
-                        Orientation="Horizontal"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="8">
-                        <ContentControl
-                            x:Name="Room_Icon_Host"
-                            VerticalAlignment="Center"/>
-                        <TextBlock
-                            x:Name="Room_Text"
-                            Text="Room"
-                            FontSize="{DynamicResource FontSize.20}"
-                            VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Border>
-
-            </Grid>
-
             <!-- Main Right -->
             <Grid
                 x:Name="RightPanel"
                 Grid.Column="2"
-                Grid.Row="1"
                 RowDefinitions="*"
                 DragDrop.AllowDrop="True"
                 DragDrop.Drop="OnDrop"
@@ -435,6 +455,9 @@
                     </Grid>
                 </Border>
 
+            </Grid>
+
+                </Grid>
             </Grid>
 
         </Grid>
@@ -726,7 +749,7 @@
         <Grid
             x:Name="Media_Overlay"
             Panel.ZIndex="1"
-            Margin="0,40,0,0"
+            Margin="0,37,0,0"
             IsVisible="False"
             Background="#CC000000"
             PointerPressed="MediaBackdrop_OnPressed">

@@ -35,6 +35,15 @@ public partial class WindowChat : Window {
     public WindowChat () {
         InitializeComponent();
 
+        /// The top bar mirrors the content columns; keep its left column in
+        /// sync while the grid splitter resizes the rooms pane.
+        ColumnDefinition bodyLeftColumn = Content_Blur_Target.ColumnDefinitions[0];
+        ColumnDefinition topLeftColumn = Top_Bar.ColumnDefinitions[0];
+        bodyLeftColumn.PropertyChanged += (_, e) => {
+            if (e.Property == ColumnDefinition.WidthProperty)
+                topLeftColumn.Width = bodyLeftColumn.Width;
+        };
+
         Media_Video_Seek_Slider.ValueChanged += MediaVideoSeek_ValueChanged;
         /// Tunnel handlers with handledEventsToo so the thumb's own pointer
         /// handling cannot swallow drag start / end.
@@ -228,6 +237,7 @@ public partial class WindowChat : Window {
             return;
         }
         if (e.Key == Key.Escape) {
+            if (MediaOverlayAbovePanels) { CloseMediaViewer(); e.Handled = true; return; }
             if (Dialog_Overlay.IsVisible) { CloseDialog(); e.Handled = true; return; }
             if (Tabs_Overlay.IsVisible) { CloseTabsLayer(); e.Handled = true; return; }
             if (UsersOverlay.IsVisible) { CloseOverlay(UsersOverlay); e.Handled = true; return; }
@@ -329,6 +339,15 @@ public partial class WindowChat : Window {
     private int loadingFrame;
     private static readonly string[] loadingSpinnerFrames = { "/", "-", "\\", "|" };
     private readonly BlurEffect contentBlur = new BlurEffect { Radius = 10 };
+
+    /// Panel overlays (Settings/Account tabs, Users, dialogs) live in the
+    /// ZIndex=2 layer; the media viewer normally sits below them.
+    private const int PanelOverlayLayerZIndex = 2;
+    private const int MediaOverlayDefaultZIndex = 1;
+    private const int MediaOverlayTopZIndex = 3;
+    private bool MediaOverlayAbovePanels =>
+        Media_Overlay.IsVisible &&
+        Media_Overlay.GetValue(Panel.ZIndexProperty) > PanelOverlayLayerZIndex;
 
     private string? mediaViewerPath;
     private Bitmap? mediaViewerBitmap;
@@ -474,11 +493,11 @@ public partial class WindowChat : Window {
     private void UpdateContentBlur () {
         bool any = UsersOverlay.IsVisible || Tabs_Overlay.IsVisible ||
                    Media_Overlay.IsVisible || Dialog_Overlay.IsVisible;
-        /// Blur only the content areas so the top menu buttons stay sharp
-        /// and remain usable while an overlay is open.
-        Left_Frame.Effect = any ? contentBlur : null;
-        RightPanel.Effect = any ? contentBlur : null;
-        Room_Header.Effect = any ? contentBlur : null;
+        /// Blur the whole content region below the top bar in one pass so the
+        /// blur bleeds smoothly past the frames to the app edges and into the
+        /// gap above them. The wrapper is clipped at the top-bar edge and does
+        /// not include the top bar, so the menu and room header stay sharp.
+        Content_Blur_Target.Effect = any ? contentBlur : null;
     }
 
     private static void AnimateTabIn (Control panel) {
@@ -538,7 +557,7 @@ public partial class WindowChat : Window {
         }
         UpdateMediaPanelSize();
 
-        OpenOverlay(Media_Overlay, Media_Panel);
+        OpenMediaOverlay();
     }
 
     /// Shows the account tab avatar in the in-app image viewer.
@@ -583,11 +602,22 @@ public partial class WindowChat : Window {
         Media_OpenExternal_MenuItem.IsEnabled = false;
         Media_OpenFolder_MenuItem.IsEnabled = false;
         UpdateMediaPanelSize();
+        OpenMediaOverlay();
+    }
+
+    private void OpenMediaOverlay () {
+        /// The avatar viewer opens from the Account tab (inside the panel
+        /// overlay layer): raise the media layer above it so the image is not
+        /// hidden behind the tab. Closing restores the normal layer.
+        bool abovePanels = Tabs_Overlay.IsVisible || UsersOverlay.IsVisible;
+        Media_Overlay.SetValue(Panel.ZIndexProperty,
+            abovePanels ? MediaOverlayTopZIndex : MediaOverlayDefaultZIndex);
         OpenOverlay(Media_Overlay, Media_Panel);
     }
 
     private void CloseMediaViewer () {
         CloseOverlay(Media_Overlay);
+        Media_Overlay.SetValue(Panel.ZIndexProperty, MediaOverlayDefaultZIndex);
         StopMediaVideo();
         mediaVideoPath = null;
         Media_Image.Source = null;
@@ -781,6 +811,7 @@ public partial class WindowChat : Window {
 
     private void Window_OverlayKeyDown (object? sender, KeyEventArgs e) {
         if (e.Key == Key.Escape) {
+            if (MediaOverlayAbovePanels) { CloseMediaViewer(); e.Handled = true; return; }
             if (Dialog_Overlay.IsVisible) { CloseDialog(); e.Handled = true; return; }
             if (Tabs_Overlay.IsVisible) { CloseTabsLayer(); e.Handled = true; return; }
             if (UsersOverlay.IsVisible) { CloseOverlay(UsersOverlay); e.Handled = true; return; }
@@ -2164,6 +2195,7 @@ public partial class WindowChat : Window {
     }
 
     private void UsersToggle () {
+        if (MediaOverlayAbovePanels) CloseMediaViewer();
         if (Dialog_Overlay.IsVisible) CloseDialog();
         if (Tabs_Overlay.IsVisible && Account_Tab.IsVisible &&
             accountBackTarget == AccountBackTarget.Users) {
@@ -2193,6 +2225,7 @@ public partial class WindowChat : Window {
     // ---------------------------------------------------------------- settings / account tabs
 
     private void Settings_OnClicked (object? sender, RoutedEventArgs e) {
+        if (MediaOverlayAbovePanels) CloseMediaViewer();
         if (Dialog_Overlay.IsVisible) CloseDialog();
         if (Tabs_Overlay.IsVisible && Settings_Tab.IsVisible) {
             accountBackTarget = AccountBackTarget.Chat;
@@ -2204,6 +2237,7 @@ public partial class WindowChat : Window {
     }
 
     private void Account_OnClicked (object? sender, RoutedEventArgs e) {
+        if (MediaOverlayAbovePanels) CloseMediaViewer();
         if (Dialog_Overlay.IsVisible) CloseDialog();
         if (Tabs_Overlay.IsVisible && Account_Tab.IsVisible && viewedAccount is null) {
             CloseAccountLayer();
