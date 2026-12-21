@@ -104,31 +104,55 @@ public sealed class NetServer : NetMember {
         profileRates.TryRemove(c, out _);
     }
 
-    /// Login/registration brute-force throttle per remote address.
+    /// Login/registration brute-force throttle per remote address. Only failed
+    /// attempts count; a successful login resets the window so legitimate
+    /// retries never lock the user out.
     private sealed class LoginWindow { public long WindowStart; public int Count; }
     private readonly Dictionary<IPAddress, LoginWindow> loginAttempts = new();
     private readonly object loginAttemptsLock = new object();
     private const int maxLoginAttempts = 10;
     private const long loginAttemptWindowMs = 60_000;
 
+    private static IPAddress LoginAddress (TcpClient tcpClient) =>
+        (tcpClient.Client.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
+
     private bool IsLoginThrottled (TcpClient tcpClient) {
-        IPAddress address = (tcpClient.Client.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
+        IPAddress address = LoginAddress(tcpClient);
         long now = Environment.TickCount64;
         lock (loginAttemptsLock) {
-            if (loginAttempts.Count > 2048) {
-                List<IPAddress> expired = new List<IPAddress>();
-                foreach (var kv in loginAttempts)
-                    if (now - kv.Value.WindowStart >= loginAttemptWindowMs) expired.Add(kv.Key);
-                for (int i = 0; i < expired.Count; i++) loginAttempts.Remove(expired[i]);
-            }
+            PruneLoginAttempts(now);
+            if (!loginAttempts.TryGetValue(address, out LoginWindow window) ||
+                now - window.WindowStart >= loginAttemptWindowMs)
+                return false;
+            return window.Count >= maxLoginAttempts;
+        }
+    }
+
+    private void LoginAttemptFailed (TcpClient tcpClient) {
+        IPAddress address = LoginAddress(tcpClient);
+        long now = Environment.TickCount64;
+        lock (loginAttemptsLock) {
+            PruneLoginAttempts(now);
             if (!loginAttempts.TryGetValue(address, out LoginWindow window) ||
                 now - window.WindowStart >= loginAttemptWindowMs) {
                 window = new LoginWindow { WindowStart = now, Count = 0 };
                 loginAttempts[address] = window;
             }
             window.Count++;
-            return window.Count > maxLoginAttempts;
         }
+    }
+
+    private void LoginAttemptSucceeded (TcpClient tcpClient) {
+        IPAddress address = LoginAddress(tcpClient);
+        lock (loginAttemptsLock) loginAttempts.Remove(address);
+    }
+
+    private void PruneLoginAttempts (long now) {
+        if (loginAttempts.Count <= 2048) return;
+        List<IPAddress> expired = new List<IPAddress>();
+        foreach (var kv in loginAttempts)
+            if (now - kv.Value.WindowStart >= loginAttemptWindowMs) expired.Add(kv.Key);
+        for (int i = 0; i < expired.Count; i++) loginAttempts.Remove(expired[i]);
     }
 
     public const string Name = "Server";
@@ -356,6 +380,7 @@ public sealed class NetServer : NetMember {
                             break;
                     }
                     LogWarning(NetConfig.message_undefined(packet_ServerMessage_Status.message));
+                    LoginAttemptFailed(tcpClient);
                     await SendMessage(tcpClient, PacketTypes.Login_Refuse, packet_ServerMessage_Status.ToJson());
                 }
                 return;
@@ -578,12 +603,14 @@ public sealed class NetServer : NetMember {
 
                         if (!allowed) {
                             LogWarning(NetConfig.message_passwordChangeRefusedLogin(clientInfo.login));
+                            LoginAttemptFailed(tcpClient);
                             Packet_ServerMessage_Status packet_ServerMessage =
                                 new Packet_ServerMessage_Status(NetConfig.message_passwordChangeRefused);
                             await SendMessage(tcpClient, PacketTypes.Server_Message_Status, packet_ServerMessage.ToJson());
                             return;
                         }
 
+                        LoginAttemptSucceeded(tcpClient);
                         LogInfo(NetConfig.message_passwordChangeAccepted(clientInfo.name));
                         PasswordHasher.Create(packet_PasswordChange_Request.newPassword, out clientInfo.hash, out clientInfo.salt);
                         clientInfo.hashIterations = PasswordHasher.HashIterations;
@@ -607,6 +634,7 @@ public sealed class NetServer : NetMember {
                             await SendMessage_All(PacketTypes.Sync_Server_Logins, Json.ToJson(ClientLoginsSnapshot()));
                             await ConnectClient(tcpClient, clientInfo);
                         } else {
+                            LoginAttemptFailed(tcpClient);
                             Packet_ServerMessage_Status packet_ServerMessage =
                                 new Packet_ServerMessage_Status(NetConfig.message_invalidPassword);
                             await SendMessage(tcpClient, PacketTypes.Login_Refuse, packet_ServerMessage.ToJson());
@@ -1361,6 +1389,7 @@ public sealed class NetServer : NetMember {
     }
 
     public async Task ConnectClient (TcpClient tcpClient, ClientInfo clientInfo) {
+        LoginAttemptSucceeded(tcpClient);
         lock (gate) {
             hostablePending.Remove(tcpClient);
             ClientsLogged[tcpClient] = clientInfo;

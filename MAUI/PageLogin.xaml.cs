@@ -66,7 +66,7 @@ public partial class PageLogin : ContentPage {
         }
     }
     private void LogIn_Send () {
-        LockElement(false);
+        LockElement(true);
 
         Config_Update_Login0();
 
@@ -85,7 +85,7 @@ public partial class PageLogin : ContentPage {
             return;
         }
 
-        LockElement(false);
+        LockElement(true);
         NetClient.instance.Config.login = Login_TextField.Text;
         NetClient.instance.Config.password = Password_TextField.Text;
         NetClient.instance.Config.newPassword = NewPassword_TextField.Text;
@@ -141,6 +141,7 @@ public partial class PageLogin : ContentPage {
     }
 
     private void PasswordChange_Accepted () {
+        LockElement(false);
         NetClient.instance.Config.login = Login_TextField.Text;
         NetClient.instance.Config.password = NewPassword_TextField.Text;
         NetClient.instance.Config.newPassword = string.Empty;

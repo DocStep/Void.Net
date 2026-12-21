@@ -67,7 +67,7 @@ internal partial class FormLogin : NetForm {
         }
     }
     private void LogIn_Send () {
-        LockElement(false);
+        LockElement(true);
         Program.Client.Config.login = Login_TextField.Text;
         Program.Client.Config.password = Password_TextField.Text;
         Program.Client.Config.autoLogin = AutoLogin_CheckBox.Checked;
@@ -80,7 +80,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
-        LockElement(false);
+        LockElement(true);
         Program.Client.Config.login = Login_TextField.Text;
         Program.Client.Config.password = Password_TextField.Text;
         Program.Client.Config.newPassword = NewPassword_TextField.Text;
@@ -170,6 +170,7 @@ internal partial class FormLogin : NetForm {
             return;
         }
 
+        LockElement(false);
         Program.Client.Config.login = Login_TextField.Text;
         Program.Client.Config.password = NewPassword_TextField.Text;
         Program.Client.Config.newPassword = string.Empty;

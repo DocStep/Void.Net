@@ -109,7 +109,7 @@ public partial class WindowLogin : Window {
         }
     }
     private void LogIn_Send () {
-        LockElement(false);
+        LockElement(true);
 
         Config_Update_Login0();
 
@@ -128,7 +128,7 @@ public partial class WindowLogin : Window {
             return;
         }
 
-        LockElement(false);
+        LockElement(true);
         NetClient.instance.Config.login = Login_TextField.Text;
         NetClient.instance.Config.password = Password_TextField.Text;
         NetClient.instance.Config.newPassword = NewPassword_TextField.Text;
@@ -197,6 +197,7 @@ public partial class WindowLogin : Window {
 
     private void PasswordChange_Accepted () {
         RunOnUI(() => {
+            LockElement(false);
             NetClient.instance.Config.login = Login_TextField.Text;
             NetClient.instance.Config.password = NewPassword_TextField.Text;
             NetClient.instance.Config.newPassword = string.Empty;
