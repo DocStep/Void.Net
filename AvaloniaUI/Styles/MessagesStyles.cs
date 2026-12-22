@@ -285,13 +285,20 @@ public class MessagesStyles : IDataTemplate {
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             IsHitTestVisible = false,
-            Child = new TextBlock {
-                Text = "▶",
-                Foreground = Brushes.White,
-                FontSize = 20,
+            Child = new Grid {
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(4, 0, 0, 0),
+                Children = {
+                    new Avalonia.Controls.Shapes.Path {
+                        Width = 14,
+                        Height = 18,
+                        Data = Geometry.Parse("M 0,0 L 14,9 L 0,18 Z"),
+                        Fill = Brushes.White,
+                        Stretch = Stretch.None,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                },
             },
         };
         Grid imageLayer = new Grid {

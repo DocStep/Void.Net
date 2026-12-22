@@ -58,7 +58,7 @@
                     PasswordChar="•"/>
                 <TextBlock
                     Margin="10,0,0,0"
-                    Text="Repeat/change password" />
+                    Text="Repeat password: register / change" />
                 <TextBox
                     x:Name="NewPassword_TextField"
                     Foreground="LightGray"
@@ -93,6 +93,8 @@
                     x:Name="Status_Text"
                     Text="Status..."
                     Foreground="{DynamicResource Brush.Support}"
+                    TextWrapping="Wrap"
+                    TextAlignment="Center"
                     HorizontalAlignment="Center"/>
 
             </StackPanel>

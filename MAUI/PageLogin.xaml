@@ -41,7 +41,7 @@
                 TextColor="LightGray" />
 
             <Label
-                Text="Repeate/new password"
+                Text="Repeat password: register / change"
                 TextColor="LightGray"
                 VerticalOptions="Center" />
             <Entry

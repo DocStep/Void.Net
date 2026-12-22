@@ -60,7 +60,10 @@ public partial class WindowChat : Window {
         videoSeekTimer.Tick += (_, _) => FlushVideoSeekPreview();
         Media_Video_Volume_Slider.ValueChanged += MediaVideoVolume_ValueChanged;
         Media_Video_Host.PointerPressed += MediaVideoSurface_OnPressed;
+        Media_Video_Panel.AddHandler(InputElement.PointerWheelChangedEvent, MediaVideoWheel_OnChanged,
+            RoutingStrategies.Tunnel, handledEventsToo: true);
         Media_Video_Stage.SizeChanged += (_, _) => UpdateMediaVideoLayout();
+        mediaVideoStartTimer.Tick += (_, _) => StartPendingMediaVideo();
 
         Resizer.AddHandler(InputElement.PointerPressedEvent, Resizer_PointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         Resizer.AddHandler(InputElement.PointerReleasedEvent, Resizer_PointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -358,6 +361,8 @@ public partial class WindowChat : Window {
     private bool videoSeekDragging;
     private bool updatingVideoVolume;
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private string? pendingMediaVideoPath;
     private long videoSeekPendingTarget;
     private bool videoSeekPending;
     private long pendingVideoResumeMs;
@@ -535,7 +540,6 @@ public partial class WindowChat : Window {
             Media_Image.Source = null;
             Media_Image.IsVisible = false;
             Media_Video_Panel.IsVisible = true;
-            StartMediaVideo(path);
         } else {
             Media_Video_Panel.IsVisible = false;
             try {
@@ -558,6 +562,7 @@ public partial class WindowChat : Window {
         UpdateMediaPanelSize();
 
         OpenMediaOverlay();
+        if (isVideo) ScheduleMediaVideoStart(path);
     }
 
     /// Shows the account tab avatar in the in-app image viewer.
@@ -629,6 +634,24 @@ public partial class WindowChat : Window {
 
 
     // ---------------------------------------------------------------- video playback
+
+    private void ScheduleMediaVideoStart (string path) {
+        mediaVideoStartTimer.Stop();
+        pendingMediaVideoPath = path;
+        mediaVideoStartTimer.Start();
+    }
+
+
+    private void StartPendingMediaVideo () {
+        mediaVideoStartTimer.Stop();
+        string? path = pendingMediaVideoPath;
+        pendingMediaVideoPath = null;
+        if (string.IsNullOrEmpty(path)) return;
+        if (!Media_Overlay.IsVisible || !Media_Video_Panel.IsVisible) return;
+        if (!string.Equals(mediaVideoPath, path, StringComparison.Ordinal)) return;
+        StartMediaVideo(path);
+    }
+
 
     private void StartMediaVideo (string path) {
         Media_Video_Host.Child = null;
@@ -1010,6 +1033,15 @@ public partial class WindowChat : Window {
     }
 
 
+    private void MediaVideoWheel_OnChanged (object? sender, PointerWheelEventArgs e) {
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null || Media_Video_Fallback.IsVisible) return;
+        if (Math.Abs(e.Delta.Y) < 0.01) return;
+        AdjustMediaVolume(session, e.Delta.Y > 0 ? mediaVolumeStep : -mediaVolumeStep);
+        e.Handled = true;
+    }
+
+
     private void UpdateMediaVideoState (VideoPlayerSession session) {
         if (!ReferenceEquals(mediaVideoSession, session)) return;
         SetMediaPlayIcon(session.IsPlaying);
@@ -1167,6 +1199,8 @@ public partial class WindowChat : Window {
 
 
     private void StopMediaVideo () {
+        mediaVideoStartTimer.Stop();
+        pendingMediaVideoPath = null;
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
         videoSeekTimer.Stop();

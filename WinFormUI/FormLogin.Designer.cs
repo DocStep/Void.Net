@@ -131,7 +131,7 @@ partial class FormLogin {
         NewPasswordText.Name = "NewPasswordText";
         NewPasswordText.Size = new Size(180, 19);
         NewPasswordText.TabIndex = 11;
-        NewPasswordText.Text = "Repeat/New password";
+        NewPasswordText.Text = "Repeat password: register / change";
         // 
         // NewPasswordTextField
         // 

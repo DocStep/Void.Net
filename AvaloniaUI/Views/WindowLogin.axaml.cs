@@ -191,7 +191,13 @@ public partial class WindowLogin : Window {
         RunOnUI(() => {
             LockElement(false);
 
-            Status_Text.Text = message;
+            string login = Login_TextField.Text ?? string.Empty;
+            if (message == NetConfig.message_notRegistered(login)) {
+                Status_Text.Text = "Not registered. Repeat the password above to create the account.";
+                NewPassword_TextField.Focus();
+            } else {
+                Status_Text.Text = message;
+            }
         });
     }
 

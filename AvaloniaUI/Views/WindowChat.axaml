@@ -139,8 +139,15 @@
             <Setter Property="MinWidth" Value="0"/>
             <Setter Property="Padding" Value="0"/>
             <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.iconButton:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Hover}"/>
+        </Style>
+        <Style Selector="Button.iconButton:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Select}"/>
         </Style>
         <Style Selector="Button.iconButton.active">
             <Setter Property="Background" Value="{DynamicResource Brush.Success}"/>
@@ -824,16 +831,16 @@
                                 <Grid Width="16" Height="16">
                                     <Path
                                         x:Name="Media_Video_Play_Icon"
-                                        Data="M 3,1 L 15,8 L 3,15 Z"
-                                        Fill="{DynamicResource Brush.BackgroundInner}"
-                                        Stretch="Uniform"
+                                        Data="M 2,1 L 14,8 L 2,15 Z"
+                                        Fill="{DynamicResource Brush.Foreground}"
+                                        Stretch="None"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"/>
                                     <Path
                                         x:Name="Media_Video_Pause_Icon"
                                         Data="M 3,1 H 7 V 15 H 3 Z M 11,1 H 15 V 15 H 11 Z"
-                                        Fill="{DynamicResource Brush.BackgroundInner}"
-                                        Stretch="Uniform"
+                                        Fill="{DynamicResource Brush.Foreground}"
+                                        Stretch="None"
                                         IsVisible="False"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"/>
@@ -865,7 +872,7 @@
                                     Width="16"
                                     Height="16"
                                     Data="M 11.3,0.7 L 14,3.3 L 11.3,6 M 2,7.3 V 6 A 2.7,2.7 0 0 1 4.7,3.3 H 14 M 4.7,15.3 L 2,12.7 L 4.7,10 M 14,8.7 V 10 A 2.7,2.7 0 0 1 11.3,12.7 H 2"
-                                    Stroke="{DynamicResource Brush.BackgroundInner}"
+                                    Stroke="{DynamicResource Brush.Foreground}"
                                     StrokeThickness="1.5"
                                     StrokeLineCap="Round"
                                     StrokeJoin="Round"
@@ -884,7 +891,7 @@
                                         Width="16"
                                         Height="16"
                                         Data="M 1,5.5 H 4.2 L 8,2 V 14 L 4.2,10.5 H 1 Z"
-                                        Fill="{DynamicResource Brush.BackgroundInner}"
+                                        Fill="{DynamicResource Brush.Foreground}"
                                         Stretch="None"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"/>
@@ -893,7 +900,7 @@
                                         Width="16"
                                         Height="16"
                                         Data="M 10.6,5.5 L 12.6,8 L 10.6,10.5 M 13.4,3 L 15.3,8 L 13.4,13"
-                                        Stroke="{DynamicResource Brush.BackgroundInner}"
+                                        Stroke="{DynamicResource Brush.Foreground}"
                                         StrokeThickness="1.5"
                                         StrokeLineCap="Round"
                                         StrokeJoin="Round"
@@ -905,7 +912,7 @@
                                         Width="16"
                                         Height="16"
                                         Data="M 10.8,5.4 L 15,10.6 M 15,5.4 L 10.8,10.6"
-                                        Stroke="{DynamicResource Brush.BackgroundInner}"
+                                        Stroke="{DynamicResource Brush.Foreground}"
                                         StrokeThickness="1.5"
                                         StrokeLineCap="Round"
                                         IsVisible="False"

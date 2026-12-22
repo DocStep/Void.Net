@@ -108,14 +108,13 @@ public class NetClient : NetMember {
     public bool IsLoggedIn => loginAccepted;
     private bool loginAccepted = false;
 
-    /// Auth request currently waiting for a server reply. A plain login for an
-    /// unknown account is answered with NotRegistered, and the client then
-    /// registers that login with the same password, so a first login works.
-    private enum AuthPhase { None, Login, Register, PasswordChange }
+    /// Auth request currently waiting for a server reply, so duplicate
+    /// requests are ignored. Unknown accounts are not registered implicitly:
+    /// the server answers NotRegistered and the UI points to the repeat-password
+    /// field, which sends an explicit registration request.
+    private enum AuthPhase { None, Login, PasswordChange }
     private readonly object authLock = new object();
     private AuthPhase authPhase = AuthPhase.None;
-    private string authLogin = null;
-    private string authPassword = null;
 
 
     public ObservableCollection<ClientInfo> UsersOnline = new ObservableCollection<ClientInfo>();
@@ -343,8 +342,6 @@ public class NetClient : NetMember {
         lock (authLock) {
             if (authPhase != AuthPhase.None) return;
             authPhase = AuthPhase.Login;
-            authLogin = Config.login;
-            authPassword = Config.password;
         }
         Packet_Login_Request packet_Login_ClientRequest =
             new Packet_Login_Request(NetConfig.version, Config.login, Config.password, Config.host);
@@ -354,8 +351,6 @@ public class NetClient : NetMember {
         lock (authLock) {
             if (authPhase != AuthPhase.None) return;
             authPhase = AuthPhase.PasswordChange;
-            authLogin = Config.login;
-            authPassword = Config.password;
         }
         Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login,
             Config.password, Config.newPassword);
@@ -365,8 +360,6 @@ public class NetClient : NetMember {
     private void ResetAuthPhase () {
         lock (authLock) {
             authPhase = AuthPhase.None;
-            authLogin = null;
-            authPassword = null;
         }
     }
 
@@ -800,31 +793,8 @@ public class NetClient : NetMember {
             case PacketTypes.Login_Refuse: {
                     Packet_ServerMessage_Status packet_ServerMessage_Status = Json.ToObj<Packet_ServerMessage_Status>(payload);
                     if (packet_ServerMessage_Status is null) return;
-                    string message = packet_ServerMessage_Status.message;
-                    string registerLogin = null;
-                    string registerPassword = null;
-                    lock (authLock) {
-                        if (authPhase == AuthPhase.Login &&
-                            authLogin is not null &&
-                            message == NetConfig.message_notRegistered(authLogin) &&
-                            NetConfig.isValidPassword(authPassword)) {
-                            /// Unknown account: create it with the typed password
-                            /// (password == repeat), which the server accepts as
-                            /// self-registration, then log in as usual.
-                            authPhase = AuthPhase.Register;
-                            registerLogin = authLogin;
-                            registerPassword = authPassword;
-                        } else {
-                            authPhase = AuthPhase.None;
-                        }
-                    }
-                    if (registerLogin is not null) {
-                        Packet_PasswordChange_Request packet_PasswordChange_Request =
-                            new Packet_PasswordChange_Request(registerLogin, registerPassword, registerPassword);
-                        await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
-                        return;
-                    }
-                    de_Server_Message_Status?.Invoke(message);
+                    ResetAuthPhase();
+                    de_Server_Message_Status?.Invoke(packet_ServerMessage_Status.message);
                 }
                 return;
 
