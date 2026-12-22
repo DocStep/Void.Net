@@ -363,6 +363,7 @@ public partial class WindowChat : Window {
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private string? pendingMediaVideoPath;
+    private bool mediaVideoAwaitingFirstFrame;
     private long videoSeekPendingTarget;
     private bool videoSeekPending;
     private long pendingVideoResumeMs;
@@ -500,8 +501,8 @@ public partial class WindowChat : Window {
                    Media_Overlay.IsVisible || Dialog_Overlay.IsVisible;
         /// Blur the whole content region below the top bar in one pass so the
         /// blur bleeds smoothly past the frames to the app edges and into the
-        /// gap above them. The wrapper is clipped at the top-bar edge and does
-        /// not include the top bar, so the menu and room header stay sharp.
+        /// gap above them. The wrapper is clipped 5px below the top bar so
+        /// the panel keeps the same clean margin on every side and stays sharp.
         Content_Blur_Target.Effect = any ? contentBlur : null;
     }
 
@@ -561,8 +562,8 @@ public partial class WindowChat : Window {
         }
         UpdateMediaPanelSize();
 
-        OpenMediaOverlay();
-        if (isVideo) ScheduleMediaVideoStart(path);
+        if (isVideo) PrepareMediaVideo(path);
+        else OpenMediaOverlay();
     }
 
     /// Shows the account tab avatar in the in-app image viewer.
@@ -649,11 +650,35 @@ public partial class WindowChat : Window {
         if (string.IsNullOrEmpty(path)) return;
         if (!Media_Overlay.IsVisible || !Media_Video_Panel.IsVisible) return;
         if (!string.Equals(mediaVideoPath, path, StringComparison.Ordinal)) return;
-        StartMediaVideo(path);
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is not null && !Media_Video_Fallback.IsVisible) {
+            session.Play();
+            UpdateMediaVideoState(session);
+            return;
+        }
+        PrepareMediaVideo(path);
     }
 
 
-    private void StartMediaVideo (string path) {
+    private void HandleMediaVideoFirstFrame (VideoPlayerSession session) {
+        if (!ReferenceEquals(mediaVideoSession, session)) return;
+        if (!mediaVideoAwaitingFirstFrame) return;
+        string? path = mediaVideoPath;
+        if (string.IsNullOrEmpty(path) || !Media_Video_Panel.IsVisible) return;
+        mediaVideoAwaitingFirstFrame = false;
+
+        /// Hold the decoded frame while the viewer opens on it, then play
+        /// once the open animation has finished.
+        session.Pause();
+        UpdateMediaVideoState(session);
+        UpdateMediaVideoLayout();
+        OpenMediaOverlay();
+        ScheduleMediaVideoStart(path);
+    }
+
+
+    private void PrepareMediaVideo (string path) {
+        mediaVideoAwaitingFirstFrame = true;
         Media_Video_Host.Child = null;
         Media_Video_Host.Width = double.NaN;
         Media_Video_Host.Height = double.NaN;
@@ -684,6 +709,10 @@ public partial class WindowChat : Window {
             if (Dispatcher.UIThread.CheckAccess()) UpdateMediaVideoTime(session);
             else Dispatcher.UIThread.Post(() => UpdateMediaVideoTime(session));
         };
+        session.FirstFrameReady += () => {
+            if (Dispatcher.UIThread.CheckAccess()) HandleMediaVideoFirstFrame(session);
+            else Dispatcher.UIThread.Post(() => HandleMediaVideoFirstFrame(session));
+        };
         session.VideoSizeChanged += (width, height) => {
             Dispatcher.UIThread.Post(() => {
                 if (!ReferenceEquals(mediaVideoSession, session)) return;
@@ -705,9 +734,11 @@ public partial class WindowChat : Window {
         session.Failed += message => {
             Dispatcher.UIThread.Post(() => {
                 if (!ReferenceEquals(mediaVideoSession, session)) return;
+                bool awaitingOpen = mediaVideoAwaitingFirstFrame;
                 ShowMediaVideoFallback(string.IsNullOrWhiteSpace(message)
                     ? "In-app video playback is not available."
                     : "In-app video playback failed: " + message);
+                if (awaitingOpen && Media_Video_Panel.IsVisible) OpenMediaOverlay();
             });
         };
         session.Ended += () => {
@@ -720,9 +751,11 @@ public partial class WindowChat : Window {
         UpdateMediaRepeatUi();
 
         if (!session.Initialize(path, out string? error)) {
+            mediaVideoAwaitingFirstFrame = false;
             ShowMediaVideoFallback(string.IsNullOrWhiteSpace(error)
                 ? "In-app video playback is not available."
                 : "In-app video playback is not available: " + error);
+            OpenMediaOverlay();
             return;
         }
 
@@ -1199,6 +1232,7 @@ public partial class WindowChat : Window {
 
 
     private void StopMediaVideo () {
+        mediaVideoAwaitingFirstFrame = false;
         mediaVideoStartTimer.Stop();
         pendingMediaVideoPath = null;
         VideoPlayerSession? session = mediaVideoSession;
@@ -2180,7 +2214,19 @@ public partial class WindowChat : Window {
         ClientInfo? self = NetClient.instance.SelfInfo;
         string name = self?.name ?? string.Empty;
         if (string.IsNullOrWhiteSpace(name)) name = NetClient.instance.Config.login;
-        Account_Button.Content = name;
+        Account_Button_Text.Text = name;
+        Bitmap? avatar = Avatar.TryBitmap(self?.avatar);
+        if (avatar is not null) {
+            Account_Button_Avatar.Background = new ImageBrush(avatar) {
+                Stretch = Stretch.UniformToFill,
+                AlignmentX = AlignmentX.Center,
+                AlignmentY = AlignmentY.Center,
+            };
+            Account_Button_Scrim.IsVisible = true;
+        } else {
+            Account_Button_Avatar.Background = null;
+            Account_Button_Scrim.IsVisible = false;
+        }
         Title = NetConfig.NameChat(name);
     }
 

@@ -126,6 +126,20 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Select}"/>
         </Style>
+        <!-- Account button: its content draws the avatar crop / fallback colour,
+             so keep the button template background out of the way. -->
+        <Style Selector="Button.accountButton">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="Button.accountButton:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.accountButton:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
         <Style Selector="Button.tabButton">
             <Setter Property="Height" Value="28"/>
             <Setter Property="FontSize" Value="14"/>
@@ -233,13 +247,40 @@
                 <Button
                     x:Name="Account_Button"
                     Grid.Column="2"
-                    Content="Account"
-                    FontWeight="Bold"
-                    FontSize="{DynamicResource FontSize.18}"
+                    Classes="accountButton"
                     Height="30"
-                    FontFamily="Consolas"
                     HorizontalAlignment="Stretch"
-                    Click="Account_OnClicked"/>
+                    Click="Account_OnClicked">
+                    <Grid>
+                        <Border
+                            x:Name="Account_Button_Fallback"
+                            Background="{DynamicResource Brush.Accent}"
+                            CornerRadius="6"
+                            IsHitTestVisible="False"/>
+                        <Border
+                            x:Name="Account_Button_Avatar"
+                            CornerRadius="6"
+                            IsHitTestVisible="False"/>
+                        <Border
+                            x:Name="Account_Button_Scrim"
+                            Background="#59000000"
+                            CornerRadius="6"
+                            IsVisible="False"
+                            IsHitTestVisible="False"/>
+                        <TextBlock
+                            x:Name="Account_Button_Text"
+                            Text="Account"
+                            FontWeight="Bold"
+                            FontSize="{DynamicResource FontSize.18}"
+                            FontFamily="Consolas"
+                            Foreground="{DynamicResource Brush.Foreground}"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center"
+                            TextAlignment="Center"
+                            TextTrimming="CharacterEllipsis"
+                            Margin="8,1,8,0"/>
+                    </Grid>
+                </Button>
             </Grid>
 
             <!-- Room Name -->
@@ -270,13 +311,14 @@
             </Grid>
 
             <!-- Content region: spans the full app width and the area below the
-                 top bar (into the gap above the frames). Blurring this one target
-                 lets the blur bleed past the frames to the app edges and fade
-                 smoothly in the gap, while the clip keeps the top bar untouched. -->
+                 top bar. Blurring this one target lets the blur bleed past the
+                 frames to the app edges and fade smoothly in the gap; the clip
+                 edge sits 5px below the top bar so the top panel keeps the same
+                 clean margin on every side and stays sharp. -->
             <Grid
                 x:Name="Content_Blur_Clip"
                 Grid.Row="1"
-                Margin="-5,-12,-5,-5"
+                Margin="-5,-7,-5,-5"
                 ClipToBounds="True">
                 <Grid
                     x:Name="Content_Blur_Target"

@@ -86,6 +86,7 @@ public sealed class VideoPlayerSession : IDisposable {
     private bool closing;
     private bool failureRaised;
     private bool hasEnded;
+    private bool firstFrameRaised;
     private bool restarting;
     private long restartSeekMs = -1;
     private long applyingSeekMs = -1;
@@ -99,6 +100,7 @@ public sealed class VideoPlayerSession : IDisposable {
     public event Action? Ended;
     public event Action<string>? Failed;
     public event Action<int, int>? VideoSizeChanged;
+    public event Action? FirstFrameReady;
 
 
     public VideoPlayerSession () {
@@ -522,6 +524,7 @@ public sealed class VideoPlayerSession : IDisposable {
             hasFrame = false;
         }
 
+        bool firstFrame = false;
         try {
             if (width < 2 || height < 2) return;
             int rowBytes = width * 4;
@@ -542,6 +545,10 @@ public sealed class VideoPlayerSession : IDisposable {
                 }
             }
             Surface.Frame = bitmap;
+            if (!firstFrameRaised) {
+                firstFrameRaised = true;
+                firstFrame = true;
+            }
         } catch {
             /// A frame that failed to upload is dropped; the next frame retries.
         } finally {
@@ -550,6 +557,10 @@ public sealed class VideoPlayerSession : IDisposable {
             lock (sync) again = !disposed && !closing && hasFrame;
             if (again && Interlocked.CompareExchange(ref uiScheduled, 1, 0) == 0)
                 PostFrame();
+        }
+
+        if (firstFrame) {
+            try { FirstFrameReady?.Invoke(); } catch { }
         }
     }
 
