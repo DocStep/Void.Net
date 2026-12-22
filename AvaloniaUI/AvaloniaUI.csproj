@@ -159,7 +159,9 @@
        Program.cs selects Avalonia's Skia software backend on Windows, so the
        ANGLE OpenGL library is unused, and the X11/macOS/Linux platform
        assemblies are not loaded there either. Conditioned on a Windows
-       runtime identifier so publishes for other platforms keep them. -->
+       runtime identifier so publishes for other platforms keep them.
+       Avalonia.Metal must stay even though Windows never uses it: Avalonia.Skia
+       references it, and removing it leaves the app with a blank window. -->
   <Target Name="_TrimPublishForWindows"
           AfterTargets="ComputeResolvedFilesToPublishList"
           Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))">
@@ -169,8 +171,7 @@
                      '%(ResolvedFileToPublish.Filename)' == 'Avalonia.X11' or
                      '%(ResolvedFileToPublish.Filename)' == 'Avalonia.Native' or
                      '%(ResolvedFileToPublish.Filename)' == 'Avalonia.FreeDesktop' or
-                     '%(ResolvedFileToPublish.Filename)' == 'Tmds.DBus.Protocol' or
-                     '%(ResolvedFileToPublish.Filename)' == 'Avalonia.Metal'" />
+                     '%(ResolvedFileToPublish.Filename)' == 'Tmds.DBus.Protocol'" />
     </ItemGroup>
   </Target>
 </Project>
