@@ -155,11 +155,12 @@
     </Compile>
   </ItemGroup>
 
-  <!-- Windows publishes: drop runtime assets that Windows never loads.
-       Program.cs selects Avalonia's Skia software backend on Windows, so the
-       ANGLE OpenGL library is unused, and the X11/macOS/Linux platform
-       assemblies are not loaded there either. Conditioned on a Windows
-       runtime identifier so publishes for other platforms keep them.
+  <!-- Windows publishes: drop platform assemblies that Windows never loads (the
+       X11/macOS/Linux backends and Tmds.DBus.Protocol). Keep av_libglesv2: the
+       default Windows renderer uses ANGLE, and without it Avalonia falls back to
+       software rendering whose redirection surface flashes white on startup.
+       Conditioned on a Windows runtime identifier so publishes for other
+       platforms keep these assemblies.
        Avalonia.Metal must stay even though Windows never uses it: Avalonia.Skia
        references it, and removing it leaves the app with a blank window. -->
   <Target Name="_TrimPublishForWindows"
@@ -167,8 +168,7 @@
           Condition="$([System.String]::Copy('$(RuntimeIdentifier)').StartsWith('win'))">
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
-          Condition="'%(ResolvedFileToPublish.Filename)' == 'av_libglesv2' or
-                     '%(ResolvedFileToPublish.Filename)' == 'Avalonia.X11' or
+          Condition="'%(ResolvedFileToPublish.Filename)' == 'Avalonia.X11' or
                      '%(ResolvedFileToPublish.Filename)' == 'Avalonia.Native' or
                      '%(ResolvedFileToPublish.Filename)' == 'Avalonia.FreeDesktop' or
                      '%(ResolvedFileToPublish.Filename)' == 'Tmds.DBus.Protocol'" />
