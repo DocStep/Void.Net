@@ -224,7 +224,10 @@ public sealed class VideoPlayerSession : IDisposable {
         }
         if (!VlcRuntime.EnsureCore(out error)) return false;
         try {
-            lib = new LibVLC("--no-video-title-show", "--avcodec-hw=none", "--quiet", "--intf=dummy");
+            /// Single-threaded decoding avoids libavcodec frame-thread
+            /// teardown races that log get_buffer()/thread_get_buffer() errors
+            /// when the player is stopped or the LibVLC instance is released.
+            lib = new LibVLC("--no-video-title-show", "--avcodec-hw=none", "--avcodec-threads=1", "--quiet", "--intf=dummy");
             media = new LibVLCSharp.Shared.Media(lib, path, FromType.FromPath);
             player = new MediaPlayer(lib);
             player.SetVideoFormatCallbacks(formatCb, cleanupCb);

@@ -120,7 +120,9 @@ public static class VideoThumbnails {
     private static byte[]? ExtractCore (string path, out int width, out int height) {
         width = 0;
         height = 0;
-        using LibVLC lib = new LibVLC("--no-audio", "--no-video-title-show", "--avcodec-hw=none", "--quiet", "--intf=dummy");
+        // Single-threaded decoding avoids libavcodec frame-thread teardown
+        // races that log get_buffer()/thread_get_buffer() errors when stopping.
+        using LibVLC lib = new LibVLC("--no-audio", "--no-video-title-show", "--avcodec-hw=none", "--avcodec-threads=1", "--quiet", "--intf=dummy");
         using Media media = new Media(lib, path, FromType.FromPath);
         using ThumbnailCapture capture = new ThumbnailCapture(maxWidth, maxHeight);
 
