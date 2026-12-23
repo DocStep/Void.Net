@@ -17,6 +17,8 @@ public class Config {
     [JsonIgnore] public string password = string.Empty;
     /// Serialized under the old "password" key; protected via SecretProtector.
     [JsonProperty("password")] private string passwordStored = string.Empty;
+    /// Locally remembered passwords per login name (values protected via SecretProtector).
+    [JsonProperty("savedLogins")] public Dictionary<string, string> savedLogins = new Dictionary<string, string>();
     [JsonProperty("autoLogin")] public bool autoLogin = false;
     [JsonProperty("host")] public bool host = true;
     [JsonProperty("width")] public int width = 900;
@@ -32,6 +34,37 @@ public class Config {
 
     /// Temp
     [JsonIgnore] public string newPassword = string.Empty;
+
+    /// Client-side saved password lookup for login autofill.
+    public bool TryGetSavedPassword (string login, out string password) {
+        password = string.Empty;
+        if (string.IsNullOrWhiteSpace(login) || savedLogins is null) return false;
+        login = login.Trim();
+        string stored = null;
+        if (!savedLogins.TryGetValue(login, out stored)) {
+            foreach (KeyValuePair<string, string> entry in savedLogins) {
+                if (!string.Equals(entry.Key, login, StringComparison.OrdinalIgnoreCase)) continue;
+                stored = entry.Value;
+                break;
+            }
+        }
+        if (string.IsNullOrEmpty(stored)) return false;
+        password = SecretProtector.Unprotect(stored);
+        return password.Length > 0;
+    }
+
+    public void RememberLogin (string login, string password) {
+        if (string.IsNullOrWhiteSpace(login)) return;
+        login = login.Trim();
+        savedLogins ??= new Dictionary<string, string>();
+        List<string> existing = new List<string>();
+        foreach (string key in savedLogins.Keys) {
+            if (string.Equals(key, login, StringComparison.OrdinalIgnoreCase)) existing.Add(key);
+        }
+        for (int i = 0; i < existing.Count; i++) savedLogins.Remove(existing[i]);
+        if (!string.IsNullOrEmpty(password))
+            savedLogins[login] = SecretProtector.Protect(password);
+    }
     public void ChangePassword () {
         password = newPassword;
         newPassword = string.Empty;
@@ -62,6 +95,8 @@ public class Config {
             if (config is not null) {
                 config.password = SecretProtector.Unprotect(config.passwordStored);
                 config.passwordStored = string.Empty;
+                if (!string.IsNullOrEmpty(config.login) && !string.IsNullOrEmpty(config.password))
+                    config.RememberLogin(config.login, config.password);
             }
             Console.WriteLine($"Config loaded");
             return config;

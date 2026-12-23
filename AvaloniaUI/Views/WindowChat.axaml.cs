@@ -218,14 +218,9 @@ public partial class WindowChat : Window {
         /// Net
         NetClient.instance.de_Server_Message_Status += Server_Status_Received;
 
-        NetClient.instance.de_File_Server += Server_Status_Received;
-        NetClient.instance.de_File_Server_Finished += Server_Status_Received;
         NetClient.instance.de_File_Received += File_Received;
         NetClient.instance.de_File_Transfer += File_Transfer;
         VideoThumbnails.ThumbnailReady += VideoThumbnailReady;
-
-        NetClient.instance.de_PacketSendProgress_Shared += Server_Status_File_Sending;
-        NetClient.instance.de_PacketReadProgress_Shared += Server_Status_File_Receiving;
 
         NetClient.instance.de_Connection_Lost += Connection_Lost;
         NetClient.instance.de_Close += DisconnectClose;
@@ -424,13 +419,8 @@ public partial class WindowChat : Window {
         FileTransfers.Clear();
         VideoThumbnails.ThumbnailReady -= VideoThumbnailReady;
         NetClient.instance.de_Server_Message_Status -= Server_Status_Received;
-        NetClient.instance.de_File_Server -= Server_Status_Received;
-        NetClient.instance.de_File_Server_Finished -= Server_Status_Received;
         NetClient.instance.de_File_Received -= File_Received;
         NetClient.instance.de_File_Transfer -= File_Transfer;
-
-        NetClient.instance.de_PacketSendProgress_Shared -= Server_Status_File_Sending;
-        NetClient.instance.de_PacketReadProgress_Shared -= Server_Status_File_Receiving;
 
         NetClient.instance.de_Connection_Lost -= Connection_Lost;
         NetClient.instance.de_Close -= DisconnectClose;
@@ -850,17 +840,19 @@ public partial class WindowChat : Window {
 
         if (!Media_Video_Panel.IsVisible) {
             /// Image viewer: resize with the window exactly like the video tab,
-            /// keeping the image aspect ratio. Images are never enlarged past
-            /// their natural size, so small pictures and avatars stay crisp.
+            /// keeping the image aspect ratio. Like video, images scale up to
+            /// fill the ~80% viewer area instead of staying at their natural size.
             Bitmap bitmap = mediaViewerBitmap!;
             double naturalWidth = bitmap.PixelSize.Width;
             double naturalHeight = bitmap.PixelSize.Height;
             if (naturalWidth < 1 || naturalHeight < 1) return;
             double maxImageWidth = Math.Max(2, maxPanelWidth - MediaVideoChromeWidth);
             double maxImageHeight = Math.Max(2, maxPanelHeight - MediaImageChromeHeight);
-            double scale = Math.Min(1.0, Math.Min(maxImageWidth / naturalWidth, maxImageHeight / naturalHeight));
+            double scale = Math.Min(maxImageWidth / naturalWidth, maxImageHeight / naturalHeight);
             double imageWidth = Math.Max(1, Math.Round(naturalWidth * scale));
             double imageHeight = Math.Max(1, Math.Round(naturalHeight * scale));
+            if (imageWidth > maxImageWidth) imageWidth = Math.Max(1, Math.Floor(maxImageWidth));
+            if (imageHeight > maxImageHeight) imageHeight = Math.Max(1, Math.Floor(maxImageHeight));
             Media_Image.Width = imageWidth;
             Media_Image.Height = imageHeight;
             Media_Panel.Width = Math.Max(240, imageWidth + MediaVideoChromeWidth);
@@ -1388,15 +1380,11 @@ public partial class WindowChat : Window {
         if (Clipboard is null) return;
         if (mediaVideoPath is not null) {
             Bitmap? frame = mediaVideoSession?.CopyCurrentFrame();
-            if (frame is null) {
-                SetStatus("No video frame to copy");
-                return;
-            }
+            if (frame is null) return;
             try {
                 await Clipboard.SetBitmapAsync(frame);
-                SetStatus("Video frame copied");
             } catch (Exception ex) {
-                SetStatus($"Could not copy video frame: {ex.Message}");
+                NetClient.instance.LogWarning($"Could not copy video frame: {ex.Message}");
             }
             return;
         }
@@ -1405,9 +1393,8 @@ public partial class WindowChat : Window {
         if (bitmap is null) return;
         try {
             await Clipboard.SetBitmapAsync(bitmap);
-            SetStatus("Image copied");
         } catch (Exception ex) {
-            SetStatus($"Could not copy image: {ex.Message}");
+            NetClient.instance.LogWarning($"Could not copy image: {ex.Message}");
         }
     }
 
@@ -1418,7 +1405,7 @@ public partial class WindowChat : Window {
             if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
                 await launcher.LaunchFileInfoAsync(new FileInfo(path));
         } catch (Exception ex) {
-            SetStatus($"Could not open file: {ex.Message}");
+            NetClient.instance.LogWarning($"Could not open file: {ex.Message}");
         }
     }
 
@@ -1431,7 +1418,7 @@ public partial class WindowChat : Window {
             if (TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
                 await launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
         } catch (Exception ex) {
-            SetStatus($"Could not open folder: {ex.Message}");
+            NetClient.instance.LogWarning($"Could not open folder: {ex.Message}");
         }
     }
 
@@ -1524,6 +1511,9 @@ public partial class WindowChat : Window {
             Packet_File_Server ownFile => ownFile.userGuid == selfGuid,
             _ => false,
         };
+        bool canCopy = !string.IsNullOrEmpty(MessagePlainText(contextMessage));
+        Copy_Message_MenuItem.IsVisible = canCopy;
+        Copy_Message_MenuItem.IsEnabled = canCopy;
         Edit_Message_MenuItem.IsVisible = canEdit;
         Edit_Message_MenuItem.IsEnabled = canEdit;
         Delete_Message_MenuItem.IsVisible = canDelete;
@@ -1589,10 +1579,11 @@ public partial class WindowChat : Window {
 
 
     private static string MessagePlainText (Chat_Message? message) {
+        /// Attachments have no message text: copying a message must not put
+        /// the attachment filename on the clipboard.
         return message switch {
             Packet_Chat_Server chat => chat.Message,
             Packet_ServerMessage_Runtime system => system.Message,
-            Packet_File_Server file => file.name,
             _ => string.Empty,
         };
     }
@@ -2127,7 +2118,7 @@ public partial class WindowChat : Window {
 
 
     private void Connection_Lost () {
-        SetStatus(NetConfig.message_serverLost);
+        NetClient.instance.LogWarning(NetConfig.message_serverLost);
     }
     private void DisconnectClose () {
         Dispatcher.UIThread.Post(Close);
@@ -2319,6 +2310,11 @@ public partial class WindowChat : Window {
 
 
     internal void SetStatus (string message) {
+        /// Only typing notices belong on the status line; event notices such
+        /// as file progress, copy confirmations or connection messages stay
+        /// out of the chat UI (they are logged to the console instead).
+        if (!IsTypingNotice(message)) return;
+
         if (!Dispatcher.UIThread.CheckAccess()) {
             Dispatcher.UIThread.Post(() => Status_Text.Text = message);
             return;
@@ -2326,6 +2322,10 @@ public partial class WindowChat : Window {
 
         Status_Text.Text = message;
     }
+
+    private static bool IsTypingNotice (string? message) =>
+        !string.IsNullOrEmpty(message) &&
+        message.Contains("typing", StringComparison.OrdinalIgnoreCase);
 
 
     private void UpdateAccountButton () {
@@ -3038,19 +3038,9 @@ public partial class WindowChat : Window {
             return;
         }
 
+        if (!IsTypingNotice(message)) return;
         CancellationToken token = ResetStatusClearToken();
         SetStatus(message);
-        await Status_Clear(token);
-    }
-
-    async void Server_Status_File_Sending (string fileName, long received, long length) {
-        CancellationToken token = ResetStatusClearToken();
-        SetStatus(NetConfig.message_fileSending(fileName, received, length));
-        await Status_Clear(token);
-    }
-    async void Server_Status_File_Receiving (string fileName, long received, long length) {
-        CancellationToken token = ResetStatusClearToken();
-        SetStatus(NetConfig.message_fileDownloading(fileName, received, length));
         await Status_Clear(token);
     }
 

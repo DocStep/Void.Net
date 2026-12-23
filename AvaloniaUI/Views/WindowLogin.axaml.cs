@@ -24,6 +24,7 @@ public partial class WindowLogin : Window {
         /// The whole login window drags, including while a login is pending,
         /// except interactive controls.
         AddHandler(PointerPressedEvent, Login_PointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Login_TextField.TextChanged += Login_TextField_TextChanged;
 
         Loaded += (s, e) => {
             this.Center();
@@ -82,8 +83,11 @@ public partial class WindowLogin : Window {
         if (source is not Visual visual) return false;
 
         for (Visual? current = visual; current is not null; current = current.GetVisualParent()) {
-            if (current is Button || current is TextBox || current is ToggleButton)
-                return true;
+            /// Disabled inputs during a pending login do not consume clicks,
+            /// so the window stays draggable even over the locked controls.
+            if (current is Button or TextBox or ToggleButton or CheckBox) {
+                if (current is InputElement { IsEffectivelyEnabled: true }) return true;
+            }
         }
         return false;
     }
@@ -97,9 +101,20 @@ public partial class WindowLogin : Window {
 
     private void ApplyConfig () {
         Login_TextField.Text = NetClient.instance.Config.login;
-        Password_TextField.Text = NetClient.instance.Config.password;
+        string password = NetClient.instance.Config.password;
+        if (string.IsNullOrEmpty(password) &&
+            NetClient.instance.Config.TryGetSavedPassword(Login_TextField.Text, out string saved))
+            password = saved;
+        Password_TextField.Text = password;
         AutoLogin_CheckBox.IsChecked = NetClient.instance.Config.autoLogin;
         Host_CheckBox.IsChecked = NetClient.instance.Config.host;
+    }
+
+    private void Login_TextField_TextChanged (object? sender, TextChangedEventArgs e) {
+        string login = Login_TextField.Text ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(login)) return;
+        if (NetClient.instance.Config.TryGetSavedPassword(login, out string saved))
+            Password_TextField.Text = saved;
     }
     internal static void Exit () {
         NetClient.instance.Disconnect();
@@ -205,6 +220,7 @@ public partial class WindowLogin : Window {
         NetClient.instance.Config.password = Password_TextField.Text;
         NetClient.instance.Config.autoLogin = AutoLogin_CheckBox.IsChecked == true;
         NetClient.instance.Config.host = Host_CheckBox.IsChecked == true;
+        NetClient.instance.Config.RememberLogin(NetClient.instance.Config.login, NetClient.instance.Config.password);
         NetClient.instance.Config.Save();
     }
     private void Server_Message_Status_Refuse (string message) {
@@ -224,9 +240,12 @@ public partial class WindowLogin : Window {
     private void PasswordChange_Accepted () {
         RunOnUI(() => {
             LockElement(false);
-            NetClient.instance.Config.login = Login_TextField.Text;
-            NetClient.instance.Config.password = NewPassword_TextField.Text;
+            string login = Login_TextField.Text ?? string.Empty;
+            string password = NewPassword_TextField.Text ?? string.Empty;
+            NetClient.instance.Config.login = login;
+            NetClient.instance.Config.password = password;
             NetClient.instance.Config.newPassword = string.Empty;
+            NetClient.instance.Config.RememberLogin(login, password);
             NetClient.instance.Config.Save();
 
             Password_TextField.Text = NetClient.instance.Config.password;

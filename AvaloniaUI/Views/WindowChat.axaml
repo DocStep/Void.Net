@@ -170,15 +170,15 @@
             <Setter Property="Background" Value="{DynamicResource Brush.Select}"/>
         </Style>
         <Style Selector="Button.iconButton.active">
-            <Setter Property="Background" Value="{DynamicResource Brush.Success}"/>
+            <Setter Property="Background" Value="{DynamicResource Brush.AccentAlt}"/>
         </Style>
         <Style Selector="Button.iconButton.active:pointerover /template/ ContentPresenter">
             <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
-            <Setter Property="Background" Value="{DynamicResource Brush.SuccessAlt}"/>
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent}"/>
         </Style>
         <Style Selector="Button.iconButton.active:pressed /template/ ContentPresenter">
             <Setter Property="Foreground" Value="{DynamicResource Brush.BackgroundInner}"/>
-            <Setter Property="Background" Value="{DynamicResource Brush.SuccessPressed}"/>
+            <Setter Property="Background" Value="{DynamicResource Brush.AccentAlt}"/>
         </Style>
     </Window.Styles>
 
@@ -190,7 +190,7 @@
             x:Name="Main_Content"
             Margin="5,5,5,5"
             RowDefinitions="Auto,*"
-            RowSpacing="17">
+            RowSpacing="22">
 
             <!-- Top bar (menu + room name): kept outside the blur target so
                  nothing in it is ever blurred. Its columns mirror the content
@@ -329,9 +329,9 @@
 
             <!-- Content region: spans the full app width and the area below the
                  top bar. The clip reaches the real window edges (cancelling the
-                 main-content 5px margin) and leaves a 5px gap under the top bar,
-                 matching the top bar's own 5px margin on every side, so that the
-                 panel stays sharp and clean. -->
+                 main-content 5px margin). The 7px negative top margin lets the
+                 blurred panels bleed 7px into the gap below the top bar while
+                 staying clear of the top bar itself. -->
             <Grid
                 x:Name="Content_Blur_Clip"
                 Grid.Row="1"

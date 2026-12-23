@@ -20,6 +20,10 @@ public class NetMember {
     /// NetworkStream fallback when no TLS has been set up (e.g. unit-level use).
     private readonly ConcurrentDictionary<TcpClient, Stream> connectionStreams = new();
 
+    protected delegate Task PacketHandler (TcpClient tcpClient, byte[] payload);
+    protected readonly Dictionary<PacketTypes, PacketHandler> packetHandlers = new Dictionary<PacketTypes, PacketHandler>();
+    protected void RegisterPacketHandler (PacketTypes type, PacketHandler handler) => packetHandlers[type] = handler;
+
     protected void SetConnectionStream (TcpClient tcpClient, Stream stream) =>
         connectionStreams[tcpClient] = stream;
     protected Stream GetConnectionStream (TcpClient tcpClient) =>
