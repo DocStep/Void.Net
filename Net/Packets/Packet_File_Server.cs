@@ -12,11 +12,15 @@ public class Packet_File_Server : Chat_Message {
         name = file.name;
         size = file.size;
         timestamp = file.timestamp;
+        hash = file.hash;
+        storageGuid = file.storageGuid;
     }
 
     public Guid userGuid;
     public string name;
     public long size;
+    public string hash;
+    public Guid storageGuid;
 
     [Newtonsoft.Json.JsonIgnore]
     public override string Message => name;

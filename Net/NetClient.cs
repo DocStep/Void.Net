@@ -376,6 +376,32 @@ public class NetClient : NetMember {
         await SendMessage_Shared(tcpClient, PacketTypes.Profile_Update_Client, packet.ToJson().ToPayload());
     }
 
+    /// <summary> Message id whose storage file this attachment shares. </summary>
+    private static Guid FileStorageGuid (Packet_File_Server file) =>
+        file.storageGuid == Guid.Empty ? file.guid : file.storageGuid;
+
+    /// <summary> On-disk path for an attachment, resolving shared files and legacy names. </summary>
+    private static string FileMessagePath (Room room, Packet_File_Server file) {
+        Guid storage = FileStorageGuid(file);
+        string name = file.name;
+        if (storage != file.guid) {
+            try {
+                Packet_File_Server owner = room.Messages.OfType<Packet_File_Server>()
+                    .FirstOrDefault(x => x.guid == storage);
+                if (owner is not null) name = owner.name;
+            } catch { }
+        }
+        return Dirs.chatFileResolvePath(room.guid.ToString(), file.guid, storage, name);
+    }
+
+    private static bool FileExistsWithSize (string path, long size) {
+        try {
+            return File.Exists(path) && new FileInfo(path).Length == size;
+        } catch {
+            return false;
+        }
+    }
+
     /// Ask the host to resend a file this client doesn't have on disk.
     public void RequestFile (Guid roomGuid, Guid fileGuid) {
         if (fileGuid == Guid.Empty) return;
@@ -386,7 +412,7 @@ public class NetClient : NetMember {
 
         string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
         if (string.IsNullOrWhiteSpace(name)) name = "file";
-        string finalPath = Dirs.chatFileMessagePath(roomGuid.ToString(), fileGuid, name);
+        string finalPath = FileMessagePath(room, file);
         DownloadState state;
         lock (transferGate) {
             if (activeDownloads.ContainsKey(fileGuid)) return;
@@ -402,7 +428,7 @@ public class NetClient : NetMember {
             activeDownloads[fileGuid] = state;
         }
 
-        if (File.Exists(finalPath) && new FileInfo(finalPath).Length == state.Size) {
+        if (FileExistsWithSize(finalPath, state.Size)) {
             bool removed;
             lock (transferGate) removed = activeDownloads.Remove(fileGuid);
             if (removed) {
@@ -547,14 +573,34 @@ public class NetClient : NetMember {
                 ReferenceEquals(current, state))
                 activeDownloads.Remove(state.FileGuid);
         }
+
+        Room room = Rooms.FirstOrDefault(x => x.guid == state.RoomGuid);
+        Packet_File_Server fileMessage = room?.Messages?.OfType<Packet_File_Server>()
+            .FirstOrDefault(x => x.guid == state.FileGuid);
+        /// The file may have been deduplicated while it was downloading; move
+        /// it to the shared storage path (or drop it if that copy exists).
+        if (room is not null && fileMessage is not null) {
+            string canonical = FileMessagePath(room, fileMessage);
+            if (!string.Equals(canonical, state.FinalPath, StringComparison.OrdinalIgnoreCase)) {
+                try {
+                    if (FileExistsWithSize(canonical, state.Size)) {
+                        if (File.Exists(state.FinalPath)) File.Delete(state.FinalPath);
+                        state.FinalPath = canonical;
+                    } else if (File.Exists(state.FinalPath)) {
+                        string folder = Path.GetDirectoryName(canonical);
+                        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                        File.Move(state.FinalPath, canonical, overwrite: true);
+                        state.FinalPath = canonical;
+                    }
+                } catch { }
+            }
+        }
+
         LogInfo($"File downloaded: {state.Name}");
         NotifyFileTransfer(state.RoomGuid, state.FileGuid, state.Name,
             FileTransferPhase.Download, FileTransferStatus.Completed, state.Size, state.Size);
         de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(state.Name));
 
-        Room room = Rooms.FirstOrDefault(x => x.guid == state.RoomGuid);
-        Packet_File_Server fileMessage = room?.Messages?.OfType<Packet_File_Server>()
-            .FirstOrDefault(x => x.guid == state.FileGuid);
         if (fileMessage is not null) de_File_Received?.Invoke(fileMessage);
     }
 
@@ -601,7 +647,7 @@ public class NetClient : NetMember {
         string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
         if (string.IsNullOrWhiteSpace(name)) name = "file";
         if (!AutoDownloadAllowed(file.size, name)) return;
-        string path = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, name);
+        string path = FileMessagePath(room, file);
         if (File.Exists(path)) return;
         RequestFile(room.guid, file.guid);
     }
@@ -1079,11 +1125,22 @@ public class NetClient : NetMember {
                     room.Messages.RemoveAt(index);
 
                     if (removed is Packet_File_Server file) {
-                        try {
-                            string path = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, file.name);
-                            if (File.Exists(path)) File.Delete(path);
-                        } catch (Exception ex) {
-                            LogWarning($"Chat_Delete file remove failed: {ex.GetType().Name}");
+                        Guid storage = FileStorageGuid(file);
+                        bool shared = false;
+                        for (int i = 0; i < room.Messages.Count; i++) {
+                            if (room.Messages[i] is Packet_File_Server other &&
+                                FileStorageGuid(other) == storage) {
+                                shared = true;
+                                break;
+                            }
+                        }
+                        if (!shared) {
+                            try {
+                                string path = Dirs.chatFileResolvePath(room.guid.ToString(), file.guid, storage, file.name);
+                                if (File.Exists(path)) File.Delete(path);
+                            } catch (Exception ex) {
+                                LogWarning($"Chat_Delete file remove failed: {ex.GetType().Name}");
+                            }
                         }
                     }
 
@@ -1104,16 +1161,30 @@ public class NetClient : NetMember {
                     if (room is null) return;
 
                     bool added = false;
+                    bool changed = false;
                     lock (transferGate) {
-                        if (!room.Messages.OfType<Packet_File_Server>().Any(x => x.guid == fileMessage.guid)) {
+                        Packet_File_Server existing = room.Messages.OfType<Packet_File_Server>()
+                            .FirstOrDefault(x => x.guid == fileMessage.guid);
+                        if (existing is null) {
                             room.Messages.Add(fileMessage);
                             added = true;
+                        } else {
+                            if (existing.name != name || existing.size != fileMessage.size ||
+                                existing.hash != fileMessage.hash || existing.storageGuid != fileMessage.storageGuid) {
+                                existing.name = name;
+                                existing.size = fileMessage.size;
+                                existing.hash = fileMessage.hash;
+                                existing.storageGuid = fileMessage.storageGuid;
+                                changed = true;
+                            }
+                            fileMessage = existing;
                         }
                     }
                     if (added) Message_Save(fileMessage);
+                    else if (changed) room.SaveMessages();
 
-                    string path = Dirs.chatFileMessagePath(room.guid.ToString(), fileMessage.guid, name);
-                    if (File.Exists(path)) {
+                    string path = FileMessagePath(room, fileMessage);
+                    if (FileExistsWithSize(path, fileMessage.size)) {
                         de_File_Received?.Invoke(fileMessage);
                     } else if (added) {
                         TryAutoDownload(room, fileMessage);
@@ -1203,11 +1274,39 @@ public class NetClient : NetMember {
                     string roomGuidString = packet_File.roomGuid.ToString();
                     string name = Dirs.SanitizeFileName(packet_File.name ?? string.Empty);
                     if (string.IsNullOrWhiteSpace(name)) name = "file";
-                    Dirs.DirectoryExists(Dirs.chatFileFolderPath(roomGuidString));
-                    string path = Dirs.chatFileMessagePath(roomGuidString, packet_File.guid, name);
-                    await File.WriteAllBytesAsync(path, payloadFile);
+                    string hash = string.IsNullOrEmpty(packet_File.hash)
+                        ? Dirs.FileHashSha256(payloadFile)
+                        : packet_File.hash;
 
-                    LogInfo($"File saved: {name}");
+                    Packet_File_Server duplicate = null;
+                    bool legacyHashesChanged = false;
+                    foreach (Packet_File_Server candidate in room.Messages.OfType<Packet_File_Server>()) {
+                        if (candidate.guid == packet_File.guid || candidate.size != payloadFile.LongLength) continue;
+                        string candidateHash = candidate.hash;
+                        if (string.IsNullOrEmpty(candidateHash)) {
+                            string candidatePath = FileMessagePath(room, candidate);
+                            if (!FileExistsWithSize(candidatePath, candidate.size)) continue;
+                            try {
+                                candidateHash = Dirs.FileHashSha256(candidatePath);
+                                candidate.hash = candidateHash;
+                                legacyHashesChanged = true;
+                            } catch { continue; }
+                        }
+                        if (candidateHash == hash) {
+                            duplicate = candidate;
+                            break;
+                        }
+                    }
+
+                    Guid storage = duplicate is not null ? FileStorageGuid(duplicate) : Guid.Empty;
+                    if (duplicate is null) {
+                        Dirs.DirectoryExists(Dirs.chatFileFolderPath(roomGuidString));
+                        string path = Dirs.chatFileMessagePath(roomGuidString, packet_File.guid, name);
+                        await File.WriteAllBytesAsync(path, payloadFile);
+                        LogInfo($"File saved: {name}");
+                    } else {
+                        LogInfo($"File shared: {name}");
+                    }
 
                     Packet_File_Server fileMessage = room.Messages.OfType<Packet_File_Server>()
                         .FirstOrDefault(x => x.guid == packet_File.guid);
@@ -1216,10 +1315,19 @@ public class NetClient : NetMember {
                         Packet_File_Server newMessage = new Packet_File_Server(packet_File);
                         newMessage.name = name;
                         newMessage.size = payloadFile.LongLength;
+                        newMessage.hash = hash;
+                        newMessage.storageGuid = storage;
                         room.Messages.Add(newMessage);
                         Message_Save(newMessage);
                         fileMessage = newMessage;
+                    } else {
+                        fileMessage.name = name;
+                        fileMessage.size = payloadFile.LongLength;
+                        fileMessage.hash = hash;
+                        fileMessage.storageGuid = storage;
+                        legacyHashesChanged = true;
                     }
+                    if (legacyHashesChanged) room.SaveMessages();
 
                     de_File_Server_Finished?.Invoke(NetConfig.message_downloaded(name));
                     if (fileMessage is not null) de_File_Received?.Invoke(fileMessage);

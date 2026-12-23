@@ -23,8 +23,7 @@
 
     <Border
         CornerRadius="20"
-        Background="{StaticResource Brush.Background}"
-        PointerPressed="DragWindow">
+        Background="{StaticResource Brush.Background}">
 
         <StackPanel HorizontalAlignment="Stretch" VerticalAlignment="Center">
             <StackPanel Margin="50,0,50,-20" Spacing="10">

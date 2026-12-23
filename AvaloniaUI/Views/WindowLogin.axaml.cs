@@ -1,8 +1,10 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using System;
 using VoidNet;
 
@@ -18,6 +20,10 @@ public partial class WindowLogin : Window {
 
     public WindowLogin () {
         InitializeComponent();
+
+        /// The whole login window drags, including while a login is pending,
+        /// except interactive controls.
+        AddHandler(PointerPressedEvent, Login_PointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
 
         Loaded += (s, e) => {
             this.Center();
@@ -64,8 +70,22 @@ public partial class WindowLogin : Window {
         NetClient.instance.de_Close -= DisconnectClose;
     }
 
-    public void DragWindow (object sender, PointerPressedEventArgs e) {
+    private void Login_PointerPressed (object? sender, PointerPressedEventArgs e) {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (IsInteractiveSource(e.Source)) return;
+
         BeginMoveDrag(e);
+        e.Handled = true;
+    }
+
+    private static bool IsInteractiveSource (object? source) {
+        if (source is not Visual visual) return false;
+
+        for (Visual? current = visual; current is not null; current = current.GetVisualParent()) {
+            if (current is Button || current is TextBox || current is ToggleButton)
+                return true;
+        }
+        return false;
     }
 
     private void OnKeyDown (object? sender, KeyEventArgs e) {

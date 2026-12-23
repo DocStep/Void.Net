@@ -19,5 +19,9 @@ public class Packet_File {
     public Guid roomGuid;
     public long size;
     public long timestamp;
+    /// Content hash (SHA-256 hex) used to reuse identical attachments.
+    public string hash;
+    /// Message id whose storage file this attachment shares; Empty = own id.
+    public Guid storageGuid;
 
 }

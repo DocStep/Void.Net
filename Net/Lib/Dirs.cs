@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace VoidNet;
@@ -58,8 +59,64 @@ public static class Dirs {
     }
 
     /// Files are stored per message id so same-named uploads don't overwrite each other.
-    public static string chatFileMessagePath (string roomGuidString, Guid messageGuid, string name) =>
+    /// The id goes after the readable name: `name_<id>.<ext>`.
+    public static string chatFileMessagePath (string roomGuidString, Guid messageGuid, string name) {
+        string safe = SanitizeFileName(name);
+        string extension = Path.GetExtension(safe);
+        string stem = safe;
+        if (string.IsNullOrEmpty(extension) || extension == safe) {
+            extension = string.Empty;
+        } else {
+            stem = safe.Substring(0, safe.Length - extension.Length);
+        }
+        if (string.IsNullOrEmpty(stem)) stem = "file";
+        return Path.Combine(chatFileFolderPath(roomGuidString),
+            stem + "_" + messageGuid.ToString("N") + extension);
+    }
+
+    /// Old storage layout: `<id>_<name>`; kept so existing files still resolve.
+    public static string chatFileMessagePathLegacy (string roomGuidString, Guid messageGuid, string name) =>
         Path.Combine(chatFileFolderPath(roomGuidString), messageGuid.ToString("N") + "_" + SanitizeFileName(name));
+
+    /// Resolve the on-disk file for a file message. `storageGuid` is the message
+    /// whose id the file is stored under (Empty = this message's own id);
+    /// duplicate attachments share one physical file through it.
+    public static string chatFileResolvePath (string roomGuidString, Guid messageGuid, Guid storageGuid, string name) {
+        Guid storage = storageGuid == Guid.Empty ? messageGuid : storageGuid;
+        string token = storage.ToString("N");
+        string folder = chatFileFolderPath(roomGuidString);
+        if (Directory.Exists(folder)) {
+            string legacyPrefix = token + "_";
+            string newSuffix = "_" + token;
+            try {
+                foreach (string path in Directory.EnumerateFiles(folder)) {
+                    string fileName = Path.GetFileName(path);
+                    if (fileName.EndsWith(".part", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (fileName.StartsWith(legacyPrefix, StringComparison.OrdinalIgnoreCase))
+                        return path;
+                    string extension = Path.GetExtension(fileName);
+                    string stem = extension.Length > 0
+                        ? fileName.Substring(0, fileName.Length - extension.Length)
+                        : fileName;
+                    if (stem.EndsWith(newSuffix, StringComparison.OrdinalIgnoreCase))
+                        return path;
+                }
+            } catch { }
+        }
+        return chatFileMessagePath(roomGuidString, storage, name);
+    }
+
+    public static string FileHashSha256 (string path) {
+        using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.SequentialScan);
+        using SHA256 sha = SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant();
+    }
+
+    public static string FileHashSha256 (byte[] data) {
+        using SHA256 sha = SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(data)).ToLowerInvariant();
+    }
 
 
     public static void Write (string path, string text, bool append) {

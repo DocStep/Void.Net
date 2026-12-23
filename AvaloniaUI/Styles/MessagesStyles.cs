@@ -189,7 +189,7 @@ public class MessagesStyles : IDataTemplate {
     static Control BuildFileContent (Packet_File_Server file) {
         string roomGuid = file.roomGuid.ToString();
         string name = Dirs.SanitizeFileName(file.name);
-        string path = Dirs.chatFileMessagePath(roomGuid, file.guid, name);
+        string path = Dirs.chatFileResolvePath(roomGuid, file.guid, file.storageGuid, name);
         string ext = Path.GetExtension(name).ToLowerInvariant();
         bool isImage = Array.IndexOf(imageExtensions, ext) >= 0;
         bool isVideo = Array.IndexOf(videoExtensions, ext) >= 0;
@@ -329,6 +329,7 @@ public class MessagesStyles : IDataTemplate {
                         Data = Geometry.Parse("M 0,0 L 14,9 L 0,18 Z"),
                         Fill = Brushes.White,
                         Stretch = Stretch.None,
+                        Margin = new Thickness(2, 0, 0, 0),
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,
                     },

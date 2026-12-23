@@ -802,6 +802,7 @@ public sealed class NetServer : NetMember {
                     lock (gate) {
                         int index = -1;
                         Guid authorGuid = Guid.Empty;
+                        Packet_File_Server removedFile = null;
                         for (int i = 0; i < room.Messages.Count; i++) {
                             Chat_Message message = room.Messages[i];
                             if (message.guid != packet.messageGuid) continue;
@@ -812,7 +813,7 @@ public sealed class NetServer : NetMember {
                             }
                             if (message is Packet_File_Server file) {
                                 authorGuid = file.userGuid;
-                                fileToDelete = Dirs.chatFileMessagePath(room.guid.ToString(), file.guid, file.name);
+                                removedFile = file;
                                 index = i;
                                 break;
                             }
@@ -821,6 +822,22 @@ public sealed class NetServer : NetMember {
                         /// Only the author may delete their own message.
                         if (authorGuid != clientInfo.guid) return;
                         room.Messages.RemoveAt(index);
+                        if (removedFile is not null) {
+                            Guid storage = removedFile.storageGuid == Guid.Empty
+                                ? removedFile.guid : removedFile.storageGuid;
+                            bool shared = false;
+                            for (int i = 0; i < room.Messages.Count; i++) {
+                                if (room.Messages[i] is Packet_File_Server other) {
+                                    Guid otherStorage = other.storageGuid == Guid.Empty
+                                        ? other.guid : other.storageGuid;
+                                    if (otherStorage == storage) { shared = true; break; }
+                                }
+                            }
+                            if (!shared) {
+                                fileToDelete = Dirs.chatFileResolvePath(room.guid.ToString(),
+                                    removedFile.guid, storage, removedFile.name);
+                            }
+                        }
                     }
 
                     if (fileToDelete is not null) {
@@ -1017,17 +1034,46 @@ public sealed class NetServer : NetMember {
                     packet_File.size = payloadFile.LongLength;
                     packet_File.timestamp = NetConfig.currectTimeLong;
 
+                    string hash = Dirs.FileHashSha256(payloadFile);
+                    Guid storage = Guid.Empty;
+                    bool legacyHashesChanged = false;
+                    List<Chat_Message> snapshot;
+                    lock (gate) snapshot = room.Messages.ToList();
+                    foreach (Packet_File_Server candidate in snapshot.OfType<Packet_File_Server>()) {
+                        if (candidate.guid == packet_File.guid || candidate.size != payloadFile.LongLength) continue;
+                        string candidateHash = candidate.hash;
+                        if (string.IsNullOrEmpty(candidateHash)) {
+                            string candidatePath = Dirs.chatFileResolvePath(room.guid.ToString(),
+                                candidate.guid, candidate.storageGuid, candidate.name);
+                            try {
+                                if (!File.Exists(candidatePath) || new FileInfo(candidatePath).Length != candidate.size) continue;
+                                candidateHash = Dirs.FileHashSha256(candidatePath);
+                            } catch { continue; }
+                            candidate.hash = candidateHash;
+                            legacyHashesChanged = true;
+                        }
+                        if (candidateHash == hash) {
+                            storage = candidate.storageGuid == Guid.Empty ? candidate.guid : candidate.storageGuid;
+                            break;
+                        }
+                    }
+                    packet_File.hash = hash;
+                    packet_File.storageGuid = storage;
+
+                    /// Keep the host's own copy so late joiners / File_Request can be served.
+                    if (storage == Guid.Empty) {
+                        string roomGuidString = room.guid.ToString();
+                        Dirs.DirectoryExists(Dirs.chatFileFolderPath(roomGuidString));
+                        await File.WriteAllBytesAsync(
+                            Dirs.chatFileMessagePath(roomGuidString, packet_File.guid, packet_File.name), payloadFile);
+                    }
+
                     byte[] payloadMetaNew = packet_File.ToJson().ToPayload();
                     byte[] filePayload = Packet.BuildFilePayload(payloadMetaNew, payloadFile);
 
-                    /// Keep the host's own copy so late joiners / File_Request can be served.
-                    string roomGuidString = room.guid.ToString();
-                    Dirs.DirectoryExists(Dirs.chatFileFolderPath(roomGuidString));
-                    await File.WriteAllBytesAsync(
-                        Dirs.chatFileMessagePath(roomGuidString, packet_File.guid, packet_File.name), payloadFile);
-
                     Packet_File_Server fileMessage = new Packet_File_Server(packet_File);
                     lock (gate) room.Messages.Add(fileMessage);
+                    if (legacyHashesChanged) room.SaveMessages();
 
                     var list = clientsInRoom(room);
                     await SendMessage_List(list, PacketTypes.Chat_File, filePayload);
@@ -1539,17 +1585,78 @@ public sealed class NetServer : NetMember {
     }
 
     private async Task CompleteUpload (UploadState state) {
+        try {
+            lock (state.Sync) {
+                if (state.Aborted || state.Completed) return;
+                state.Stream?.Flush();
+                state.Stream?.Dispose();
+                state.Stream = null;
+            }
+        } catch (Exception ex) {
+            AbortUpload(state, true, ex.Message);
+            return;
+        }
+
+        string hash;
+        try {
+            hash = await Task.Run(() => Dirs.FileHashSha256(state.TempPath)).ConfigureAwait(false);
+        } catch (Exception ex) {
+            AbortUpload(state, true, ex.Message);
+            return;
+        }
+
+        /// Reuse an existing physical file when another attachment in the room
+        /// has the same content, so pasting the same file doesn't duplicate it.
+        Room room = RoomFind(state.RoomGuid);
+        Packet_File_Server duplicate = null;
+        bool legacyHashesChanged = false;
+        if (room is not null) {
+            List<Packet_File_Server> candidates;
+            lock (gate) {
+                candidates = room.Messages.OfType<Packet_File_Server>()
+                    .Where(x => x.guid != state.FileGuid && x.size == state.Size).ToList();
+            }
+            for (int i = 0; i < candidates.Count; i++) {
+                Packet_File_Server candidate = candidates[i];
+                string candidateHash = candidate.hash;
+                if (string.IsNullOrEmpty(candidateHash)) {
+                    string candidatePath = Dirs.chatFileResolvePath(room.guid.ToString(),
+                        candidate.guid, candidate.storageGuid, candidate.name);
+                    try {
+                        if (!File.Exists(candidatePath) ||
+                            new FileInfo(candidatePath).Length != candidate.size) continue;
+                        candidateHash = Dirs.FileHashSha256(candidatePath);
+                    } catch { continue; }
+                    candidate.hash = candidateHash;
+                    legacyHashesChanged = true;
+                }
+                if (candidateHash == hash) {
+                    duplicate = candidate;
+                    break;
+                }
+            }
+            if (legacyHashesChanged) room.SaveMessages();
+        }
+        Guid storage = duplicate is null
+            ? Guid.Empty
+            : (duplicate.storageGuid == Guid.Empty ? duplicate.guid : duplicate.storageGuid);
+
         bool ok = false;
         string failure = null;
         lock (state.Sync) {
             if (state.Aborted || state.Completed) return;
             try {
-                state.Stream?.Flush();
-                state.Stream?.Dispose();
-                state.Stream = null;
-                string folder = Path.GetDirectoryName(state.FinalPath);
-                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
-                File.Move(state.TempPath, state.FinalPath, overwrite: true);
+                if (duplicate is null) {
+                    string folder = Path.GetDirectoryName(state.FinalPath);
+                    if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                    File.Move(state.TempPath, state.FinalPath, overwrite: true);
+                } else {
+                    if (File.Exists(state.TempPath)) File.Delete(state.TempPath);
+                }
+                if (state.Message is not null) {
+                    state.Message.hash = hash;
+                    state.Message.storageGuid = storage;
+                }
                 state.Completed = true;
                 ok = true;
             } catch (Exception ex) {
@@ -1567,12 +1674,14 @@ public sealed class NetServer : NetMember {
                 activeUploads.Remove(state.FileGuid);
         }
         state.CompletedSignal.TrySetResult(true);
-        LogInfo($"File upload complete: {state.Name} ({state.Size} bytes)");
+        if (duplicate is null)
+            LogInfo($"File upload complete: {state.Name} ({state.Size} bytes)");
+        else
+            LogInfo($"File upload complete (shared): {state.Name} ({state.Size} bytes)");
 
         /// Re-announce the file now that it is on disk; clients that were
         /// waiting for the upload (including the host's own UI client, which
         /// shares this data folder) refresh the row to the real preview.
-        Room room = RoomFind(state.RoomGuid);
         if (room is null) return;
         Packet_File_Server fileMessage;
         lock (gate) {
@@ -1614,7 +1723,8 @@ public sealed class NetServer : NetMember {
                 return;
             }
 
-            string path = Dirs.chatFileMessagePath(roomGuid.ToString(), fileGuid, name);
+            string path = Dirs.chatFileResolvePath(roomGuid.ToString(), fileMessage.guid,
+                fileMessage.storageGuid, fileMessage.name);
             if (!File.Exists(path)) {
                 LogWarning($"File_Request: missing on host: {name}");
                 await SendDownloadEnd(tcpClient, fileGuid, 0).ConfigureAwait(false);

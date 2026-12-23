@@ -181,6 +181,13 @@ public partial class WindowChat : Window {
         /// Right click on a message records the message / selected text for the Copy menu.
         Messages_ListView.AddHandler(PointerPressedEvent, Messages_ListView_PointerPressed, RoutingStrategies.Tunnel);
 
+        /// Message rows are not selectable; selecting one (e.g. right click then
+        /// left click after deletions) must never scroll the virtualized list.
+        Messages_ListView.SelectionChanged += (_, _) => {
+            if (Messages_ListView.SelectedItem is not null)
+                Messages_ListView.SelectedItem = null;
+        };
+
         /// Drag-select message text starting anywhere on the message row, including
         /// outside the text itself.
         Messages_ListView.AddHandler(PointerPressedEvent, Messages_Select_PointerPressed, RoutingStrategies.Tunnel);
@@ -367,7 +374,12 @@ public partial class WindowChat : Window {
     private bool videoSeekDragging;
     private bool updatingVideoVolume;
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
-    private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private long mediaVideoTimeSampleMs;
+    private long mediaVideoTimeSampleTick;
+    private long mediaVideoTimeSampleLength = -1;
+    private bool mediaVideoTimeSampleValid;
+    private bool mediaVideoTimeSamplePlaying;
     private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private string? pendingMediaVideoPath;
     private bool mediaVideoAwaitingFirstFrame;
@@ -560,7 +572,6 @@ public partial class WindowChat : Window {
         mediaViewerName = string.IsNullOrEmpty(name) ? Path.GetFileName(path) : name;
         mediaViewerBitmap = null;
         Media_Name_Text.Text = mediaViewerName;
-        Media_Close_Button.IsVisible = !isVideo;
         Media_Copy_MenuItem.Header = isVideo ? "Copy video frame" : "Copy image";
         Media_Copy_MenuItem.IsEnabled = false;
         Media_OpenExternal_MenuItem.IsEnabled = true;
@@ -630,7 +641,6 @@ public partial class WindowChat : Window {
         Media_Image.Source = bitmap;
         Media_Image.IsVisible = bitmap is not null;
         Media_Video_Panel.IsVisible = false;
-        Media_Close_Button.IsVisible = true;
         Media_Copy_MenuItem.Header = "Copy image";
         Media_Copy_MenuItem.IsEnabled = bitmap is not null;
         Media_OpenExternal_MenuItem.IsEnabled = false;
@@ -775,6 +785,9 @@ public partial class WindowChat : Window {
             else Dispatcher.UIThread.Post(() => HandleMediaVideoEnded(session));
         };
 
+        mediaVideoTimeSampleValid = false;
+        mediaVideoTimeSamplePlaying = false;
+        mediaVideoTimeSampleLength = -1;
         mediaVideoSession = session;
         Media_Video_Host.Child = session.Surface;
         UpdateMediaRepeatUi();
@@ -801,8 +814,8 @@ public partial class WindowChat : Window {
     }
 
 
-    private const double MediaVideoChromeHeight = 76; // padding (4+10) + controls 24 + inner gap 6 + title gap 4 + title 28
-    private const double MediaImageChromeHeight = 46; // padding (4+10) + title gap 4 + title 28
+    private const double MediaVideoChromeHeight = 82; // padding (10+10) + controls 24 + inner gap 6 + title gap 4 + title 28
+    private const double MediaImageChromeHeight = 52; // padding (10+10) + title gap 4 + title 28
     private const double MediaVideoChromeWidth = 20;  // horizontal padding (10+10)
 
 
@@ -833,7 +846,7 @@ public partial class WindowChat : Window {
         /// Center the viewer in the content area, like the other tabs.
         Media_Panel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         Media_Panel.Margin = new Thickness(30);
-        Media_Panel.Padding = new Thickness(10, 4, 10, 10);
+        Media_Panel.Padding = new Thickness(10);
 
         if (!Media_Video_Panel.IsVisible) {
             /// Image viewer: resize with the window exactly like the video tab,
@@ -984,6 +997,7 @@ public partial class WindowChat : Window {
         if (ended && target >= length) return;
 
         session.Time = target;
+        ResetMediaVideoTimeSample(target);
         updatingVideoSeek = true;
         try {
             Media_Video_Seek_Slider.Maximum = Math.Max(1, length);
@@ -1107,7 +1121,23 @@ public partial class WindowChat : Window {
 
     private void UpdateMediaVideoState (VideoPlayerSession session) {
         if (!ReferenceEquals(mediaVideoSession, session)) return;
-        SetMediaPlayIcon(session.IsPlaying);
+        bool playing = session.IsPlaying;
+        if (playing != mediaVideoTimeSamplePlaying) {
+            mediaVideoTimeSamplePlaying = playing;
+            ResetMediaVideoTimeSample(session.Time);
+        }
+        SetMediaPlayIcon(playing);
+        if (!playing) UpdateMediaVideoTime(session);
+    }
+
+
+    private static long MediaVideoNowTick () => System.Diagnostics.Stopwatch.GetTimestamp();
+
+    private void ResetMediaVideoTimeSample (long timeMs) {
+        mediaVideoTimeSampleMs = Math.Max(0, timeMs);
+        mediaVideoTimeSampleTick = MediaVideoNowTick();
+        mediaVideoTimeSampleLength = -1;
+        mediaVideoTimeSampleValid = true;
     }
 
 
@@ -1117,7 +1147,10 @@ public partial class WindowChat : Window {
         if (length <= 0) return;
         long target = Math.Min(pendingVideoResumeMs, Math.Max(0, length - 1000));
         pendingVideoResumeMs = 0;
-        if (target > 0) session.Time = target;
+        if (target > 0) {
+            session.Time = target;
+            ResetMediaVideoTimeSample(target);
+        }
     }
 
 
@@ -1134,7 +1167,29 @@ public partial class WindowChat : Window {
         TryApplyPendingVideoResume(session);
         long length = session.Length;
         bool ended = session.HasEnded;
-        long time = ended ? length : session.Time;
+        long rawTime = ended ? length : session.Time;
+        if (rawTime < 0) rawTime = 0;
+        long now = MediaVideoNowTick();
+        if (!mediaVideoTimeSampleValid || rawTime != mediaVideoTimeSampleMs ||
+            length != mediaVideoTimeSampleLength) {
+            mediaVideoTimeSampleMs = rawTime;
+            mediaVideoTimeSampleLength = length;
+            mediaVideoTimeSampleTick = now;
+            mediaVideoTimeSampleValid = true;
+        }
+
+        long time = rawTime;
+        /// LibVLC reports the position in ~250ms steps; interpolate between
+        /// samples so the slider sweeps smoothly while the video plays.
+        if (session.IsPlaying && !ended && !videoSeekDragging && length > 0) {
+            double elapsedMs = (now - mediaVideoTimeSampleTick) * 1000.0 /
+                System.Diagnostics.Stopwatch.Frequency;
+            if (elapsedMs > 0) {
+                long predicted = rawTime + (long)Math.Round(Math.Min(elapsedMs, 500.0));
+                time = Math.Clamp(predicted, rawTime, length);
+            }
+        }
+
         double maximum = Math.Max(1, length);
         updatingVideoSeek = true;
         try {
@@ -1172,6 +1227,7 @@ public partial class WindowChat : Window {
         long length = session.Length;
         if (length > 0) target = Math.Min(target, length);
         session.Time = target;
+        ResetMediaVideoTimeSample(target);
         UpdateMediaVideoTime(session);
     }
 
@@ -1197,6 +1253,7 @@ public partial class WindowChat : Window {
         videoSeekPending = false;
         videoSeekTimer.Stop();
         session.Time = target;
+        ResetMediaVideoTimeSample(target);
     }
 
 
@@ -1233,6 +1290,9 @@ public partial class WindowChat : Window {
         SetMediaPlayIcon(playing: true);
         Media_Video_Time_Text.Text = "0:00 / 0:00";
         mediaVideoTimeTimer.Stop();
+        mediaVideoTimeSampleValid = false;
+        mediaVideoTimeSamplePlaying = false;
+        mediaVideoTimeSampleLength = -1;
         videoSeekTimer.Stop();
         videoSeekPending = false;
         updatingVideoSeek = true;
@@ -1278,6 +1338,9 @@ public partial class WindowChat : Window {
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
         mediaVideoTimeTimer.Stop();
+        mediaVideoTimeSampleValid = false;
+        mediaVideoTimeSamplePlaying = false;
+        mediaVideoTimeSampleLength = -1;
         videoSeekTimer.Stop();
         videoSeekPending = false;
         pendingVideoResumeMs = 0;
@@ -1321,10 +1384,6 @@ public partial class WindowChat : Window {
         e.Handled = true;
     }
 
-    private void MediaClose_OnClicked (object? sender, RoutedEventArgs e) {
-        CloseMediaViewer();
-    }
-
     private async void MediaCopy_OnClicked (object? sender, RoutedEventArgs e) {
         if (Clipboard is null) return;
         if (mediaVideoPath is not null) {
@@ -1338,8 +1397,6 @@ public partial class WindowChat : Window {
                 SetStatus("Video frame copied");
             } catch (Exception ex) {
                 SetStatus($"Could not copy video frame: {ex.Message}");
-            } finally {
-                frame.Dispose();
             }
             return;
         }
@@ -2164,7 +2221,7 @@ public partial class WindowChat : Window {
                 if (displayedMessages[i] is not Packet_File_Server file) continue;
                 string name = Dirs.SanitizeFileName(file.name ?? string.Empty);
                 if (string.IsNullOrWhiteSpace(name)) name = "file";
-                string filePath = Dirs.chatFileMessagePath(file.roomGuid.ToString(), file.guid, name);
+                string filePath = Dirs.chatFileResolvePath(file.roomGuid.ToString(), file.guid, file.storageGuid, name);
                 if (!string.Equals(filePath, path, StringComparison.OrdinalIgnoreCase)) continue;
                 RefreshDisplayedFileMessage(i, file);
             }
@@ -2193,6 +2250,8 @@ public partial class WindowChat : Window {
             name = file.name,
             size = file.size,
             timestamp = file.timestamp,
+            hash = file.hash,
+            storageGuid = file.storageGuid,
         };
 
         programmaticScroll = true;
@@ -2442,7 +2501,19 @@ public partial class WindowChat : Window {
     private bool loadingStyleBoxes;
     private bool updatingStylePalette;
 
+    private const string settingsRowColumns = "*,180,Auto";
+
+    private void AddSettingsGroup (string title, double top) {
+        Settings_Fields_Panel.Children.Add(new TextBlock {
+            Text = title,
+            Classes = { "settingsGroup" },
+            Margin = new Thickness(4, top, 0, 2),
+        });
+    }
+
     private void BuildSettingsPanel () {
+        AddSettingsGroup("Attachments", 0);
+
         CheckBox showOriginalSize = new CheckBox {
             Content = "Show images at original size",
             IsChecked = NetClient.instance.Config.showImagesOriginalSize,
@@ -2480,7 +2551,7 @@ public partial class WindowChat : Window {
         Settings_Fields_Panel.Children.Add(autoDownloadShareMedia);
 
         Grid autoDownloadRow = new Grid {
-            ColumnDefinitions = new ColumnDefinitions("160,*,Auto"),
+            ColumnDefinitions = new ColumnDefinitions(settingsRowColumns),
             ColumnSpacing = 8,
             Margin = new Thickness(0, 0, 0, 6),
         };
@@ -2534,8 +2605,10 @@ public partial class WindowChat : Window {
         };
         Settings_Fields_Panel.Children.Add(autoDownloadRow);
 
+        AddSettingsGroup("Style", 10);
+
         Grid scaleRow = new Grid {
-            ColumnDefinitions = new ColumnDefinitions("160,*,Auto"),
+            ColumnDefinitions = new ColumnDefinitions(settingsRowColumns),
             ColumnSpacing = 8,
         };
         TextBlock scaleLabel = new TextBlock {
@@ -2588,7 +2661,7 @@ public partial class WindowChat : Window {
 
         foreach (StyleField field in styleFields) {
             Grid row = new Grid {
-                ColumnDefinitions = new ColumnDefinitions("160,*,Auto"),
+                ColumnDefinitions = new ColumnDefinitions(settingsRowColumns),
                 ColumnSpacing = 8,
             };
 
@@ -3279,12 +3352,21 @@ public partial class WindowChat : Window {
     }
 
 
+    /// Runtime notices (connected / disconnected / server lost) stay in the
+    /// room data but are not shown as chat messages; typing notices are.
+    private static bool IsDisplayableMessage (Chat_Message? message) {
+        if (message is null || message is Chat_Message_TimeStamp) return false;
+        if (message is Packet_ServerMessage_Runtime runtime)
+            return runtime.Message?.Contains("typing", StringComparison.OrdinalIgnoreCase) == true;
+        return true;
+    }
+
+
     /// Index of the first non-timestamp message in the latest window.
     private static int FindWindowStartRawIndex (Room room, int endExclusive, int maxMessages) {
         int count = 0;
         for (int i = endExclusive - 1; 0 <= i; i--) {
-            Chat_Message? message = room.Messages[i];
-            if (message is null || message is Chat_Message_TimeStamp) continue;
+            if (!IsDisplayableMessage(room.Messages[i])) continue;
             count++;
             if (count >= maxMessages) return i;
         }
@@ -3296,7 +3378,7 @@ public partial class WindowChat : Window {
         if (guid == Guid.Empty) return -1;
         for (int i = 0; i < room.Messages.Count; i++) {
             Chat_Message? message = room.Messages[i];
-            if (message is null || message is Chat_Message_TimeStamp) continue;
+            if (!IsDisplayableMessage(message)) continue;
             if (message.guid == guid) return i;
         }
         return -1;
@@ -3306,8 +3388,7 @@ public partial class WindowChat : Window {
     private static int NormalizeRawStart (Room room, int startRawIndex) {
         if (startRawIndex < 0) startRawIndex = FindWindowStartRawIndex(room, room.Messages.Count, messageWindowInitial);
         startRawIndex = Math.Clamp(startRawIndex, 0, room.Messages.Count);
-        while (startRawIndex < room.Messages.Count &&
-               (room.Messages[startRawIndex] is null || room.Messages[startRawIndex] is Chat_Message_TimeStamp))
+        while (startRawIndex < room.Messages.Count && !IsDisplayableMessage(room.Messages[startRawIndex]))
             startRawIndex++;
         return startRawIndex;
     }
@@ -3333,7 +3414,7 @@ public partial class WindowChat : Window {
         endExclusive = Math.Clamp(endExclusive, 0, room.Messages.Count);
         for (int i = Math.Clamp(startRawIndex, 0, room.Messages.Count); i < endExclusive; i++) {
             Chat_Message message = room.Messages[i];
-            if (message is null || message is Chat_Message_TimeStamp) continue;
+            if (!IsDisplayableMessage(message)) continue;
             DateTime date = NetConfig.long_time(message.timestamp).Date;
             if (previousDate is null || date != previousDate.Value) {
                 list.Add(new Chat_Message_TimeStamp(message.timestamp));
@@ -3514,7 +3595,7 @@ public partial class WindowChat : Window {
 
     private void HandleMessageAdded (Room room, Chat_Message added) {
         if (!ReferenceEquals(room, selectedRoom)) return;
-        if (added is Chat_Message_TimeStamp) return;
+        if (!IsDisplayableMessage(added)) return;
 
         /// RefreshMessages may have already rebuilt the UI list with this message.
         for (int i = displayedMessages.Count - 1; 0 <= i; i--) {
@@ -3587,7 +3668,7 @@ public partial class WindowChat : Window {
             DateTime? lastDate = null;
             for (int i = displayedMessages.Count - 1; 0 <= i; i--) {
                 Chat_Message message = displayedMessages[i];
-                if (message is Chat_Message_TimeStamp) continue;
+                if (!IsDisplayableMessage(message)) continue;
                 lastDate = NetConfig.long_time(message.timestamp).Date;
                 break;
             }

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Avalonia;
@@ -610,10 +611,16 @@ public sealed class VideoPlayerSession : IDisposable {
                     Marshal.Copy(row, 0, dst.Address + y * dst.RowBytes, rowBytes);
                 }
             }
-            return copy;
+            /// Decode through PNG: the platform clipboard handles a standalone
+            /// Bitmap, while a locked WriteableBitmap caused failures/NREs.
+            using MemoryStream stream = new MemoryStream();
+            copy.Save(stream);
+            stream.Position = 0;
+            return new Bitmap(stream);
         } catch {
-            copy?.Dispose();
             return null;
+        } finally {
+            copy?.Dispose();
         }
     }
 
