@@ -72,7 +72,6 @@ public partial class WindowChat : Window {
         Media_Video_Panel.AddHandler(InputElement.PointerWheelChangedEvent, MediaVideoWheel_OnChanged,
             RoutingStrategies.Tunnel, handledEventsToo: true);
         Media_Video_Stage.SizeChanged += (_, _) => UpdateMediaVideoLayout();
-        mediaVideoStartTimer.Tick += (_, _) => StartPendingMediaVideo();
 
         Resizer.AddHandler(InputElement.PointerPressedEvent, Resizer_PointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         Resizer.AddHandler(InputElement.PointerReleasedEvent, Resizer_PointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -375,8 +374,6 @@ public partial class WindowChat : Window {
     private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly DispatcherTimer videoVolumeSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private int mediaVideoVolumeSaved = -1;
-    private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
-    private string? pendingMediaVideoPath;
     private bool mediaVideoAwaitingFirstFrame;
     private long videoSeekPendingTarget;
     private bool videoSeekPending;
@@ -532,9 +529,9 @@ public partial class WindowChat : Window {
         /// Blur the whole content region below the top bar in one pass so the
         /// blur bleeds smoothly past the frames all the way to the window edges.
         /// The effect sits on the clipped wrapper, not the inner content: the
-        /// wrapper has 7px of top padding above the frames, and Avalonia clips
+        /// inner frames keep 7px of padding on every side, and Avalonia clips
         /// an effect to its element's bounds, so only the wrapper lets the blur
-        /// actually paint those 7px into the gap below the top bar.
+        /// actually paint those 7px around the frames.
         Content_Blur_Clip.Effect = any ? contentBlur : null;
     }
 
@@ -665,45 +662,19 @@ public partial class WindowChat : Window {
 
     // ---------------------------------------------------------------- video playback
 
-    private void ScheduleMediaVideoStart (string path) {
-        mediaVideoStartTimer.Stop();
-        pendingMediaVideoPath = path;
-        mediaVideoStartTimer.Start();
-    }
-
-
-    private void StartPendingMediaVideo () {
-        mediaVideoStartTimer.Stop();
-        string? path = pendingMediaVideoPath;
-        pendingMediaVideoPath = null;
-        if (string.IsNullOrEmpty(path)) return;
-        if (!Media_Overlay.IsVisible || !Media_Video_Panel.IsVisible) return;
-        if (!string.Equals(mediaVideoPath, path, StringComparison.Ordinal)) return;
-        VideoPlayerSession? session = mediaVideoSession;
-        if (session is not null && !Media_Video_Fallback.IsVisible) {
-            session.Play();
-            UpdateMediaVideoState(session);
-            return;
-        }
-        PrepareMediaVideo(path);
-    }
-
-
     private void HandleMediaVideoFirstFrame (VideoPlayerSession session) {
         if (!ReferenceEquals(mediaVideoSession, session)) return;
         if (!mediaVideoAwaitingFirstFrame) return;
-        string? path = mediaVideoPath;
-        if (string.IsNullOrEmpty(path) || !Media_Video_Panel.IsVisible) return;
+        if (!Media_Video_Panel.IsVisible) return;
         mediaVideoAwaitingFirstFrame = false;
         Media_Copy_MenuItem.IsEnabled = true;
 
-        /// Hold the decoded frame while the viewer opens on it, then play
-        /// once the open animation has finished.
-        session.Pause();
+        /// Open on the decoded first frame without a pause/resume handshake:
+        /// stopping and restarting LibVLC just to hold the open animation can
+        /// leave the audio output silent on resume.
         UpdateMediaVideoState(session);
         UpdateMediaVideoLayout();
         OpenMediaOverlay();
-        ScheduleMediaVideoStart(path);
     }
 
 
@@ -1312,8 +1283,6 @@ public partial class WindowChat : Window {
 
     private void StopMediaVideo () {
         mediaVideoAwaitingFirstFrame = false;
-        mediaVideoStartTimer.Stop();
-        pendingMediaVideoPath = null;
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
         mediaVideoTimeTimer.Stop();
@@ -2453,7 +2422,7 @@ public partial class WindowChat : Window {
     private bool loadingStyleBoxes;
     private bool updatingStylePalette;
 
-    private const string settingsRowColumns = "*,180,Auto";
+    private const string settingsRowColumns = "*,180,60";
 
     private void AddSettingsGroup (string title, double top) {
         Settings_Fields_Panel.Children.Add(new TextBlock {
@@ -2528,6 +2497,8 @@ public partial class WindowChat : Window {
 
         TextBlock autoDownloadUnit = new TextBlock {
             Text = "MB",
+            TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Foreground = new SolidColorBrush(VoidStyle.ParseColor(VoidStyle.instance.Support, Colors.Gray)),
         };
@@ -2590,8 +2561,8 @@ public partial class WindowChat : Window {
 
         TextBlock scaleValue = new TextBlock {
             Text = FormatFontScale(scaleSlider.Value),
-            Width = 60,
             TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
         };
         Grid.SetColumn(scaleValue, 2);
@@ -2647,6 +2618,8 @@ public partial class WindowChat : Window {
             SetAutomation(palette, "Style_" + field.Key + "_Palette");
             Button swatch = new Button {
                 Classes = { "swatchButton" },
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Background = new SolidColorBrush(initialColor),
                 Flyout = new Flyout {
                     Content = palette,

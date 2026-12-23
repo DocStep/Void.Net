@@ -91,7 +91,10 @@ public sealed class VideoPlayerSession : IDisposable {
     private bool restarting;
     private long restartSeekMs = -1;
     private long applyingSeekMs = -1;
-    private int seekWorkerScheduled;
+    private int restartToken;
+    private int restartScheduledToken;
+    private long pausedTimeMs;
+    private long knownLength;
     private bool paused;
     private int volume = 100;
 
@@ -153,11 +156,22 @@ public sealed class VideoPlayerSession : IDisposable {
 
     public long Length {
         get {
-            try {
-                return disposed || closing || player is null ? 0 : Math.Max(0, player.Length);
-            } catch {
-                return 0;
+            MediaPlayer? target;
+            lock (sync) {
+                if (disposed || closing || player is null) return 0;
+                target = player;
             }
+            long length = 0;
+            try { length = Math.Max(0, target.Length); } catch { }
+            if (length > 0) {
+                lock (sync) {
+                    if (!disposed && !closing) knownLength = length;
+                }
+                return length;
+            }
+            /// LibVLC reports no length once the player is stopped; keep the
+            /// last real duration so pausing does not blank the timeline.
+            lock (sync) return knownLength;
         }
     }
 
@@ -185,15 +199,26 @@ public sealed class VideoPlayerSession : IDisposable {
                 if (disposed || closing || player is null) return;
                 target = player;
                 source = media;
+
+                /// While paused the native player is stopped, so a seek only
+                /// moves the saved resume position. The frame updates when
+                /// playback restarts from there.
+                if (paused) {
+                    pausedTimeMs = seek;
+                    applyingSeekMs = seek;
+                    restartSeekMs = seek;
+                    return;
+                }
+
                 if (hasEnded || restarting) {
                     /// After EndReached LibVLC ignores a plain Play()/seek until a
-                    /// fresh media is assigned; restart from the top and settle
-                    /// on the requested frame once the Playing event fires.
+                    /// fresh media is assigned. Restart so the requested position
+                    /// takes effect once the Playing event fires.
                     restart = true;
                     hasEnded = false;
-                    paused = false;
                     if (!restarting) {
                         restarting = true;
+                        restartToken++;
                         startRestart = true;
                     }
                     restartSeekMs = seek;
@@ -222,7 +247,6 @@ public sealed class VideoPlayerSession : IDisposable {
             } catch { }
         }
     }
-
 
     public bool Initialize (string path, out string? error) {
         if (disposed || closing) {
@@ -290,52 +314,56 @@ public sealed class VideoPlayerSession : IDisposable {
     public void Play () {
         MediaPlayer? target;
         LibVLCSharp.Shared.Media? source;
-        bool restart;
-        bool resume;
+        long seek = 0;
         lock (sync) {
             if (disposed || closing || player is null) return;
             target = player;
             source = media;
-            if (restarting) return;
-            restart = hasEnded;
-            resume = !restart && paused;
-            if (restart) {
+
+            if (paused) {
+                /// LibVLC's pause leaves audio buffered for a noticeable delay
+                /// after pausing and can resume silently on Windows. Pause
+                /// therefore really stops the input; resume starts a fresh
+                /// input at the paused position so audio comes back cleanly.
+                paused = false;
+                seek = Math.Max(0, pausedTimeMs);
                 hasEnded = false;
-                paused = false;
-                restartSeekMs = -1;
-                applyingSeekMs = -1;
-            } else if (resume) {
-                paused = false;
+            } else if (hasEnded) {
+                seek = 0;
+                hasEnded = false;
+            } else if (restarting || target.IsPlaying) {
+                return;
+            } else {
+                seek = applyingSeekMs >= 0 ? applyingSeekMs : Math.Max(0, safeTime(target));
+                hasEnded = false;
             }
+
+            restarting = true;
+            restartSeekMs = seek;
+            applyingSeekMs = seek;
+            restartToken++;
         }
         try {
-            if (restart) {
-                /// LibVLC stays in its Ended state and ignores Play() until a
-                /// fresh media is set; Play(source) re-assigns the media and
-                /// starts the input again without stopping the native player.
-                if (source is not null) {
-                    if (!target.Play(source)) {
-                        target.Media = source;
-                        target.Play();
-                    }
-                } else {
+            if (source is not null) {
+                if (!target.Play(source)) {
+                    target.Media = source;
                     target.Play();
                 }
-                return;
+            } else {
+                target.Play();
             }
-            if (resume) {
-                /// Unpause through SetPause(false), not Play(): calling Play()
-                /// on a paused LibVLC player can restart the video output
-                /// while leaving the audio output silent.
-                target.SetPause(false);
-                return;
+            int targetVolume;
+            lock (sync) {
+                if (disposed || closing) return;
+                targetVolume = volume;
             }
-            if (target.IsPlaying) return;
-            long length = Length;
-            if (length > 0 && Time >= length - 1000) target.Time = 0;
-            target.Play();
+            target.Volume = targetVolume;
         } catch {
-            /// Playback may have ended or be shutting down.
+            lock (sync) {
+                restarting = false;
+                restartSeekMs = -1;
+                applyingSeekMs = -1;
+            }
         }
     }
 
@@ -343,18 +371,31 @@ public sealed class VideoPlayerSession : IDisposable {
     public void Pause () {
         MediaPlayer? target;
         lock (sync) {
-            if (disposed || closing || player is null || paused) return;
+            if (disposed || closing || player is null || paused || hasEnded) return;
+            long time = applyingSeekMs >= 0 ? applyingSeekMs : safeTime(player);
+            try {
+                long length = player.Length;
+                if (length > 0) knownLength = length;
+            } catch { }
             paused = true;
+            pausedTimeMs = Math.Max(0, time);
+            applyingSeekMs = pausedTimeMs;
+            hasEnded = false;
+            restarting = false;
+            restartSeekMs = pausedTimeMs;
+            restartToken++;
             target = player;
         }
-        try {
-            if (target.IsPlaying) target.SetPause(true);
-            else lock (sync) paused = false;
-        } catch {
-            lock (sync) paused = false;
-        }
+        /// Stop instead of SetPause: Stop flushes the audio output right away
+        /// and cannot leave the decoder paused with sound still draining. The
+        /// last displayed frame stays on the surface until playback resumes.
+        try { target.Stop(); } catch { }
     }
 
+
+    private static long safeTime (MediaPlayer player) {
+        try { return Math.Max(0, player.Time); } catch { return 0; }
+    }
 
     public void TogglePlayPause () {
         if (IsPlaying) Pause();
@@ -375,36 +416,37 @@ public sealed class VideoPlayerSession : IDisposable {
 
 
     private void Player_Paused (object? sender, EventArgs e) {
-        lock (sync) {
-            if (disposed || closing) return;
-            paused = true;
-        }
+        lock (sync) if (disposed || closing) return;
         try { PlayingChanged?.Invoke(); } catch { }
     }
 
 
     private void Player_Stopped (object? sender, EventArgs e) {
-        lock (sync) {
-            if (disposed || closing) return;
-            paused = false;
-        }
+        lock (sync) if (disposed || closing) return;
+        /// A user pause stops the native player and must keep `paused` set;
+        /// event ordering is asynchronous, so only the intent flag decides.
         try { PlayingChanged?.Invoke(); } catch { }
     }
 
 
     private void Player_Playing (object? sender, EventArgs e) {
         bool applySeek = false;
+        int token = 0;
         lock (sync) {
-            if (disposed || closing) return;
+            if (disposed || closing || paused) return;
             hasEnded = false;
-            paused = false;
-            if (restarting && restartSeekMs >= 0 &&
-                Interlocked.CompareExchange(ref seekWorkerScheduled, 1, 0) == 0) {
-                applySeek = true;
+            if (restarting) {
+                if (restartSeekMs >= 0 && restartScheduledToken != restartToken) {
+                    restartScheduledToken = restartToken;
+                    applySeek = true;
+                    token = restartToken;
+                } else if (restartSeekMs < 0) {
+                    restarting = false;
+                }
             }
         }
         try { PlayingChanged?.Invoke(); } catch { }
-        if (applySeek) ThreadPool.QueueUserWorkItem(_ => ApplyRestartSeek());
+        if (applySeek) ThreadPool.QueueUserWorkItem(_ => ApplyRestartSeek(token));
     }
 
 
@@ -413,34 +455,37 @@ public sealed class VideoPlayerSession : IDisposable {
     /// calling into it from its own event callbacks can deadlock, so finish a
     /// restart-seek from a short-lived worker once playback is live.
     /// </summary>
-    private void ApplyRestartSeek () {
-        Thread.Sleep(30);
+    private void ApplyRestartSeek (int token) {
+        Thread.Sleep(50);
         MediaPlayer? target;
         long seek;
+        int targetVolume;
         lock (sync) {
-            if (disposed || closing || player is null) {
-                restarting = false;
-                restartSeekMs = -1;
-                applyingSeekMs = -1;
-                Interlocked.Exchange(ref seekWorkerScheduled, 0);
+            if (disposed || closing || paused || token != restartToken || player is null)
                 return;
-            }
             target = player;
             seek = restartSeekMs;
+            targetVolume = volume;
+            if (seek < 0) seek = 0;
         }
         try {
+            target.Volume = targetVolume;
             long length = Math.Max(0, target.Length);
-            if (length > 0) seek = Math.Clamp(seek, 0, length);
-            target.SetPause(true);
+            if (length > 0) {
+                seek = Math.Clamp(seek, 0, length);
+                lock (sync) {
+                    if (!disposed && !closing) knownLength = length;
+                }
+            }
             target.Time = Math.Max(0, seek);
         } catch {
             /// Restart seek rejected; playback simply starts from the beginning.
         }
         lock (sync) {
+            if (token != restartToken || disposed || closing) return;
             restartSeekMs = -1;
             applyingSeekMs = -1;
             restarting = false;
-            Interlocked.Exchange(ref seekWorkerScheduled, 0);
         }
         try { TimeChanged?.Invoke(); } catch { }
         try { PlayingChanged?.Invoke(); } catch { }
@@ -449,9 +494,13 @@ public sealed class VideoPlayerSession : IDisposable {
 
     private void Player_EndReached (object? sender, EventArgs e) {
         lock (sync) {
-            if (disposed || closing) return;
+            if (disposed || closing || paused) return;
             hasEnded = true;
             paused = false;
+            restarting = false;
+            restartSeekMs = -1;
+            applyingSeekMs = -1;
+            restartToken++;
         }
         try { PlayingChanged?.Invoke(); } catch { }
         /// Never call back into LibVLC from inside its EndReached callback.
@@ -667,15 +716,29 @@ public sealed class VideoPlayerSession : IDisposable {
         LibVLC? libToDispose;
         lock (sync) {
             if (disposed || closing) return;
-            /// Keep native callbacks alive until Stop returns: LibVLC may
-            /// still call Lock/Display/Cleanup while shutting down, and
-            /// returning an invalid plane during teardown can crash it.
+            /// Keep native callbacks alive until the native player is gone:
+            /// LibVLC may still call Lock/Display/Cleanup while shutting down,
+            /// and returning an invalid plane during teardown can crash it.
             closing = true;
+            restartToken++;
             playerToStop = player;
             mediaToDispose = media;
             libToDispose = lib;
         }
 
+        try {
+            if (Dispatcher.UIThread.CheckAccess()) Surface.Frame = null;
+            else Dispatcher.UIThread.Post(() => Surface.Frame = null);
+        } catch { }
+
+        /// Stop and release LibVLC off the UI thread: Stop can wait for the
+        /// native threads (especially while paused), which made closing the
+        /// viewer or window hang until teardown finished.
+        ThreadPool.QueueUserWorkItem(_ => DisposeNative(playerToStop, mediaToDispose, libToDispose));
+    }
+
+
+    private void DisposeNative (MediaPlayer? playerToStop, LibVLCSharp.Shared.Media? mediaToDispose, LibVLC? libToDispose) {
         if (playerToStop is not null) {
             try {
                 playerToStop.EncounteredError -= Player_EncounteredError;
@@ -686,43 +749,32 @@ public sealed class VideoPlayerSession : IDisposable {
                 playerToStop.TimeChanged -= Player_TimeChanged;
                 playerToStop.LengthChanged -= Player_TimeChanged;
             } catch { }
+            try { playerToStop.Stop(); } catch { }
+            try { playerToStop.Dispose(); } catch { }
         }
-
-        /// Let the decoder drain before stopping: calling Stop() while frame
-        /// threads are mid-decode tears the video output down underneath them,
-        /// which makes libavcodec print get_buffer()/thread_get_buffer() errors.
-        try { playerToStop?.SetPause(true); } catch { }
-        if (playerToStop is not null) Thread.Sleep(100);
-
-        try { playerToStop?.Stop(); } catch { }
+        try { mediaToDispose?.Dispose(); } catch { }
+        try { libToDispose?.Dispose(); } catch { }
 
         lock (sync) {
             disposed = true;
             player = null;
             media = null;
             lib = null;
-        }
-
-        try { playerToStop?.Dispose(); } catch { }
-        try { mediaToDispose?.Dispose(); } catch { }
-        try { libToDispose?.Dispose(); } catch { }
-
-        lock (sync) {
             /// Safe to release now: the player and its decoders are gone.
             FreeBufferLocked();
             work = null;
             upload = null;
             hasFrame = false;
-            bitmap = null;
         }
         Interlocked.Exchange(ref uiScheduled, 0);
 
         try {
-            if (Dispatcher.UIThread.CheckAccess()) Surface.Frame = null;
-            else Dispatcher.UIThread.Post(() => Surface.Frame = null);
+            Dispatcher.UIThread.Post(() => {
+                Surface.Frame = null;
+                lock (sync) bitmap = null;
+            });
         } catch { }
     }
-
 
     private static void WriteChroma (IntPtr chroma, string code) {
         for (int i = 0; i < 4; i++)
