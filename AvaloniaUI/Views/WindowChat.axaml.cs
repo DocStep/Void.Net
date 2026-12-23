@@ -64,6 +64,9 @@ public partial class WindowChat : Window {
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
         videoSeekTimer.Tick += (_, _) => FlushVideoSeekPreview();
         mediaVideoTimeTimer.Tick += (_, _) => UpdateMediaVideoTimeTick();
+        videoVolumeSaveTimer.Tick += (_, _) => SaveMediaVideoVolume();
+        mediaVideoVolumeSaved = NetClient.instance.Config.videoVolume;
+        mediaVideoLastVolume = MediaVideoConfiguredVolume() > 0 ? MediaVideoConfiguredVolume() : 100;
         Media_Video_Volume_Slider.ValueChanged += MediaVideoVolume_ValueChanged;
         Media_Video_Host.PointerPressed += MediaVideoSurface_OnPressed;
         Media_Video_Panel.AddHandler(InputElement.PointerWheelChangedEvent, MediaVideoWheel_OnChanged,
@@ -370,11 +373,20 @@ public partial class WindowChat : Window {
     private bool updatingVideoVolume;
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly DispatcherTimer videoVolumeSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private long mediaVideoTimeSampleMs;
     private long mediaVideoTimeSampleTick;
     private long mediaVideoTimeSampleLength = -1;
     private bool mediaVideoTimeSampleValid;
     private bool mediaVideoTimeSamplePlaying;
+    /// Last position presented on the slider. Kept separately from LibVLC's
+    /// coarse Time value so pausing freezes exactly where the UI was instead
+    /// of jumping back (or forward) to the nearest LibVLC sample.
+    private long mediaVideoDisplayMs;
+    private long mediaVideoDisplayLength = -1;
+    private bool mediaVideoDisplayValid;
+    private long mediaVideoTimeHoldUntilTick;
+    private int mediaVideoVolumeSaved = -1;
     private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private string? pendingMediaVideoPath;
     private bool mediaVideoAwaitingFirstFrame;
@@ -383,7 +395,7 @@ public partial class WindowChat : Window {
     private long pendingVideoResumeMs;
     private int mediaVideoWidth = 16;
     private int mediaVideoHeight = 9;
-    private readonly Dictionary<string, (long timeMs, int volume)> mediaVideoMemory = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> mediaVideoMemory = new(StringComparer.OrdinalIgnoreCase);
     private bool mediaVideoRepeat;
     private int mediaVideoLastVolume = 100;
     private const long mediaSeekStepMs = 5000;
@@ -720,16 +732,14 @@ public partial class WindowChat : Window {
         pendingVideoResumeMs = 0;
         SetMediaPlayIcon(playing: true);
 
-        bool hasMemory = false;
-        (long timeMs, int volume) memory = default;
         string pathKey = MediaVideoKey(path);
-        if (mediaVideoMemory.TryGetValue(pathKey, out memory)) hasMemory = true;
+        if (mediaVideoMemory.TryGetValue(pathKey, out long memoryMs))
+            pendingVideoResumeMs = Math.Max(0, memoryMs);
 
         VideoPlayerSession session = new VideoPlayerSession();
-        if (hasMemory) {
-            session.Volume = memory.volume;
-            pendingVideoResumeMs = Math.Max(0, memory.timeMs);
-        }
+        int startVolume = MediaVideoConfiguredVolume();
+        session.Volume = startVolume;
+        if (startVolume > 0) mediaVideoLastVolume = startVolume;
         session.PlayingChanged += () => {
             if (Dispatcher.UIThread.CheckAccess()) UpdateMediaVideoState(session);
             else Dispatcher.UIThread.Post(() => UpdateMediaVideoState(session));
@@ -778,6 +788,8 @@ public partial class WindowChat : Window {
         mediaVideoTimeSampleValid = false;
         mediaVideoTimeSamplePlaying = false;
         mediaVideoTimeSampleLength = -1;
+        mediaVideoDisplayValid = false;
+        mediaVideoDisplayLength = -1;
         mediaVideoSession = session;
         Media_Video_Host.Child = session.Surface;
         UpdateMediaRepeatUi();
@@ -1001,10 +1013,41 @@ public partial class WindowChat : Window {
     }
 
 
+    private static int MediaVideoConfiguredVolume () {
+        Config? config = NetClient.instance.Config;
+        int value = config is null ? 100 : config.videoVolume;
+        return Math.Clamp(value, 0, 100);
+    }
+
+
+    private void RememberMediaVideoVolume (int value) {
+        value = Math.Clamp(value, 0, 100);
+        if (value > 0) mediaVideoLastVolume = value;
+        Config? config = NetClient.instance.Config;
+        if (config is null || config.videoVolume == value) return;
+        config.videoVolume = value;
+        videoVolumeSaveTimer.Stop();
+        videoVolumeSaveTimer.Start();
+    }
+
+
+    private void SaveMediaVideoVolume () {
+        videoVolumeSaveTimer.Stop();
+        Config? config = NetClient.instance.Config;
+        if (config is null) return;
+        int current = Math.Clamp(config.videoVolume, 0, 100);
+        if (current == mediaVideoVolumeSaved) return;
+        config.videoVolume = current;
+        config.Save();
+        mediaVideoVolumeSaved = current;
+    }
+
+
     private void SetMediaVolume (VideoPlayerSession session, int value) {
         value = Math.Clamp(value, 0, 100);
         if (value > 0) mediaVideoLastVolume = value;
         if (session.Volume != value) session.Volume = value;
+        RememberMediaVideoVolume(value);
         updatingVideoVolume = true;
         try {
             Media_Video_Volume_Slider.Value = value;
@@ -1031,6 +1074,7 @@ public partial class WindowChat : Window {
     private void SyncMediaVolume (VideoPlayerSession session) {
         int value = Math.Clamp(session.Volume, 0, 100);
         if (value > 0) mediaVideoLastVolume = value;
+        RememberMediaVideoVolume(value);
         updatingVideoVolume = true;
         try {
             Media_Video_Volume_Slider.Value = value;
@@ -1047,7 +1091,7 @@ public partial class WindowChat : Window {
         if (session is null) return;
         int value = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
         if (session.Volume != value) session.Volume = value;
-        if (value > 0) mediaVideoLastVolume = value;
+        RememberMediaVideoVolume(value);
         UpdateMediaVolumeUi(value);
     }
 
@@ -1116,7 +1160,12 @@ public partial class WindowChat : Window {
         bool playing = session.IsPlaying;
         if (playing != mediaVideoTimeSamplePlaying) {
             mediaVideoTimeSamplePlaying = playing;
-            ResetMediaVideoTimeSample(session.Time);
+            if (playing) {
+                /// Resume from the position shown when paused, and hold it
+                /// briefly while LibVLC catches up to the new sample.
+                long resume = mediaVideoDisplayValid ? mediaVideoDisplayMs : session.Time;
+                ResetMediaVideoTimeSample(resume);
+            }
         }
         SetMediaPlayIcon(playing);
         if (!playing) UpdateMediaVideoTime(session);
@@ -1126,10 +1175,18 @@ public partial class WindowChat : Window {
     private static long MediaVideoNowTick () => System.Diagnostics.Stopwatch.GetTimestamp();
 
     private void ResetMediaVideoTimeSample (long timeMs) {
-        mediaVideoTimeSampleMs = Math.Max(0, timeMs);
-        mediaVideoTimeSampleTick = MediaVideoNowTick();
+        timeMs = Math.Max(0, timeMs);
+        long now = MediaVideoNowTick();
+        mediaVideoTimeSampleMs = timeMs;
+        mediaVideoTimeSampleTick = now;
         mediaVideoTimeSampleLength = -1;
         mediaVideoTimeSampleValid = true;
+        mediaVideoDisplayMs = timeMs;
+        mediaVideoDisplayLength = -1;
+        mediaVideoDisplayValid = true;
+        /// Keep the explicitly requested position on screen while LibVLC's
+        /// own Time property catches up after a seek or resume.
+        mediaVideoTimeHoldUntilTick = now + (long)(System.Diagnostics.Stopwatch.Frequency * 0.35);
     }
 
 
@@ -1162,6 +1219,7 @@ public partial class WindowChat : Window {
         long rawTime = ended ? length : session.Time;
         if (rawTime < 0) rawTime = 0;
         long now = MediaVideoNowTick();
+        bool playing = session.IsPlaying && !ended;
         if (!mediaVideoTimeSampleValid || rawTime != mediaVideoTimeSampleMs ||
             length != mediaVideoTimeSampleLength) {
             mediaVideoTimeSampleMs = rawTime;
@@ -1170,17 +1228,39 @@ public partial class WindowChat : Window {
             mediaVideoTimeSampleValid = true;
         }
 
+        bool displayMatches = mediaVideoDisplayValid &&
+            (mediaVideoDisplayLength < 0 || mediaVideoDisplayLength == length);
         long time = rawTime;
-        /// LibVLC reports the position in ~250ms steps; interpolate between
-        /// samples so the slider sweeps smoothly while the video plays.
-        if (session.IsPlaying && !ended && !videoSeekDragging && length > 0) {
+        if (ended) {
+            time = length;
+        } else if (displayMatches && (now <= mediaVideoTimeHoldUntilTick || !playing)) {
+            /// Paused (or settling a seek/resume): keep the exact position
+            /// that was already on the slider, never snap to a stale sample.
+            time = mediaVideoDisplayMs;
+        } else if (playing && length > 0 && !videoSeekDragging) {
             double elapsedMs = (now - mediaVideoTimeSampleTick) * 1000.0 /
                 System.Diagnostics.Stopwatch.Frequency;
+            long predicted = rawTime;
             if (elapsedMs > 0) {
-                long predicted = rawTime + (long)Math.Round(Math.Min(elapsedMs, 500.0));
-                time = Math.Clamp(predicted, rawTime, length);
+                predicted = rawTime + (long)Math.Round(Math.Min(elapsedMs, 500.0));
+                /// Do not extrapolate into the last stretch: LibVLC stops
+                /// updating Time shortly before EndReached, and predicting
+                /// forward there made the slider appear parked at the end
+                /// while the final audio still played.
+                long endGuard = Math.Min(400, Math.Max(0, length / 4));
+                if (predicted >= length - endGuard) predicted = rawTime;
+            }
+            time = Math.Clamp(predicted, rawTime, length);
+            /// Hide sub-sample jitter when LibVLC reports the next coarse
+            /// timestamp slightly behind the smooth position.
+            if (displayMatches && time < mediaVideoDisplayMs &&
+                mediaVideoDisplayMs - time < 1000 && mediaVideoDisplayMs <= length) {
+                time = mediaVideoDisplayMs;
             }
         }
+        mediaVideoDisplayMs = Math.Clamp(time, 0, Math.Max(0, length));
+        mediaVideoDisplayLength = length;
+        mediaVideoDisplayValid = true;
 
         double maximum = Math.Max(1, length);
         updatingVideoSeek = true;
@@ -1285,6 +1365,8 @@ public partial class WindowChat : Window {
         mediaVideoTimeSampleValid = false;
         mediaVideoTimeSamplePlaying = false;
         mediaVideoTimeSampleLength = -1;
+        mediaVideoDisplayValid = false;
+        mediaVideoDisplayLength = -1;
         videoSeekTimer.Stop();
         videoSeekPending = false;
         updatingVideoSeek = true;
@@ -1294,14 +1376,15 @@ public partial class WindowChat : Window {
         } finally {
             updatingVideoSeek = false;
         }
+        int volume = MediaVideoConfiguredVolume();
+        if (volume > 0) mediaVideoLastVolume = volume;
         updatingVideoVolume = true;
         try {
-            Media_Video_Volume_Slider.Value = 100;
+            Media_Video_Volume_Slider.Value = volume;
         } finally {
             updatingVideoVolume = false;
         }
-        mediaVideoLastVolume = 100;
-        UpdateMediaVolumeUi(100);
+        UpdateMediaVolumeUi(volume);
         UpdateMediaRepeatUi();
     }
 
@@ -1330,9 +1413,12 @@ public partial class WindowChat : Window {
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
         mediaVideoTimeTimer.Stop();
+        long displayedTime = mediaVideoDisplayValid ? mediaVideoDisplayMs : -1;
         mediaVideoTimeSampleValid = false;
         mediaVideoTimeSamplePlaying = false;
         mediaVideoTimeSampleLength = -1;
+        mediaVideoDisplayValid = false;
+        mediaVideoDisplayLength = -1;
         videoSeekTimer.Stop();
         videoSeekPending = false;
         pendingVideoResumeMs = 0;
@@ -1341,21 +1427,24 @@ public partial class WindowChat : Window {
             if (!string.IsNullOrEmpty(path)) {
                 try {
                     long length = session.Length;
-                    long time = session.Time;
-                    int volume = Math.Clamp(session.Volume, 0, 100);
+                    /// Prefer the exact position already shown on the slider
+                    /// (the paused/display time) over a stale LibVLC sample.
+                    long time = displayedTime >= 0 ? displayedTime : session.Time;
                     string key = MediaVideoKey(path);
-                    if (length <= 0 && mediaVideoMemory.TryGetValue(key, out var existing)) {
+                    if (length <= 0 && mediaVideoMemory.TryGetValue(key, out long existing)) {
                         /// Player never started (or failed to open): keep the
-                        /// previously remembered position, only update volume.
-                        time = existing.timeMs;
+                        /// previously remembered position.
+                        time = existing;
                     } else if (length > 0 && time >= length - 1000) {
                         time = 0;
                     }
-                    mediaVideoMemory[key] = (Math.Max(0, time), volume);
+                    mediaVideoMemory[key] = Math.Max(0, time);
+                    RememberMediaVideoVolume(Math.Clamp(session.Volume, 0, 100));
                 } catch { }
             }
             try { session.Dispose(); } catch { }
         }
+        SaveMediaVideoVolume();
         Media_Video_Host.Child = null;
         videoSeekDragging = false;
         Media_Video_Time_Text.Text = "0:00 / 0:00";
@@ -1427,11 +1516,15 @@ public partial class WindowChat : Window {
 
     private void Window_PointerPressed (object? sender, PointerPressedEventArgs e) {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        Point position = e.GetPosition(this);
-        double headerBottom = dragAreaHeight;
-        if (Room_Header.TranslatePoint(new Point(0, Room_Header.Bounds.Height), this) is { } bottom)
-            headerBottom = Math.Max(headerBottom, bottom.Y);
-        if (position.Y > headerBottom) return;
+        /// While logging in the full-window loading overlay covers the
+        /// header, so allow dragging from anywhere on it.
+        if (!Loading_Overlay.IsVisible) {
+            Point position = e.GetPosition(this);
+            double headerBottom = dragAreaHeight;
+            if (Room_Header.TranslatePoint(new Point(0, Room_Header.Bounds.Height), this) is { } bottom)
+                headerBottom = Math.Max(headerBottom, bottom.Y);
+            if (position.Y > headerBottom) return;
+        }
 
         if (IsInteractiveSource(e.Source)) return;
 
@@ -1468,7 +1561,7 @@ public partial class WindowChat : Window {
                 return true;
 
             if (current is Control control && (control.Name == "Tabs_Overlay" || control.Name == "UsersOverlay" ||
-                control.Name == "Media_Overlay" || control.Name == "Loading_Overlay"))
+                control.Name == "Media_Overlay"))
                 return true;
         }
         return false;
@@ -2064,8 +2157,8 @@ public partial class WindowChat : Window {
     }
 
 
-    /// Opens a user profile as a layer above whatever is currently visible.
-    /// Closing it pops back to the previous layer (chat, Users overlay or Settings).
+    /// Opens a user profile in the account overlay. Other overlays are closed
+    /// first so closing the account always returns straight to the chat.
     public void OpenUserAccount (ClientInfo info) {
         if (info is null) return;
         if (!Dispatcher.UIThread.CheckAccess()) {
@@ -2075,43 +2168,17 @@ public partial class WindowChat : Window {
         OpenAccountLayer(UserColors.IsSelf(info) ? null : info);
     }
 
-    private enum AccountBackTarget { Chat, Users, Settings }
-    private AccountBackTarget accountBackTarget = AccountBackTarget.Chat;
-
     private void OpenAccountLayer (ClientInfo? target) {
-        bool accountVisible = Tabs_Overlay.IsVisible && Account_Tab.IsVisible;
-        if (!accountVisible) {
-            if (UsersOverlay.IsVisible)
-                accountBackTarget = AccountBackTarget.Users;
-            else if (Tabs_Overlay.IsVisible && Settings_Tab.IsVisible)
-                accountBackTarget = AccountBackTarget.Settings;
-            else
-                accountBackTarget = AccountBackTarget.Chat;
-        }
         viewedAccount = target;
-        ShowTab(settings: false, keepUsers: accountBackTarget == AccountBackTarget.Users);
+        ShowTab(settings: false);
     }
 
     private void CloseAccountLayer () {
-        AccountBackTarget back = accountBackTarget;
-        accountBackTarget = AccountBackTarget.Chat;
         viewedAccount = null;
-
-        if (back == AccountBackTarget.Settings) {
-            /// Settings stays underneath: just switch back to its tab.
-            ShowTab(settings: true);
-            return;
-        }
-        /// For Users the Users overlay was kept open beneath and becomes visible again.
         CloseOverlay(Tabs_Overlay);
     }
 
     private void CloseTabsLayer () {
-        if (Tabs_Overlay.IsVisible && Account_Tab.IsVisible) {
-            CloseAccountLayer();
-            return;
-        }
-        accountBackTarget = AccountBackTarget.Chat;
         viewedAccount = null;
         CloseOverlay(Tabs_Overlay);
     }
@@ -2395,16 +2462,10 @@ public partial class WindowChat : Window {
     private void UsersToggle () {
         if (MediaOverlayAbovePanels) CloseMediaViewer();
         if (Dialog_Overlay.IsVisible) CloseDialog();
-        if (Tabs_Overlay.IsVisible && Account_Tab.IsVisible &&
-            accountBackTarget == AccountBackTarget.Users) {
-            CloseAccountLayer();
-            return;
-        }
         if (UsersOverlay.IsVisible) {
             CloseOverlay(UsersOverlay);
         } else {
             if (Tabs_Overlay.IsVisible) {
-                accountBackTarget = AccountBackTarget.Chat;
                 viewedAccount = null;
                 CloseOverlay(Tabs_Overlay);
             }
@@ -2426,9 +2487,7 @@ public partial class WindowChat : Window {
         if (MediaOverlayAbovePanels) CloseMediaViewer();
         if (Dialog_Overlay.IsVisible) CloseDialog();
         if (Tabs_Overlay.IsVisible && Settings_Tab.IsVisible) {
-            accountBackTarget = AccountBackTarget.Chat;
-            viewedAccount = null;
-            CloseOverlay(Tabs_Overlay);
+            CloseTabsLayer();
             return;
         }
         ShowTab(settings: true);
@@ -2444,14 +2503,11 @@ public partial class WindowChat : Window {
         OpenAccountLayer(null);
     }
 
-    private void ShowTab (bool settings, bool keepUsers = false) {
-        if (!keepUsers) CloseOverlay(UsersOverlay);
+    private void ShowTab (bool settings) {
+        CloseOverlay(UsersOverlay);
         bool wasOpen = Tabs_Overlay.IsVisible;
 
-        if (settings) {
-            accountBackTarget = AccountBackTarget.Chat;
-            viewedAccount = null;
-        }
+        if (settings) viewedAccount = null;
         StackPanel incomingTab = settings ? Settings_Tab : Account_Tab;
         StackPanel outgoingTab = settings ? Account_Tab : Settings_Tab;
         outgoingTab.Classes.Remove("shown");

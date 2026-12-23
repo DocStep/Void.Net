@@ -190,7 +190,7 @@
             x:Name="Main_Content"
             Margin="5,5,5,5"
             RowDefinitions="Auto,*"
-            RowSpacing="22">
+            RowSpacing="12">
 
             <!-- Top bar (menu + room name): kept outside the blur target so
                  nothing in it is ever blurred. Its columns mirror the content
@@ -331,7 +331,8 @@
                  top bar. The clip reaches the real window edges (cancelling the
                  main-content 5px margin). The 7px negative top margin lets the
                  blurred panels bleed 7px into the gap below the top bar while
-                 staying clear of the top bar itself. -->
+                 staying clear of the top bar itself. The wrapper starts 5px
+                 below the top bar, matching the top bar margin. -->
             <Grid
                 x:Name="Content_Blur_Clip"
                 Grid.Row="1"

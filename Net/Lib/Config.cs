@@ -31,6 +31,8 @@ public class Config {
     /// file message arrives, regardless of the size limit above. Other files still follow
     /// the limit. When false, media follow the limit as well.
     [JsonProperty("autoDownloadShareMedia")] public bool autoDownloadShareMedia = true;
+    /// Last video player volume (0-100), shared by every video and persisted across sessions.
+    [JsonProperty("videoVolume")] public int videoVolume = 100;
 
     /// Temp
     [JsonIgnore] public string newPassword = string.Empty;
