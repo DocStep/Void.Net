@@ -92,6 +92,7 @@ public sealed class VideoPlayerSession : IDisposable {
     private long restartSeekMs = -1;
     private long applyingSeekMs = -1;
     private int seekWorkerScheduled;
+    private bool paused;
     private int volume = 100;
 
     public VideoSurface Surface { get; }
@@ -135,7 +136,9 @@ public sealed class VideoPlayerSession : IDisposable {
     public bool IsPlaying {
         get {
             try {
-                return !disposed && !closing && player is not null && player.IsPlaying;
+                if (disposed || closing || player is null) return false;
+                lock (sync) if (paused) return false;
+                return player.IsPlaying;
             } catch {
                 return false;
             }
@@ -188,6 +191,7 @@ public sealed class VideoPlayerSession : IDisposable {
                     /// on the requested frame once the Playing event fires.
                     restart = true;
                     hasEnded = false;
+                    paused = false;
                     if (!restarting) {
                         restarting = true;
                         startRestart = true;
@@ -237,8 +241,8 @@ public sealed class VideoPlayerSession : IDisposable {
             player.SetVideoCallbacks(lockCb, unlockCb, displayCb);
             player.EncounteredError += Player_EncounteredError;
             player.Playing += Player_Playing;
-            player.Paused += Player_StateChanged;
-            player.Stopped += Player_StateChanged;
+            player.Paused += Player_Paused;
+            player.Stopped += Player_Stopped;
             player.EndReached += Player_EndReached;
             player.TimeChanged += Player_TimeChanged;
             player.LengthChanged += Player_TimeChanged;
@@ -287,20 +291,24 @@ public sealed class VideoPlayerSession : IDisposable {
         MediaPlayer? target;
         LibVLCSharp.Shared.Media? source;
         bool restart;
+        bool resume;
         lock (sync) {
             if (disposed || closing || player is null) return;
             target = player;
             source = media;
             if (restarting) return;
             restart = hasEnded;
+            resume = !restart && paused;
             if (restart) {
                 hasEnded = false;
+                paused = false;
                 restartSeekMs = -1;
                 applyingSeekMs = -1;
+            } else if (resume) {
+                paused = false;
             }
         }
         try {
-            if (target.IsPlaying) return;
             if (restart) {
                 /// LibVLC stays in its Ended state and ignores Play() until a
                 /// fresh media is set; Play(source) re-assigns the media and
@@ -315,6 +323,14 @@ public sealed class VideoPlayerSession : IDisposable {
                 }
                 return;
             }
+            if (resume) {
+                /// Unpause through SetPause(false), not Play(): calling Play()
+                /// on a paused LibVLC player can restart the video output
+                /// while leaving the audio output silent.
+                target.SetPause(false);
+                return;
+            }
+            if (target.IsPlaying) return;
             long length = Length;
             if (length > 0 && Time >= length - 1000) target.Time = 0;
             target.Play();
@@ -325,11 +341,17 @@ public sealed class VideoPlayerSession : IDisposable {
 
 
     public void Pause () {
-        if (disposed || closing || player is null) return;
+        MediaPlayer? target;
+        lock (sync) {
+            if (disposed || closing || player is null || paused) return;
+            paused = true;
+            target = player;
+        }
         try {
-            if (player.IsPlaying) player.Pause();
+            if (target.IsPlaying) target.SetPause(true);
+            else lock (sync) paused = false;
         } catch {
-            /// Playback already stopped.
+            lock (sync) paused = false;
         }
     }
 
@@ -352,8 +374,20 @@ public sealed class VideoPlayerSession : IDisposable {
     }
 
 
-    private void Player_StateChanged (object? sender, EventArgs e) {
-        lock (sync) if (disposed || closing) return;
+    private void Player_Paused (object? sender, EventArgs e) {
+        lock (sync) {
+            if (disposed || closing) return;
+            paused = true;
+        }
+        try { PlayingChanged?.Invoke(); } catch { }
+    }
+
+
+    private void Player_Stopped (object? sender, EventArgs e) {
+        lock (sync) {
+            if (disposed || closing) return;
+            paused = false;
+        }
         try { PlayingChanged?.Invoke(); } catch { }
     }
 
@@ -363,6 +397,7 @@ public sealed class VideoPlayerSession : IDisposable {
         lock (sync) {
             if (disposed || closing) return;
             hasEnded = false;
+            paused = false;
             if (restarting && restartSeekMs >= 0 &&
                 Interlocked.CompareExchange(ref seekWorkerScheduled, 1, 0) == 0) {
                 applySeek = true;
@@ -416,6 +451,7 @@ public sealed class VideoPlayerSession : IDisposable {
         lock (sync) {
             if (disposed || closing) return;
             hasEnded = true;
+            paused = false;
         }
         try { PlayingChanged?.Invoke(); } catch { }
         /// Never call back into LibVLC from inside its EndReached callback.
@@ -644,8 +680,8 @@ public sealed class VideoPlayerSession : IDisposable {
             try {
                 playerToStop.EncounteredError -= Player_EncounteredError;
                 playerToStop.Playing -= Player_Playing;
-                playerToStop.Paused -= Player_StateChanged;
-                playerToStop.Stopped -= Player_StateChanged;
+                playerToStop.Paused -= Player_Paused;
+                playerToStop.Stopped -= Player_Stopped;
                 playerToStop.EndReached -= Player_EndReached;
                 playerToStop.TimeChanged -= Player_TimeChanged;
                 playerToStop.LengthChanged -= Player_TimeChanged;

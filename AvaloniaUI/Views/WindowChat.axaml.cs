@@ -374,18 +374,6 @@ public partial class WindowChat : Window {
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly DispatcherTimer videoVolumeSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private long mediaVideoTimeSampleMs;
-    private long mediaVideoTimeSampleTick;
-    private long mediaVideoTimeSampleLength = -1;
-    private bool mediaVideoTimeSampleValid;
-    private bool mediaVideoTimeSamplePlaying;
-    /// Last position presented on the slider. Kept separately from LibVLC's
-    /// coarse Time value so pausing freezes exactly where the UI was instead
-    /// of jumping back (or forward) to the nearest LibVLC sample.
-    private long mediaVideoDisplayMs;
-    private long mediaVideoDisplayLength = -1;
-    private bool mediaVideoDisplayValid;
-    private long mediaVideoTimeHoldUntilTick;
     private int mediaVideoVolumeSaved = -1;
     private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private string? pendingMediaVideoPath;
@@ -543,10 +531,11 @@ public partial class WindowChat : Window {
                    Media_Overlay.IsVisible || Dialog_Overlay.IsVisible;
         /// Blur the whole content region below the top bar in one pass so the
         /// blur bleeds smoothly past the frames all the way to the window edges.
-        /// The wrapper is clipped 5px below the top bar, matching the top bar's
-        /// own 5px margin on every side, so the panel keeps the same clean margin
-        /// and stays sharp.
-        Content_Blur_Target.Effect = any ? contentBlur : null;
+        /// The effect sits on the clipped wrapper, not the inner content: the
+        /// wrapper has 7px of top padding above the frames, and Avalonia clips
+        /// an effect to its element's bounds, so only the wrapper lets the blur
+        /// actually paint those 7px into the gap below the top bar.
+        Content_Blur_Clip.Effect = any ? contentBlur : null;
     }
 
     private static void AnimateTabIn (Control panel) {
@@ -785,11 +774,6 @@ public partial class WindowChat : Window {
             else Dispatcher.UIThread.Post(() => HandleMediaVideoEnded(session));
         };
 
-        mediaVideoTimeSampleValid = false;
-        mediaVideoTimeSamplePlaying = false;
-        mediaVideoTimeSampleLength = -1;
-        mediaVideoDisplayValid = false;
-        mediaVideoDisplayLength = -1;
         mediaVideoSession = session;
         Media_Video_Host.Child = session.Surface;
         UpdateMediaRepeatUi();
@@ -1001,7 +985,6 @@ public partial class WindowChat : Window {
         if (ended && target >= length) return;
 
         session.Time = target;
-        ResetMediaVideoTimeSample(target);
         updatingVideoSeek = true;
         try {
             Media_Video_Seek_Slider.Maximum = Math.Max(1, length);
@@ -1157,36 +1140,8 @@ public partial class WindowChat : Window {
 
     private void UpdateMediaVideoState (VideoPlayerSession session) {
         if (!ReferenceEquals(mediaVideoSession, session)) return;
-        bool playing = session.IsPlaying;
-        if (playing != mediaVideoTimeSamplePlaying) {
-            mediaVideoTimeSamplePlaying = playing;
-            if (playing) {
-                /// Resume from the position shown when paused, and hold it
-                /// briefly while LibVLC catches up to the new sample.
-                long resume = mediaVideoDisplayValid ? mediaVideoDisplayMs : session.Time;
-                ResetMediaVideoTimeSample(resume);
-            }
-        }
-        SetMediaPlayIcon(playing);
-        if (!playing) UpdateMediaVideoTime(session);
-    }
-
-
-    private static long MediaVideoNowTick () => System.Diagnostics.Stopwatch.GetTimestamp();
-
-    private void ResetMediaVideoTimeSample (long timeMs) {
-        timeMs = Math.Max(0, timeMs);
-        long now = MediaVideoNowTick();
-        mediaVideoTimeSampleMs = timeMs;
-        mediaVideoTimeSampleTick = now;
-        mediaVideoTimeSampleLength = -1;
-        mediaVideoTimeSampleValid = true;
-        mediaVideoDisplayMs = timeMs;
-        mediaVideoDisplayLength = -1;
-        mediaVideoDisplayValid = true;
-        /// Keep the explicitly requested position on screen while LibVLC's
-        /// own Time property catches up after a seek or resume.
-        mediaVideoTimeHoldUntilTick = now + (long)(System.Diagnostics.Stopwatch.Frequency * 0.35);
+        SetMediaPlayIcon(session.IsPlaying);
+        UpdateMediaVideoTime(session);
     }
 
 
@@ -1196,10 +1151,7 @@ public partial class WindowChat : Window {
         if (length <= 0) return;
         long target = Math.Min(pendingVideoResumeMs, Math.Max(0, length - 1000));
         pendingVideoResumeMs = 0;
-        if (target > 0) {
-            session.Time = target;
-            ResetMediaVideoTimeSample(target);
-        }
+        if (target > 0) session.Time = target;
     }
 
 
@@ -1216,51 +1168,11 @@ public partial class WindowChat : Window {
         TryApplyPendingVideoResume(session);
         long length = session.Length;
         bool ended = session.HasEnded;
-        long rawTime = ended ? length : session.Time;
-        if (rawTime < 0) rawTime = 0;
-        long now = MediaVideoNowTick();
-        bool playing = session.IsPlaying && !ended;
-        if (!mediaVideoTimeSampleValid || rawTime != mediaVideoTimeSampleMs ||
-            length != mediaVideoTimeSampleLength) {
-            mediaVideoTimeSampleMs = rawTime;
-            mediaVideoTimeSampleLength = length;
-            mediaVideoTimeSampleTick = now;
-            mediaVideoTimeSampleValid = true;
-        }
-
-        bool displayMatches = mediaVideoDisplayValid &&
-            (mediaVideoDisplayLength < 0 || mediaVideoDisplayLength == length);
-        long time = rawTime;
-        if (ended) {
-            time = length;
-        } else if (displayMatches && (now <= mediaVideoTimeHoldUntilTick || !playing)) {
-            /// Paused (or settling a seek/resume): keep the exact position
-            /// that was already on the slider, never snap to a stale sample.
-            time = mediaVideoDisplayMs;
-        } else if (playing && length > 0 && !videoSeekDragging) {
-            double elapsedMs = (now - mediaVideoTimeSampleTick) * 1000.0 /
-                System.Diagnostics.Stopwatch.Frequency;
-            long predicted = rawTime;
-            if (elapsedMs > 0) {
-                predicted = rawTime + (long)Math.Round(Math.Min(elapsedMs, 500.0));
-                /// Do not extrapolate into the last stretch: LibVLC stops
-                /// updating Time shortly before EndReached, and predicting
-                /// forward there made the slider appear parked at the end
-                /// while the final audio still played.
-                long endGuard = Math.Min(400, Math.Max(0, length / 4));
-                if (predicted >= length - endGuard) predicted = rawTime;
-            }
-            time = Math.Clamp(predicted, rawTime, length);
-            /// Hide sub-sample jitter when LibVLC reports the next coarse
-            /// timestamp slightly behind the smooth position.
-            if (displayMatches && time < mediaVideoDisplayMs &&
-                mediaVideoDisplayMs - time < 1000 && mediaVideoDisplayMs <= length) {
-                time = mediaVideoDisplayMs;
-            }
-        }
-        mediaVideoDisplayMs = Math.Clamp(time, 0, Math.Max(0, length));
-        mediaVideoDisplayLength = length;
-        mediaVideoDisplayValid = true;
+        /// Show LibVLC's actual playback position, with no extrapolation or
+        /// frozen display position: the slider stays truthful to the decoder.
+        long time = ended ? length : session.Time;
+        if (time < 0) time = 0;
+        if (length > 0) time = Math.Min(time, length);
 
         double maximum = Math.Max(1, length);
         updatingVideoSeek = true;
@@ -1299,8 +1211,6 @@ public partial class WindowChat : Window {
         long length = session.Length;
         if (length > 0) target = Math.Min(target, length);
         session.Time = target;
-        ResetMediaVideoTimeSample(target);
-        UpdateMediaVideoTime(session);
     }
 
 
@@ -1325,7 +1235,6 @@ public partial class WindowChat : Window {
         videoSeekPending = false;
         videoSeekTimer.Stop();
         session.Time = target;
-        ResetMediaVideoTimeSample(target);
     }
 
 
@@ -1362,11 +1271,6 @@ public partial class WindowChat : Window {
         SetMediaPlayIcon(playing: true);
         Media_Video_Time_Text.Text = "0:00 / 0:00";
         mediaVideoTimeTimer.Stop();
-        mediaVideoTimeSampleValid = false;
-        mediaVideoTimeSamplePlaying = false;
-        mediaVideoTimeSampleLength = -1;
-        mediaVideoDisplayValid = false;
-        mediaVideoDisplayLength = -1;
         videoSeekTimer.Stop();
         videoSeekPending = false;
         updatingVideoSeek = true;
@@ -1413,12 +1317,6 @@ public partial class WindowChat : Window {
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
         mediaVideoTimeTimer.Stop();
-        long displayedTime = mediaVideoDisplayValid ? mediaVideoDisplayMs : -1;
-        mediaVideoTimeSampleValid = false;
-        mediaVideoTimeSamplePlaying = false;
-        mediaVideoTimeSampleLength = -1;
-        mediaVideoDisplayValid = false;
-        mediaVideoDisplayLength = -1;
         videoSeekTimer.Stop();
         videoSeekPending = false;
         pendingVideoResumeMs = 0;
@@ -1427,9 +1325,7 @@ public partial class WindowChat : Window {
             if (!string.IsNullOrEmpty(path)) {
                 try {
                     long length = session.Length;
-                    /// Prefer the exact position already shown on the slider
-                    /// (the paused/display time) over a stale LibVLC sample.
-                    long time = displayedTime >= 0 ? displayedTime : session.Time;
+                    long time = session.Time;
                     string key = MediaVideoKey(path);
                     if (length <= 0 && mediaVideoMemory.TryGetValue(key, out long existing)) {
                         /// Player never started (or failed to open): keep the

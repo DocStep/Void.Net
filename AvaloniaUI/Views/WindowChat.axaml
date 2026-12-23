@@ -329,10 +329,11 @@
 
             <!-- Content region: spans the full app width and the area below the
                  top bar. The clip reaches the real window edges (cancelling the
-                 main-content 5px margin). The 7px negative top margin lets the
-                 blurred panels bleed 7px into the gap below the top bar while
-                 staying clear of the top bar itself. The wrapper starts 5px
-                 below the top bar, matching the top bar margin. -->
+                 main-content 5px margin) and carries the blur effect, so its
+                 7px top padding above the frames paints blurred content into
+                 the gap below the top bar instead of being clipped at the frame
+                 edge. The wrapper starts 5px below the top bar, matching the
+                 top bar margin. -->
             <Grid
                 x:Name="Content_Blur_Clip"
                 Grid.Row="1"
