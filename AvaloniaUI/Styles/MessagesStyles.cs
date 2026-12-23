@@ -25,14 +25,48 @@ public class MessagesStyles : IDataTemplate {
 
     public Control Build (object? data) {
         switch (data) {
-            /// date separator
+            /// date separator: a centered small grey date between two subtle lines
             case Chat_Message_TimeStamp: {
-                    return new TextBlock {
-                        Text = data.ToString(),
-                        Foreground = new SolidColorBrush(Palette(c => c.Accent, "#9370DB")),
-                        FontWeight = FontWeight.Bold,
-                        Margin = new Thickness(10, 4, 0, 2),
+                    Color support = Palette(c => c.Support, "#696969");
+                    string dateText = (data.ToString() ?? string.Empty)
+                        .Replace("--", string.Empty)
+                        .Trim();
+                    TextBlock date = new TextBlock {
+                        Text = dateText,
+                        FontSize = 12,
+                        FontWeight = FontWeight.Normal,
+                        Foreground = new SolidColorBrush(support),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(10, 0, 10, 0),
+                        RenderTransform = new TranslateTransform(0, 0),
                     };
+                    Border leftLine = new Border {
+                        Height = 1,
+                        Background = new SolidColorBrush(support),
+                        Opacity = 0.45,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                    };
+                    Border rightLine = new Border {
+                        Height = 1,
+                        Background = new SolidColorBrush(support),
+                        Opacity = 0.45,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                    };
+                    Grid separator = new Grid {
+                        ColumnDefinitions = new ColumnDefinitions("*,Auto,*"),
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        Margin = new Thickness(10, 6, 10, 6),
+                    };
+                    Grid.SetColumn(leftLine, 0);
+                    Grid.SetColumn(date, 1);
+                    Grid.SetColumn(rightLine, 2);
+                    separator.Children.Add(leftLine);
+                    separator.Children.Add(date);
+                    separator.Children.Add(rightLine);
+                    return separator;
                 }
 
             /// server / system message -> plain grey "HH:mm text"

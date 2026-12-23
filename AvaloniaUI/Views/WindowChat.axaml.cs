@@ -35,6 +35,11 @@ public partial class WindowChat : Window {
     public WindowChat () {
         InitializeComponent();
 
+        /// Date separators should not behave like selectable message rows:
+        /// mark their containers as non-interactive so hover/selection styles
+        /// never draw over the centered separator.
+        Messages_ListView.ContainerPrepared += Messages_ContainerPrepared;
+
         /// The top bar mirrors the content columns; keep its left column in
         /// sync while the grid splitter resizes the rooms pane.
         ColumnDefinition bodyLeftColumn = Content_Blur_Target.ColumnDefinitions[0];
@@ -58,6 +63,7 @@ public partial class WindowChat : Window {
             EndMediaVideoSeekDrag();
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
         videoSeekTimer.Tick += (_, _) => FlushVideoSeekPreview();
+        mediaVideoTimeTimer.Tick += (_, _) => UpdateMediaVideoTimeTick();
         Media_Video_Volume_Slider.ValueChanged += MediaVideoVolume_ValueChanged;
         Media_Video_Host.PointerPressed += MediaVideoSurface_OnPressed;
         Media_Video_Panel.AddHandler(InputElement.PointerWheelChangedEvent, MediaVideoWheel_OnChanged,
@@ -309,7 +315,7 @@ public partial class WindowChat : Window {
     private readonly Dictionary<Guid, RoomScrollState> roomScrollStates = new();
     private bool roomRestorePending;
 
-    private const double RootMargin = 5;
+    private const double RootMargin = 0;
 
     /// While maximized Windows extends the client area off-screen by the
     /// invisible border thickness. Pad the root accordingly so content stays
@@ -361,6 +367,7 @@ public partial class WindowChat : Window {
     private bool videoSeekDragging;
     private bool updatingVideoVolume;
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private string? pendingMediaVideoPath;
     private bool mediaVideoAwaitingFirstFrame;
@@ -496,13 +503,35 @@ public partial class WindowChat : Window {
         UpdateContentBlur();
     }
 
+    private void Messages_ContainerPrepared (object? sender, ContainerPreparedEventArgs e) {
+        if (e.Container is not ListBoxItem item) return;
+        item.DataContextChanged -= Messages_Container_DataContextChanged;
+        item.DataContextChanged += Messages_Container_DataContextChanged;
+        UpdateMessageContainer(item);
+    }
+
+
+    private void Messages_Container_DataContextChanged (object? sender, EventArgs e) {
+        if (sender is ListBoxItem item) UpdateMessageContainer(item);
+    }
+
+
+    private static void UpdateMessageContainer (ListBoxItem item) {
+        bool separator = item.DataContext is Chat_Message_TimeStamp;
+        item.Classes.Set("dateSeparator", separator);
+        item.IsHitTestVisible = !separator;
+        item.Focusable = !separator;
+    }
+
+
     private void UpdateContentBlur () {
         bool any = UsersOverlay.IsVisible || Tabs_Overlay.IsVisible ||
                    Media_Overlay.IsVisible || Dialog_Overlay.IsVisible;
         /// Blur the whole content region below the top bar in one pass so the
-        /// blur bleeds smoothly past the frames to the app edges and into the
-        /// gap above them. The wrapper is clipped 5px below the top bar so
-        /// the panel keeps the same clean margin on every side and stays sharp.
+        /// blur bleeds smoothly past the frames all the way to the window edges.
+        /// The wrapper is clipped 5px below the top bar, matching the top bar's
+        /// own 5px margin on every side, so the panel keeps the same clean margin
+        /// and stays sharp.
         Content_Blur_Target.Effect = any ? contentBlur : null;
     }
 
@@ -531,8 +560,8 @@ public partial class WindowChat : Window {
         mediaViewerName = string.IsNullOrEmpty(name) ? Path.GetFileName(path) : name;
         mediaViewerBitmap = null;
         Media_Name_Text.Text = mediaViewerName;
-        Media_OpenFolder_Button.IsVisible = true;
-        Media_Copy_Button.IsVisible = false;
+        Media_Close_Button.IsVisible = !isVideo;
+        Media_Copy_MenuItem.Header = isVideo ? "Copy video frame" : "Copy image";
         Media_Copy_MenuItem.IsEnabled = false;
         Media_OpenExternal_MenuItem.IsEnabled = true;
         Media_OpenFolder_MenuItem.IsEnabled = true;
@@ -552,7 +581,6 @@ public partial class WindowChat : Window {
                 mediaViewerBitmap = bitmap;
                 Media_Image.Source = bitmap;
                 Media_Image.IsVisible = true;
-                Media_Copy_Button.IsVisible = true;
                 Media_Copy_MenuItem.IsEnabled = true;
             } catch {
                 Media_Image.Source = null;
@@ -602,8 +630,8 @@ public partial class WindowChat : Window {
         Media_Image.Source = bitmap;
         Media_Image.IsVisible = bitmap is not null;
         Media_Video_Panel.IsVisible = false;
-        Media_OpenFolder_Button.IsVisible = false;
-        Media_Copy_Button.IsVisible = bitmap is not null;
+        Media_Close_Button.IsVisible = true;
+        Media_Copy_MenuItem.Header = "Copy image";
         Media_Copy_MenuItem.IsEnabled = bitmap is not null;
         Media_OpenExternal_MenuItem.IsEnabled = false;
         Media_OpenFolder_MenuItem.IsEnabled = false;
@@ -666,6 +694,7 @@ public partial class WindowChat : Window {
         string? path = mediaVideoPath;
         if (string.IsNullOrEmpty(path) || !Media_Video_Panel.IsVisible) return;
         mediaVideoAwaitingFirstFrame = false;
+        Media_Copy_MenuItem.IsEnabled = true;
 
         /// Hold the decoded frame while the viewer opens on it, then play
         /// once the open animation has finished.
@@ -759,6 +788,7 @@ public partial class WindowChat : Window {
             return;
         }
 
+        mediaVideoTimeTimer.Start();
         SyncMediaVolume(session);
         UpdateMediaVideoState(session);
         UpdateMediaVideoTime(session);
@@ -1091,6 +1121,14 @@ public partial class WindowChat : Window {
     }
 
 
+    private void UpdateMediaVideoTimeTick () {
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null || Media_Video_Fallback.IsVisible || videoSeekDragging) return;
+        if (!Media_Overlay.IsVisible || !session.IsPlaying) return;
+        UpdateMediaVideoTime(session);
+    }
+
+
     private void UpdateMediaVideoTime (VideoPlayerSession session) {
         if (!ReferenceEquals(mediaVideoSession, session)) return;
         TryApplyPendingVideoResume(session);
@@ -1194,6 +1232,7 @@ public partial class WindowChat : Window {
         Media_Video_Note.Text = "In-app video playback is not available.";
         SetMediaPlayIcon(playing: true);
         Media_Video_Time_Text.Text = "0:00 / 0:00";
+        mediaVideoTimeTimer.Stop();
         videoSeekTimer.Stop();
         videoSeekPending = false;
         updatingVideoSeek = true;
@@ -1217,6 +1256,7 @@ public partial class WindowChat : Window {
 
     private void ShowMediaVideoFallback (string note) {
         StopMediaVideo();
+        Media_Copy_MenuItem.IsEnabled = false;
         Media_Video_Host.Child = null;
         Media_Video_Host.Width = double.NaN;
         Media_Video_Host.Height = double.NaN;
@@ -1237,6 +1277,7 @@ public partial class WindowChat : Window {
         pendingMediaVideoPath = null;
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
+        mediaVideoTimeTimer.Stop();
         videoSeekTimer.Stop();
         videoSeekPending = false;
         pendingVideoResumeMs = 0;
@@ -1285,8 +1326,26 @@ public partial class WindowChat : Window {
     }
 
     private async void MediaCopy_OnClicked (object? sender, RoutedEventArgs e) {
+        if (Clipboard is null) return;
+        if (mediaVideoPath is not null) {
+            Bitmap? frame = mediaVideoSession?.CopyCurrentFrame();
+            if (frame is null) {
+                SetStatus("No video frame to copy");
+                return;
+            }
+            try {
+                await Clipboard.SetBitmapAsync(frame);
+                SetStatus("Video frame copied");
+            } catch (Exception ex) {
+                SetStatus($"Could not copy video frame: {ex.Message}");
+            } finally {
+                frame.Dispose();
+            }
+            return;
+        }
+
         Bitmap? bitmap = mediaViewerBitmap ?? Media_Image.Source as Bitmap;
-        if (bitmap is null || Clipboard is null) return;
+        if (bitmap is null) return;
         try {
             await Clipboard.SetBitmapAsync(bitmap);
             SetStatus("Image copied");

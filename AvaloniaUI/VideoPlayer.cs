@@ -583,6 +583,41 @@ public sealed class VideoPlayerSession : IDisposable {
     }
 
 
+    /// <summary>
+    /// Returns an independent snapshot of the frame currently shown by the
+    /// surface, suitable for placing on the clipboard. Must be called on the
+    /// UI thread, where <see cref="VideoSurface.Frame"/> is updated.
+    /// </summary>
+    public Bitmap? CopyCurrentFrame () {
+        WriteableBitmap? source;
+        lock (sync) {
+            if (disposed || closing) return null;
+            source = Surface.Frame;
+        }
+        if (source is null) return null;
+
+        WriteableBitmap? copy = null;
+        try {
+            PixelSize size = source.PixelSize;
+            if (size.Width < 1 || size.Height < 1) return null;
+            copy = new WriteableBitmap(size, source.Dpi, PixelFormat.Bgra8888, AlphaFormat.Opaque);
+            using (ILockedFramebuffer src = source.Lock())
+            using (ILockedFramebuffer dst = copy.Lock()) {
+                int rowBytes = size.Width * 4;
+                byte[] row = new byte[rowBytes];
+                for (int y = 0; y < size.Height; y++) {
+                    Marshal.Copy(src.Address + y * src.RowBytes, row, 0, rowBytes);
+                    Marshal.Copy(row, 0, dst.Address + y * dst.RowBytes, rowBytes);
+                }
+            }
+            return copy;
+        } catch {
+            copy?.Dispose();
+            return null;
+        }
+    }
+
+
     public void Dispose () {
         MediaPlayer? playerToStop;
         LibVLCSharp.Shared.Media? mediaToDispose;

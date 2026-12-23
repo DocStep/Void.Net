@@ -29,6 +29,20 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}"/>
         <Setter Property="Background" Value="{DynamicResource Brush.Hover}"/>
     </Style>
+    <Style Selector="ListBox.Messages ListBoxItem.dateSeparator">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <Style Selector="ListBox.Messages ListBoxItem.dateSeparator ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox.Messages ListBoxItem.dateSeparator:pointerover ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox.Messages ListBoxItem.dateSeparator:selected ContentPresenter">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
 
 
 </Styles>
