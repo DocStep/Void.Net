@@ -4,12 +4,16 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
 using AvaloniaUI;
 
 /// <summary>
@@ -110,6 +114,143 @@ class TestApp : Application {
         }
     }
 
+    static async Task<byte[]?> SampleFrame (VideoSurface surface) {
+        return await Dispatcher.UIThread.InvokeAsync(() => {
+            WriteableBitmap? bitmap = surface.Frame;
+            if (bitmap is null) return (byte[]?)null;
+            try {
+                const int cols = 32;
+                const int rows = 18;
+                using ILockedFramebuffer locked = bitmap.Lock();
+                int width = bitmap.PixelSize.Width;
+                int height = bitmap.PixelSize.Height;
+                if (width < 2 || height < 2) return null;
+                byte[] sample = new byte[cols * rows * 3];
+                byte[] row = new byte[width * 4];
+                for (int r = 0; r < rows; r++) {
+                    int y = (int)((long)r * (height - 1) / (rows - 1));
+                    Marshal.Copy(locked.Address + y * locked.RowBytes, row, 0, width * 4);
+                    for (int c = 0; c < cols; c++) {
+                        int x = (int)((long)c * (width - 1) / (cols - 1));
+                        int src = x * 4;
+                        int dst = (r * cols + c) * 3;
+                        sample[dst] = row[src];
+                        sample[dst + 1] = row[src + 1];
+                        sample[dst + 2] = row[src + 2];
+                    }
+                }
+                return sample;
+            } catch {
+                return null;
+            }
+        });
+    }
+
+    static double SampleDiff (byte[] a, byte[] b) {
+        if (a.Length != b.Length || a.Length == 0) return double.MaxValue;
+        long sum = 0;
+        for (int i = 0; i < a.Length; i++)
+            sum += Math.Abs(a[i] - b[i]);
+        return (double)sum / a.Length;
+    }
+
+    static async Task ResumeFrame (Window win, string file) {
+        for (int cycle = 0; cycle < 2; cycle++) {
+            Log($"resume-frame cycle {cycle}");
+            VideoPlayerSession session = Create(win, file);
+            await Wait(150);
+            session.Play();
+            await WaitUntil(() => session.Surface.Frame is not null, 2000);
+            await Wait(120);
+            byte[]? start = await SampleFrame(session.Surface);
+            bool reachedPause = await WaitUntil(() => session.Time >= 1100, 3000);
+            Check(reachedPause, $"reached pause time (time={session.Time}ms)");
+            session.Pause();
+            await Wait(120);
+            byte[]? paused = await SampleFrame(session.Surface);
+            Check(start is not null && paused is not null, "decoded frames available before and at pause");
+            if (start is not null && paused is not null) {
+                double pausedVsStart = SampleDiff(start, paused);
+                Log($"start/paused frame diff={pausedVsStart:F2}");
+                Check(pausedVsStart > 1.0, "paused frame differs from the opening frame");
+                long pausedAt = session.Time;
+                session.Play();
+                bool flashedStart = false;
+                int sampled = 0;
+                long endAt = pausedAt + 450;
+                var watch = Stopwatch.StartNew();
+                while (watch.ElapsedMilliseconds < 1800 && session.Time < endAt) {
+                    byte[]? frame = await SampleFrame(session.Surface);
+                    if (frame is not null) {
+                        sampled++;
+                        double diff = SampleDiff(frame, start);
+                        if (diff < 1.0) {
+                            flashedStart = true;
+                            Log($"start frame flashed after resume (diff={diff:F2}, time={session.Time}ms)");
+                            break;
+                        }
+                    }
+                    await Wait(8);
+                }
+                Check(sampled > 2, $"sampled frames after resume ({sampled})");
+                Check(!flashedStart, "resume did not flash the opening frame");
+                Check(session.Time >= pausedAt + 80, $"resumed playback advanced from {pausedAt}ms to {session.Time}ms");
+            }
+            session.Dispose();
+            win.Content = null;
+            Stress();
+            await Wait(100);
+        }
+    }
+
+    static async Task NearEnd (Window win, string file) {
+        for (int cycle = 0; cycle < 2; cycle++) {
+            Log($"near-end cycle {cycle}");
+            VideoPlayerSession session = Create(win, file);
+            await Wait(120);
+            session.Play();
+            bool haveLength = await WaitUntil(() => session.Length > 0, 2000);
+            Check(haveLength, "length available");
+            long length = session.Length;
+            long target = Math.Max(1, length - 600);
+            bool reached = await WaitUntil(() => session.Time >= target, (int)Math.Min(20000, length + 2500));
+            Check(reached, $"reached near-end target {target}ms (time={session.Time}ms)");
+
+            var watch = Stopwatch.StartNew();
+            session.Pause();
+            watch.Stop();
+            Log($"pause near end took {watch.ElapsedMilliseconds}ms at {session.Time}ms");
+            Check(watch.ElapsedMilliseconds < 250, $"Pause near end did not block UI ({watch.ElapsedMilliseconds}ms)");
+            Check(!session.IsPlaying, "paused near end");
+            long pausedAt = session.Time;
+            await Wait(150);
+            Check(!session.IsPlaying, "still paused 150ms later");
+            Check(Math.Abs(session.Time - pausedAt) <= 40, $"paused time stable ({pausedAt}ms -> {session.Time}ms)");
+
+            long resumeFrom = pausedAt;
+            watch.Restart();
+            session.Play();
+            watch.Stop();
+            Log($"play near end took {watch.ElapsedMilliseconds}ms from {resumeFrom}ms");
+            Check(watch.ElapsedMilliseconds < 250, $"Play near end did not block UI ({watch.ElapsedMilliseconds}ms)");
+            Check(session.IsPlaying, "playing after near-end resume");
+            var resumeWatch = Stopwatch.StartNew();
+            bool advanced = await WaitUntil(() => session.Time >= resumeFrom + 60 || session.HasEnded, 900);
+            resumeWatch.Stop();
+            Log($"near-end resume advanced={advanced} time={session.Time}ms ended={session.HasEnded} latency={resumeWatch.ElapsedMilliseconds}ms");
+            Check(advanced, $"near-end resume advanced from {resumeFrom}ms to {session.Time}ms");
+            Check(resumeWatch.ElapsedMilliseconds < 700, $"near-end resume latency {resumeWatch.ElapsedMilliseconds}ms");
+
+            watch.Restart();
+            session.Dispose();
+            watch.Stop();
+            Check(watch.ElapsedMilliseconds < 100, $"Dispose near end did not block UI ({watch.ElapsedMilliseconds}ms)");
+            win.Content = null;
+            Stress();
+            await Wait(100);
+        }
+    }
+
     static async Task CloseOpen (Window win, string file) {
         for (int cycle = 0; cycle < 3; cycle++) {
             Log($"close-open cycle {cycle}");
@@ -204,6 +345,12 @@ class TestApp : Application {
                 case "pause-resume":
                     await PauseResume(win, FilePath);
                     break;
+                case "resume-frame":
+                    await ResumeFrame(win, FilePath);
+                    break;
+                case "near-end":
+                    await NearEnd(win, FilePath);
+                    break;
                 case "close-open":
                     await CloseOpen(win, FilePath);
                     break;
@@ -234,7 +381,7 @@ class Program {
         @"get_buffer\(\) failed|no frame!|thread_get_buffer|ExecutionEngineException|Unhandled exception|TEST-EXCEPTION|TEST-ASSERT|TEST-FAIL",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    static string[] Scenarios => new[] { "pause-resume", "close-open", "chaos", "parallel" };
+    static string[] Scenarios => new[] { "pause-resume", "resume-frame", "near-end", "close-open", "chaos", "parallel" };
 
     static string ResolveMedia (string[] args) {
         if (args.Length > 0 && File.Exists(args[0])) return Path.GetFullPath(args[0]);

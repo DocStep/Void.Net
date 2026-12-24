@@ -208,58 +208,86 @@ public sealed class VideoPlayerSession : IDisposable {
             }
         }
         set {
-            MediaPlayer? target;
-            LibVLCSharp.Shared.Media? source;
+            MediaPlayer? target = null;
+            LibVLCSharp.Shared.Media? source = null;
             bool restart = false;
             bool startRestart = false;
+            bool pausedSeek = false;
+            bool pausedNoPlayer = false;
             long seek = Math.Max(0, value);
             lock (sync) {
                 if (disposed || closing) return;
 
-                /// While paused the native player is retired, so a seek only
-                /// moves the saved resume position. The frame updates when
-                /// playback restarts from there.
+                /// While paused the native player stays alive at the paused
+                /// frame; move its input position so resuming continues from
+                /// the requested spot without rebuilding the player.
                 if (paused) {
                     pausedTimeMs = seek;
                     applyingSeekMs = seek;
-                    restartSeekMs = seek;
-                    return;
-                }
-
-                if (player is null) {
+                    restartSeekMs = -1;
+                    if (player is not null) {
+                        target = player;
+                        pausedSeek = true;
+                    } else {
+                        pausedNoPlayer = true;
+                    }
+                } else if (player is null) {
                     /// Resume is still building the fresh native player.
                     if (restarting) {
                         restartSeekMs = seek;
                         applyingSeekMs = seek;
                     }
-                    return;
-                }
+                } else {
+                    target = player;
+                    source = media;
 
-                target = player;
-                source = media;
-
-                if (hasEnded || restarting) {
-                    /// After EndReached LibVLC ignores a plain Play()/seek until a
-                    /// fresh media is assigned. Restart so the requested position
-                    /// takes effect once the Playing event fires.
-                    restart = true;
-                    hasEnded = false;
-                    if (!restarting) {
-                        restarting = true;
-                        restartToken++;
-                        startRestart = true;
+                    if (hasEnded || restarting) {
+                        restart = true;
+                        if (hasEnded) {
+                            /// After EndReached LibVLC ignores a plain Play()/seek until a
+                            /// fresh media is assigned. Restart so the requested position
+                            /// takes effect once the Playing event fires.
+                            hasEnded = false;
+                            if (!restarting) {
+                                restarting = true;
+                                restartToken++;
+                                startRestart = true;
+                            }
+                        }
+                        restartSeekMs = seek;
+                        applyingSeekMs = seek;
                     }
-                    restartSeekMs = seek;
-                    applyingSeekMs = seek;
                 }
             }
-            if (!restart) {
-                lock (nativeAccess) {
-                    try { target.Time = seek; } catch { }
-                }
+            if (pausedSeek && target is not null) {
+                MediaPlayer seekTarget = target;
+                QueueNative(() => {
+                    lock (nativeAccess) {
+                        lock (sync) {
+                            if (disposed || closing || !ReferenceEquals(player, seekTarget)) return;
+                        }
+                        try { seekTarget.Time = seek; } catch { }
+                    }
+                });
                 return;
             }
-            if (!startRestart) return;
+            if (pausedNoPlayer) return;
+            if (!restart) {
+                if (target is null) return;
+                MediaPlayer seekTarget = target;
+                /// Seeks are queued off the UI thread: a seek near the end of a
+                /// clip can wait on the native input thread.
+                QueueNative(() => {
+                    lock (nativeAccess) {
+                        lock (sync) {
+                            if (disposed || closing || !ReferenceEquals(player, seekTarget)) return;
+                        }
+                        try { seekTarget.Time = seek; } catch { }
+                    }
+                });
+                return;
+            }
+            if (!startRestart || target is null) return;
             try {
                 /// Re-assigning the media restarts playback from the beginning
                 /// without stopping the native player. Calling Stop() here can
@@ -369,23 +397,36 @@ public sealed class VideoPlayerSession : IDisposable {
     /// </summary>
     public void SeekPreview (long milliseconds) {
         MediaPlayer? target;
+        long time = Math.Max(0, milliseconds);
         lock (sync) {
             if (disposed || closing) return;
             target = player;
-        }
-        if (target is null) return;
-        lock (nativeAccess) {
-            try {
-                long length = Math.Max(0, target.Length);
-                long time = Math.Max(0, milliseconds);
-                if (length > 0)
-                    target.Position = (float)Math.Clamp((double)time / length, 0.0, 1.0);
-                else
-                    target.Time = time;
-            } catch {
-                /// Seek rejected (e.g. while not yet seekable).
+            if (target is not null && paused) {
+                pausedTimeMs = time;
+                applyingSeekMs = time;
+                restartSeekMs = -1;
             }
         }
+        if (target is null) return;
+        MediaPlayer seekTarget = target;
+        /// Queue preview seeks too so dragging the slider near the end of a
+        /// clip never blocks the UI thread on the native input thread.
+        QueueNative(() => {
+            lock (nativeAccess) {
+                lock (sync) {
+                    if (disposed || closing || !ReferenceEquals(player, seekTarget)) return;
+                }
+                try {
+                    long length = Math.Max(0, seekTarget.Length);
+                    if (length > 0)
+                        seekTarget.Position = (float)Math.Clamp((double)time / length, 0.0, 1.0);
+                    else
+                        seekTarget.Time = time;
+                } catch {
+                    /// Seek rejected (e.g. while not yet seekable).
+                }
+            }
+        });
     }
 
 
@@ -395,26 +436,30 @@ public sealed class VideoPlayerSession : IDisposable {
         long seek = 0;
         int token = 0;
         bool needCreate = false;
+        bool resumeNative = false;
         lock (sync) {
             if (disposed || closing) return;
 
             if (paused) {
-                /// Pause retires the native player so its audio output is
-                /// really gone. Resume builds a fresh LibVLC player and starts
-                /// it at the saved position, so audio comes back cleanly.
+                /// Keep the paused native player and unpause it in place:
+                /// rebuilding a fresh MediaPlayer starts on its first frame
+                /// and has to seek back, which flashes/jerks on resume.
                 paused = false;
                 seek = Math.Max(0, pausedTimeMs);
                 hasEnded = false;
                 restarting = true;
-                restartSeekMs = seek;
-                applyingSeekMs = seek;
                 restartToken++;
                 token = restartToken;
                 if (player is null) {
+                    restartSeekMs = seek;
+                    applyingSeekMs = seek;
                     needCreate = true;
                 } else {
+                    restartSeekMs = -1;
+                    applyingSeekMs = seek;
                     target = player;
                     source = media;
+                    resumeNative = true;
                 }
             } else if (hasEnded) {
                 if (player is null) return;
@@ -462,6 +507,10 @@ public sealed class VideoPlayerSession : IDisposable {
             QueueCreateAndPlay(token);
             return;
         }
+        if (resumeNative) {
+            QueueNative(() => ResumeNative(target!, token));
+            return;
+        }
 
         lock (nativeAccess) {
             try {
@@ -490,6 +539,64 @@ public sealed class VideoPlayerSession : IDisposable {
                 }
             }
         }
+    }
+
+
+    private void ResumeNative (MediaPlayer target, int token) {
+        bool skip = false;
+        bool applySeek = false;
+        int targetVolume = 100;
+        lock (nativeAccess) {
+            lock (sync) {
+                if (disposed || closing || paused || token != restartToken || !ReferenceEquals(player, target)) {
+                    skip = true;
+                } else {
+                    targetVolume = volume;
+                }
+            }
+            if (!skip) {
+                /// Unmute and restore volume around the native unpause so the
+                /// paused player resumes with sound and at the exact frame.
+                try {
+                    ApplyAudioState(target, targetVolume);
+                    target.SetPause(false);
+                    ApplyAudioState(target, targetVolume);
+                } catch {
+                    lock (sync) {
+                        if (!disposed && !closing && token == restartToken && ReferenceEquals(player, target)) {
+                            paused = true;
+                            pausedTimeMs = applyingSeekMs >= 0 ? applyingSeekMs : Math.Max(0, safeTime(target));
+                            applyingSeekMs = pausedTimeMs;
+                            restarting = false;
+                            restartSeekMs = -1;
+                        }
+                    }
+                    skip = true;
+                }
+            }
+            if (!skip) {
+                lock (sync) {
+                    if (!disposed && !closing && !paused && token == restartToken &&
+                        ReferenceEquals(player, target)) {
+                        if (restartSeekMs >= 0) {
+                            /// A seek arrived between Play() and this queued
+                            /// unpause; finish it like a restart-seek.
+                            if (restartScheduledToken != token) {
+                                restartScheduledToken = token;
+                                applySeek = true;
+                            }
+                        } else {
+                            applyingSeekMs = -1;
+                            restarting = false;
+                        }
+                    }
+                }
+            }
+        }
+        if (skip) return;
+        try { TimeChanged?.Invoke(); } catch { }
+        try { PlayingChanged?.Invoke(); } catch { }
+        if (applySeek) QueueNative(() => ApplyRestartSeek(token));
     }
 
 
@@ -613,56 +720,56 @@ public sealed class VideoPlayerSession : IDisposable {
 
 
     public void Pause () {
-        MediaPlayer? retirePlayer = null;
-        LibVLCSharp.Shared.Media? retireMedia = null;
-        int retireToken = 0;
-        lock (nativeAccess) {
-            lock (sync) {
-                if (disposed || closing || paused || hasEnded) return;
-                long time = applyingSeekMs >= 0
-                    ? applyingSeekMs
-                    : (player is not null ? safeTime(player) : pausedTimeMs);
-                if (player is not null) {
-                    try {
-                        long length = player.Length;
-                        if (length > 0) knownLength = length;
-                    } catch { }
-                }
-                paused = true;
-                pausedTimeMs = Math.Max(0, time);
-                applyingSeekMs = pausedTimeMs;
-                hasEnded = false;
-                restarting = false;
-                restartSeekMs = pausedTimeMs;
-                restartToken++;
-                if (player is not null) {
-                    retirePlayer = player;
-                    retireMedia = media;
-                    retireToken = callbackToken;
-                    player = null;
-                    media = null;
-                }
+        MediaPlayer? target = null;
+        lock (sync) {
+            if (disposed || closing || paused || hasEnded) return;
+            long time = applyingSeekMs >= 0
+                ? applyingSeekMs
+                : (player is not null ? safeTime(player) : pausedTimeMs);
+            if (player is not null) {
+                try {
+                    long length = player.Length;
+                    if (length > 0) knownLength = length;
+                } catch { }
+                target = player;
             }
+            /// Keep the native player alive and pause it in place. Tearing the
+            /// player down here made resume rebuild it from the first frame
+            /// (visible jump/jerk) and blocked the native queue near the end of
+            /// a clip, freezing playback controls.
+            paused = true;
+            pausedTimeMs = Math.Max(0, time);
+            applyingSeekMs = pausedTimeMs;
+            hasEnded = false;
+            restarting = false;
+            restartSeekMs = -1;
+            restartToken++;
+        }
+        if (target is null) return;
 
-            /// Pause the audio output synchronously on the UI thread so sound
-            /// stops immediately; stopping/disposing the native player afterwards
-            /// can block near the end of a clip, so that still runs off-thread.
-            if (retirePlayer is not null) {
-                try { retirePlayer.SetPause(true); } catch { }
-                try { retirePlayer.Volume = 0; } catch { }
-                try { retirePlayer.Mute = true; } catch { }
+        MediaPlayer pauseTarget = target;
+        /// Silence the audio output synchronously when the native lock is free
+        /// so buffered sound stops with the click; pausing itself is queued so
+        /// a busy native thread (e.g. near EndReached) never freezes the UI.
+        if (Monitor.TryEnter(nativeAccess)) {
+            try {
+                lock (sync) {
+                    if (disposed || closing || !ReferenceEquals(player, pauseTarget)) return;
+                }
+                try { pauseTarget.Mute = true; } catch { }
+                try { pauseTarget.Volume = 0; } catch { }
+            } finally {
+                Monitor.Exit(nativeAccess);
             }
         }
-        if (retirePlayer is null) return;
-
-        MediaPlayer? oldPlayer = retirePlayer;
-        LibVLCSharp.Shared.Media? oldMedia = retireMedia;
-        int oldToken = retireToken;
         QueueNative(() => {
             lock (nativeAccess) {
-                DisposePlayerHandles(oldPlayer, oldMedia);
-                ClearCallbackToken(oldToken);
-                NativeVideoCallbacks.Unregister(oldToken);
+                lock (sync) {
+                    if (disposed || closing || !ReferenceEquals(player, pauseTarget)) return;
+                }
+                try { pauseTarget.Mute = true; } catch { }
+                try { pauseTarget.Volume = 0; } catch { }
+                try { pauseTarget.SetPause(true); } catch { }
             }
         });
     }
