@@ -19,10 +19,11 @@ dotnet build AvaloniaUI/AvaloniaUI.csproj
 
 dotnet run --project MAUI                 # also WinFormUI / AvaloniaUI
 dotnet run --project MAUI -- -console     # runtime switches, see below
+dotnet run --project Tests/VideoPlayerTests  # runtime video lifecycle tests (LibVLC)
 ```
 
 - `build-windows.cmd` publishes the MAUI app: `dotnet publish MAUI/MAUI.csproj -c Release -f net9.0-windows10.0.19041.0 -r win-x64 -p:PublishDir=../Publish`. `Publish/` is gitignored.
-- There is no test project, test runner, linter, or formatter configured.
+- `Tests/VideoPlayerTests` is a console test runner (no xUnit/NUnit) for `AvaloniaUI/VideoPlayer.cs`: it launches each scenario in a child process with an off-screen Avalonia window and checks LibVLC stderr for `get_buffer()`/`no frame!` errors. It takes an optional media path argument, otherwise uses its bundled `h264_720p.mp4` fixture. There is no linter or formatter configured.
 - Runtime switches, parsed by `NetConfig.Params` (must be called before constructing `NetClient`): `-console`, `+console`, `-client`, `+client` (`+` variants also log full payloads; `-console`/`-client` allocate a separate Win32 console for the WinExe), `-port <n>`, `-portBroadcaster <n>`. Launch profiles live in `AvaloniaUI/Properties/launchSettings.json` and `MAUI/Properties/launchSettings.json`.
 - `MAUI` targets `net9.0-windows10.0.19041.0` but sets `RollForward=Major`, so the framework-dependent build runs on the installed .NET 10/11 runtime. Keep that property unless a .NET 9 runtime is installed; the same applies to output published by `build-windows.cmd`.
 
@@ -51,7 +52,7 @@ dotnet run --project MAUI -- -console     # runtime switches, see below
 
 ### Repo layout notes
 
-- `VoidNet.slnx` includes only `AvaloniaUI`, `MAUI`, `Net`, `WinFormUI`, `WinLib`. `UI/`, `UI (Package)/`, and `Win/` contain only leftovers from removed projects; `MAUI/MAUI-example.csproj` is an unused template.
+- `VoidNet.slnx` includes only `AvaloniaUI`, `MAUI`, `Net`, `WinFormUI`, `WinLib`, `Tests/VideoPlayerTests`. `UI/`, `UI (Package)/`, and `Win/` contain only leftovers from removed projects; `MAUI/MAUI-example.csproj` is an unused template.
 - `Net` depends only on `Newtonsoft.Json`; don't add UI framework dependencies to it.
 - `WinLib/` is the Windows dark-title-bar/theme P/Invoke helper used by the desktop UIs. `Net/Lib/libn.cs` also P/Invokes `AllocConsole`. Keep Win32 calls out of cross-platform paths (MAUI targets Android/iOS/MacCatalyst too).
 - `src/` contains shared icons and the Inter font consumed by the UI projects. `_Data/` at the repo root is the developer data directory (it contains committed default `config.json` and `style.json`).

@@ -329,6 +329,12 @@ public sealed class VideoPlayerSession : IDisposable {
     private void DisposePlayerHandles (MediaPlayer? target, LibVLCSharp.Shared.Media? source) {
         if (target is not null) {
             DetachPlayerEvents(target);
+            /// Let the decoder drain before Stop(): stopping while libavcodec
+            /// still holds a frame makes H.264/HEVC log get_buffer()/no frame
+            /// errors (and can crash native teardown). Pause from the native
+            /// queue thread; the UI has already been told we are paused.
+            try { target.SetPause(true); } catch { }
+            try { Thread.Sleep(100); } catch { }
             try { target.Stop(); } catch { }
             try { target.Dispose(); } catch { }
         }
@@ -556,7 +562,6 @@ public sealed class VideoPlayerSession : IDisposable {
                             lock (sync) {
                                 owned = ReferenceEquals(player, newPlayer);
                                 if (owned) {
-                                    callbackToken = 0;
                                     player = null;
                                     media = null;
                                 }
@@ -564,7 +569,10 @@ public sealed class VideoPlayerSession : IDisposable {
                             /// If closing took the player away, its queued
                             /// teardown owns the native handles and disposes
                             /// them exactly once.
-                            if (owned) DisposePlayerHandles(newPlayer, newMedia);
+                            if (owned) {
+                                DisposePlayerHandles(newPlayer, newMedia);
+                                ClearCallbackToken(newToken);
+                            }
                             cleanupNeeded = false;
                             ResetRestartAfterFailure(token);
                             failure = "Could not start playback.";
@@ -574,7 +582,6 @@ public sealed class VideoPlayerSession : IDisposable {
                     bool owned = false;
                     lock (sync) {
                         if (assigned && ReferenceEquals(player, newPlayer)) {
-                            callbackToken = 0;
                             player = null;
                             media = null;
                             owned = true;
@@ -582,6 +589,7 @@ public sealed class VideoPlayerSession : IDisposable {
                     }
                     if (cleanupNeeded && (!assigned || owned))
                         DisposePlayerHandles(newPlayer, newMedia);
+                    if (owned) ClearCallbackToken(newToken);
                     ResetRestartAfterFailure(token);
                     failure = "In-app video playback failed: " + ex.Message;
                 }
@@ -631,7 +639,6 @@ public sealed class VideoPlayerSession : IDisposable {
                     retirePlayer = player;
                     retireMedia = media;
                     retireToken = callbackToken;
-                    callbackToken = 0;
                     player = null;
                     media = null;
                 }
@@ -654,9 +661,17 @@ public sealed class VideoPlayerSession : IDisposable {
         QueueNative(() => {
             lock (nativeAccess) {
                 DisposePlayerHandles(oldPlayer, oldMedia);
+                ClearCallbackToken(oldToken);
                 NativeVideoCallbacks.Unregister(oldToken);
             }
         });
+    }
+
+
+    private void ClearCallbackToken (int token) {
+        lock (sync) {
+            if (callbackToken == token) callbackToken = 0;
+        }
     }
 
 
@@ -1017,7 +1032,6 @@ public sealed class VideoPlayerSession : IDisposable {
             playerToStop = player;
             mediaToDispose = media;
             tokenToDrop = callbackToken;
-            callbackToken = 0;
             player = null;
             media = null;
         }
@@ -1043,6 +1057,7 @@ public sealed class VideoPlayerSession : IDisposable {
                 disposed = true;
                 player = null;
                 media = null;
+                callbackToken = 0;
                 /// Safe to release now: the player and its decoders are gone.
                 FreeBufferLocked();
                 work = null;

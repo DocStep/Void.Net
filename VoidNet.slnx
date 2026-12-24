@@ -6,4 +6,5 @@
   <Project Path="Net/Net.csproj" Id="7656b25b-837c-43fe-befb-99152c0da233" />
   <Project Path="WinFormUI/WinFormUI.csproj" />
   <Project Path="WinLib/WinLib.csproj" Id="655ded6d-9e17-4c71-9007-b740e96cca71" />
+  <Project Path="Tests/VideoPlayerTests/VideoPlayerTests.csproj" />
 </Solution>
