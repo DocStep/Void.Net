@@ -194,10 +194,8 @@
 
             <!-- Top bar (menu + room name): kept outside the blur target so
                  nothing in it is ever blurred. Its columns mirror the content
-                 columns below (kept in sync when the splitter is dragged). The
-                 2px side margin keeps it flush with the frames, which carry a
-                 7px inset from the window edge (5px main margin + 2px here). -->
-            <Grid x:Name="Top_Bar" Grid.Row="0" Margin="2,0,2,0">
+                 columns below (kept in sync when the splitter is dragged). -->
+            <Grid x:Name="Top_Bar" Grid.Row="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="200" MinWidth="120" MaxWidth="500"/>
                     <ColumnDefinition Width="5"/>
@@ -331,20 +329,18 @@
 
             <!-- Content region: spans the full app width and the area below the
                  top bar. The clip reaches the real window edges (cancelling the
-                 main-content 5px margin) and carries the blur effect. RowSpacing
-                 12 keeps the original 12px top-bar-to-frame gap; only the clip's
-                 top edge sits 5px lower than before (root y47 instead of y42),
-                 while the frames themselves keep their original top edge. The
-                 target leaves 7px of canvas on the left, right and bottom so
-                 the blur bleeds evenly there. -->
+                 main-content 5px margin). The 7px negative top margin lets the
+                 blurred panels bleed 7px into the gap below the top bar while
+                 staying clear of the top bar itself. The wrapper starts 5px
+                 below the top bar, matching the top bar margin. -->
             <Grid
                 x:Name="Content_Blur_Clip"
                 Grid.Row="1"
-                Margin="-5,-2,-5,-5"
+                Margin="-5,-7,-5,-5"
                 ClipToBounds="True">
                 <Grid
                     x:Name="Content_Blur_Target"
-                    Margin="7,2,7,7">
+                    Margin="5,7,5,5">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="200" MinWidth="120" MaxWidth="500"/>
                         <ColumnDefinition Width="5"/>

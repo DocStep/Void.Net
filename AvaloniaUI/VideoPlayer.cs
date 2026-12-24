@@ -625,9 +625,10 @@ public sealed class VideoPlayerSession : IDisposable {
         }
         if (retirePlayer is null) return;
 
-        /// Silence synchronously on the UI thread, then let the native stop
-        /// and dispose finish on the serial native queue. Stop() itself can
-        /// block near the end of a clip, so it must never run on the UI thread.
+        /// Pause the audio output synchronously on the UI thread so sound
+        /// stops immediately; stopping/disposing the native player afterwards
+        /// can block near the end of a clip, so that still runs off-thread.
+        try { retirePlayer.SetPause(true); } catch { }
         try { retirePlayer.Volume = 0; } catch { }
         try { retirePlayer.Mute = true; } catch { }
         LibVLCSharp.Shared.Media? oldMedia = retireMedia;
