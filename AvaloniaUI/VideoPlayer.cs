@@ -293,7 +293,7 @@ public sealed class VideoPlayerSession : IDisposable {
             AttachPlayerEvents(newPlayer);
             int startVolume;
             lock (sync) startVolume = volume;
-            newPlayer.Volume = startVolume;
+            ApplyAudioState(newPlayer, startVolume);
 
             lock (sync) {
                 if (!disposed && !closing && player is null) {
@@ -463,6 +463,7 @@ public sealed class VideoPlayerSession : IDisposable {
         }
 
         try {
+            ApplyAudioState(target!, volume);
             if (source is not null) {
                 if (!target!.Play(source)) {
                     target.Media = source;
@@ -476,7 +477,7 @@ public sealed class VideoPlayerSession : IDisposable {
                 if (disposed || closing) return;
                 targetVolume = volume;
             }
-            target.Volume = targetVolume;
+            ApplyAudioState(target, targetVolume);
         } catch {
             lock (sync) {
                 if (token == restartToken) {
@@ -524,7 +525,7 @@ public sealed class VideoPlayerSession : IDisposable {
                 newPlayer.SetVideoFormatCallbacks(formatCb, cleanupCb);
                 newPlayer.SetVideoCallbacks(lockCb, unlockCb, displayCb);
                 AttachPlayerEvents(newPlayer);
-                newPlayer.Volume = startVolume;
+                ApplyAudioState(newPlayer, startVolume);
 
                 lock (sync) {
                     if (!disposed && !closing && !paused && token == restartToken &&
@@ -548,6 +549,7 @@ public sealed class VideoPlayerSession : IDisposable {
                         newPlayer.Media = newMedia;
                         started = newPlayer.Play();
                     }
+                    if (started) ApplyAudioState(newPlayer, startVolume);
                 } catch {
                     started = false;
                 }
@@ -638,6 +640,17 @@ public sealed class VideoPlayerSession : IDisposable {
         try { return Math.Max(0, player.Time); } catch { return 0; }
     }
 
+
+    /// <summary>
+    /// LibVLC keeps the audio mute flag across player/LibVLC instances in the
+    /// same process, so a player paused with Mute=true would leave the next
+    /// fresh player silent. Always clear mute before applying the volume.
+    /// </summary>
+    private static void ApplyAudioState (MediaPlayer target, int startVolume) {
+        try { target.Mute = false; } catch { }
+        try { target.Volume = startVolume; } catch { }
+    }
+
     public void TogglePlayPause () {
         if (IsPlaying) Pause();
         else Play();
@@ -703,7 +716,7 @@ public sealed class VideoPlayerSession : IDisposable {
             if (seek < 0) seek = 0;
         }
         try {
-            target.Volume = targetVolume;
+            ApplyAudioState(target, targetVolume);
             long length = Math.Max(0, target.Length);
             if (length > 0) {
                 seek = Math.Clamp(seek, 0, length);

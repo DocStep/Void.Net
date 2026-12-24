@@ -2443,7 +2443,7 @@ public partial class WindowChat : Window {
     private bool loadingStyleBoxes;
     private bool updatingStylePalette;
 
-    private const string settingsRowColumns = "*,180,60";
+    private const string settingsRowColumns = "*,180,40";
 
     private void AddSettingsGroup (string title, double top) {
         Settings_Fields_Panel.Children.Add(new TextBlock {
@@ -2518,8 +2518,8 @@ public partial class WindowChat : Window {
 
         TextBlock autoDownloadUnit = new TextBlock {
             Text = "MB",
-            TextAlignment = TextAlignment.Right,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            TextAlignment = TextAlignment.Left,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Foreground = new SolidColorBrush(VoidStyle.ParseColor(VoidStyle.instance.Support, Colors.Gray)),
         };
@@ -2582,8 +2582,8 @@ public partial class WindowChat : Window {
 
         TextBlock scaleValue = new TextBlock {
             Text = FormatFontScale(scaleSlider.Value),
-            TextAlignment = TextAlignment.Right,
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            TextAlignment = TextAlignment.Left,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
         };
         Grid.SetColumn(scaleValue, 2);
@@ -2639,9 +2639,9 @@ public partial class WindowChat : Window {
             SetAutomation(palette, "Style_" + field.Key + "_Palette");
             Button swatch = new Button {
                 Classes = { "swatchButton" },
-                /// The fixed 60px value column keeps every row aligned; place
-                /// the swatch at its start so no dead gap opens between the hex
-                /// box and the colour preview.
+                /// The compact fixed value column keeps every row aligned;
+                /// left-aligning every value (units, percentages and swatches)
+                /// on the same edge avoids split alignment and extra width.
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Background = new SolidColorBrush(initialColor),

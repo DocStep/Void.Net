@@ -818,11 +818,12 @@
             </Grid>
         </Grid>
 
-        <!-- Media viewer overlay (starts below the header so the top bar stays usable) -->
+        <!-- Media viewer overlay (starts 5px below the header so the top bar
+             stays usable and its darkening edge sits lower than the bar) -->
         <Grid
             x:Name="Media_Overlay"
             Panel.ZIndex="1"
-            Margin="0,37,0,0"
+            Margin="0,42,0,0"
             IsVisible="False"
             Background="#CC000000"
             PointerPressed="MediaBackdrop_OnPressed">
