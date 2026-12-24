@@ -67,12 +67,21 @@ public static class VlcRuntime {
             try {
                 /// Single-threaded decoding avoids libavcodec frame-thread
                 /// teardown races when a player is stopped.
-                playbackCore = new LibVLC(
+                /// On Windows the default mmdevice audio output keeps draining
+                /// its buffer to the end of the clip when playback is paused near
+                /// the end, so mute/volume/pause only reach the audio output after
+                /// the sound has already played out. DirectSound applies them
+                /// immediately. Other platforms keep LibVLC's default output.
+                var options = new System.Collections.Generic.List<string> {
                     "--no-video-title-show",
                     "--avcodec-hw=none",
                     "--avcodec-threads=1",
-                    "--quiet",
-                    "--intf=dummy");
+                };
+                if (OperatingSystem.IsWindows())
+                    options.Add("--aout=directsound");
+                options.Add("--quiet");
+                options.Add("--intf=dummy");
+                playbackCore = new LibVLC(options.ToArray());
                 core = playbackCore;
                 error = null;
                 return true;

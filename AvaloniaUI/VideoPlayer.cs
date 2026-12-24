@@ -105,6 +105,7 @@ public sealed class VideoPlayerSession : IDisposable {
     private long pausedTimeMs;
     private long knownLength;
     private bool paused;
+    private bool endedWhilePaused;
     private int volume = 100;
 
     public VideoSurface Surface { get; }
@@ -379,6 +380,18 @@ public sealed class VideoPlayerSession : IDisposable {
     }
 
 
+    /// <summary>
+    /// Waits for native player creation/teardown already queued to finish.
+    /// Called while the app window is closing so LibVLC's decoder/vout threads
+    /// are stopped before the process exits.
+    /// </summary>
+    public static bool WaitForNativeIdle (int timeoutMs) {
+        Task pending;
+        lock (nativeQueueGate) pending = nativeQueue;
+        try { return pending.Wait(timeoutMs); } catch { return false; }
+    }
+
+
     private void RaiseFailed (string message) {
         bool raise;
         lock (sync) {
@@ -445,6 +458,8 @@ public sealed class VideoPlayerSession : IDisposable {
                 /// rebuilding a fresh MediaPlayer starts on its first frame
                 /// and has to seek back, which flashes/jerks on resume.
                 paused = false;
+                bool endedNatively = endedWhilePaused;
+                endedWhilePaused = false;
                 seek = Math.Max(0, pausedTimeMs);
                 hasEnded = false;
                 restarting = true;
@@ -454,6 +469,14 @@ public sealed class VideoPlayerSession : IDisposable {
                     restartSeekMs = seek;
                     applyingSeekMs = seek;
                     needCreate = true;
+                } else if (endedNatively) {
+                    /// The decoder reached EndReached before the queued pause
+                    /// landed. A paused player at EOF cannot be unpaused, so
+                    /// restart its input and seek back to the paused spot.
+                    restartSeekMs = seek;
+                    applyingSeekMs = seek;
+                    target = player;
+                    source = media;
                 } else {
                     restartSeekMs = -1;
                     applyingSeekMs = seek;
@@ -738,6 +761,7 @@ public sealed class VideoPlayerSession : IDisposable {
             /// (visible jump/jerk) and blocked the native queue near the end of
             /// a clip, freezing playback controls.
             paused = true;
+            endedWhilePaused = false;
             pausedTimeMs = Math.Max(0, time);
             applyingSeekMs = pausedTimeMs;
             hasEnded = false;
@@ -895,8 +919,16 @@ public sealed class VideoPlayerSession : IDisposable {
 
     private void Player_EndReached (object? sender, EventArgs e) {
         lock (sync) {
-            if (disposed || closing || paused) return;
+            if (disposed || closing) return;
+            if (paused) {
+                /// The pause was requested just before the clip ended and the
+                /// native pause had not applied yet. Remember it so Play can
+                /// restart the input and seek back instead of staying stuck.
+                endedWhilePaused = true;
+                return;
+            }
             hasEnded = true;
+            endedWhilePaused = false;
             paused = false;
             restarting = false;
             restartSeekMs = -1;

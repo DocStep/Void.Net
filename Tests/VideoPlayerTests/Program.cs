@@ -251,6 +251,33 @@ class TestApp : Application {
         }
     }
 
+    static async Task EndReplay (Window win, string file) {
+        for (int cycle = 0; cycle < 2; cycle++) {
+            Log($"end-replay cycle {cycle}");
+            VideoPlayerSession session = Create(win, file);
+            await Wait(150);
+            session.Play();
+            bool haveLength = await WaitUntil(() => session.Length > 0, 2000);
+            Check(haveLength, "length available");
+            long length = session.Length;
+            bool ended = await WaitUntil(() => session.HasEnded, (int)Math.Min(25000, length + 4000));
+            Check(ended, $"reached end (time={session.Time}ms length={length}ms)");
+            await Wait(120);
+            Check(!session.IsPlaying, "stopped after end");
+            Log($"end reached at {session.Time}ms/{length}ms; replaying");
+            session.Play();
+            bool restarted = await WaitUntil(() => session.IsPlaying && session.Time > 0 && session.Time < Math.Max(1500, length / 2), 2500);
+            Check(restarted, $"replay restarted from beginning (time={session.Time}ms)");
+            long replayAt = session.Time;
+            bool advanced = await WaitUntil(() => !session.HasEnded && session.Time >= replayAt + 150, 2500);
+            Check(advanced, $"replay advanced from {replayAt}ms to {session.Time}ms");
+            session.Dispose();
+            win.Content = null;
+            Stress();
+            await Wait(100);
+        }
+    }
+
     static async Task CloseOpen (Window win, string file) {
         for (int cycle = 0; cycle < 3; cycle++) {
             Log($"close-open cycle {cycle}");
@@ -351,6 +378,9 @@ class TestApp : Application {
                 case "near-end":
                     await NearEnd(win, FilePath);
                     break;
+                case "end-replay":
+                    await EndReplay(win, FilePath);
+                    break;
                 case "close-open":
                     await CloseOpen(win, FilePath);
                     break;
@@ -381,7 +411,7 @@ class Program {
         @"get_buffer\(\) failed|no frame!|thread_get_buffer|ExecutionEngineException|Unhandled exception|TEST-EXCEPTION|TEST-ASSERT|TEST-FAIL",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    static string[] Scenarios => new[] { "pause-resume", "resume-frame", "near-end", "close-open", "chaos", "parallel" };
+    static string[] Scenarios => new[] { "pause-resume", "resume-frame", "near-end", "end-replay", "close-open", "chaos", "parallel" };
 
     static string ResolveMedia (string[] args) {
         if (args.Length > 0 && File.Exists(args[0])) return Path.GetFullPath(args[0]);

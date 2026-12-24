@@ -416,6 +416,10 @@ public partial class WindowChat : Window {
 
     private void Closed_Unsubscribe () {
         StopMediaVideo();
+        /// Give the queued native teardown a moment to stop LibVLC threads
+        /// before the process exits; otherwise closing the app mid-playback can
+        /// tear the runtime down underneath a running native decoder.
+        VideoPlayerSession.WaitForNativeIdle(1500);
         FileTransfers.Clear();
         VideoThumbnails.ThumbnailReady -= VideoThumbnailReady;
         NetClient.instance.de_Server_Message_Status -= Server_Status_Received;
