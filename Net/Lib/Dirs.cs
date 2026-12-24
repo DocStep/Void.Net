@@ -9,7 +9,7 @@ namespace VoidNet;
 
 public static class Dirs {
 
-    public const string workingFolderName = "_Data";
+    public const string workingFolderName = "Data";
     public static string workingFolderPath {
         get {
             string path = Path.Combine(Directory.GetCurrentDirectory(), workingFolderName);
