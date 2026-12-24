@@ -120,9 +120,7 @@ public static class VideoThumbnails {
     private static byte[]? ExtractCore (string path, out int width, out int height) {
         width = 0;
         height = 0;
-        // Single-threaded decoding avoids libavcodec frame-thread teardown
-        // races that log get_buffer()/thread_get_buffer() errors when stopping.
-        using LibVLC lib = new LibVLC("--no-audio", "--no-video-title-show", "--avcodec-hw=none", "--avcodec-threads=1", "--quiet", "--intf=dummy");
+        if (!VlcRuntime.TryGetThumbnail(out LibVLC? lib, out _) || lib is null) return null;
         using Media media = new Media(lib, path, FromType.FromPath);
         using ThumbnailCapture capture = new ThumbnailCapture(maxWidth, maxHeight);
 
@@ -170,6 +168,7 @@ public static class VideoThumbnails {
         private readonly int limitHeight;
         private readonly object sync = new();
         private readonly ManualResetEventSlim frameReady = new(false);
+        private readonly int callbackToken;
 
         public readonly MediaPlayer.LibVLCVideoFormatCb FormatCb;
         public readonly MediaPlayer.LibVLCVideoCleanupCb CleanupCb;
@@ -193,11 +192,12 @@ public static class VideoThumbnails {
         public ThumbnailCapture (int maxWidth, int maxHeight) {
             limitWidth = maxWidth;
             limitHeight = maxHeight;
+            callbackToken = NativeVideoCallbacks.Register(this);
             FormatCb = Format;
-            CleanupCb = Cleanup;
-            LockCb = Lock;
-            UnlockCb = Unlock;
-            DisplayCb = Display;
+            CleanupCb = StaticCleanup;
+            LockCb = StaticLock;
+            UnlockCb = StaticUnlock;
+            DisplayCb = StaticDisplay;
         }
 
 
@@ -223,6 +223,7 @@ public static class VideoThumbnails {
 
 
         private uint Format (ref IntPtr opaque, IntPtr chroma, ref uint width, ref uint height, ref uint pitches, ref uint lines) {
+            opaque = new IntPtr(callbackToken);
             lock (sync) {
                 if (disposed || cancelled) return 0;
                 int inputWidth = width > 0 ? (int)width : 2;
@@ -254,7 +255,31 @@ public static class VideoThumbnails {
         }
 
 
-        private IntPtr Lock (IntPtr opaque, IntPtr planes) {
+        private static void StaticCleanup (ref IntPtr opaque) {
+            /// Keep the buffer alive until Dispose (after the native player is
+            /// gone): LibVLC calls Cleanup during video output teardown while
+            /// decoder threads may still ask for a picture buffer.
+        }
+
+
+        private static IntPtr StaticLock (IntPtr opaque, IntPtr planes) {
+            if (!NativeVideoCallbacks.TryResolve<ThumbnailCapture>(opaque, out ThumbnailCapture capture))
+                return IntPtr.Zero;
+            return capture.LockCore(planes);
+        }
+
+
+        private static void StaticUnlock (IntPtr opaque, IntPtr picture, IntPtr planes) {
+        }
+
+
+        private static void StaticDisplay (IntPtr opaque, IntPtr picture) {
+            if (NativeVideoCallbacks.TryResolve<ThumbnailCapture>(opaque, out ThumbnailCapture capture))
+                capture.DisplayCore();
+        }
+
+
+        private IntPtr LockCore (IntPtr planes) {
             lock (sync) {
                 if (disposed || cancelled || buffer == IntPtr.Zero) return IntPtr.Zero;
                 Marshal.WriteIntPtr(planes, buffer);
@@ -263,11 +288,7 @@ public static class VideoThumbnails {
         }
 
 
-        private void Unlock (IntPtr opaque, IntPtr picture, IntPtr planes) {
-        }
-
-
-        private void Display (IntPtr opaque, IntPtr picture) {
+        private void DisplayCore () {
             bool signal = false;
             lock (sync) {
                 if (disposed || cancelled || stored || buffer == IntPtr.Zero ||
@@ -292,13 +313,6 @@ public static class VideoThumbnails {
         }
 
 
-        private void Cleanup (ref IntPtr opaque) {
-            /// Keep the buffer alive until Dispose (after the native player is
-            /// gone): LibVLC calls Cleanup during video output teardown while
-            /// decoder threads may still ask for a picture buffer.
-        }
-
-
         private void FreeBufferLocked () {
             if (buffer != IntPtr.Zero) {
                 Marshal.FreeHGlobal(buffer);
@@ -314,6 +328,7 @@ public static class VideoThumbnails {
                 disposed = true;
                 FreeBufferLocked();
             }
+            NativeVideoCallbacks.Unregister(callbackToken);
             try { frameReady.Set(); } catch (ObjectDisposedException) { }
             frameReady.Dispose();
         }

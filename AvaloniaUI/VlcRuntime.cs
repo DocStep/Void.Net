@@ -14,27 +14,106 @@ public static class VlcRuntime {
     private static readonly object gate = new();
     private static int state; // 0 = not initialised, 1 = ready, 2 = failed
     private static string? errorMessage;
+    private static LibVLC? playbackCore;
+    private static LibVLC? thumbnailCore;
 
 
     public static bool EnsureCore (out string? error) {
+        lock (gate) return EnsureCoreLocked(out error);
+    }
+
+
+    private static bool EnsureCoreLocked (out string? error) {
+        if (state == 1) {
+            error = null;
+            return true;
+        }
+        if (state == 2) {
+            error = errorMessage;
+            return false;
+        }
+        try {
+            Core.Initialize(BundledLibVlcDirectory());
+            state = 1;
+            error = null;
+            return true;
+        } catch (Exception ex) {
+            state = 2;
+            errorMessage = ex.Message;
+            error = errorMessage;
+            return false;
+        }
+    }
+
+
+    /// <summary>
+    /// Returns the long-lived LibVLC instance used by video playback. Native
+    /// players are created and disposed against this instance, but the instance
+    /// itself stays alive for the process: tearing LibVLC down while its own
+    /// decoder/vout threads are winding down is what makes replaying a video
+    /// crash inside native code.
+    /// </summary>
+    internal static bool TryGetPlayback (out LibVLC? core, out string? error) {
         lock (gate) {
-            if (state == 1) {
+            if (!EnsureCoreLocked(out error)) {
+                core = null;
+                return false;
+            }
+            if (playbackCore is not null) {
+                core = playbackCore;
                 error = null;
                 return true;
             }
-            if (state == 2) {
-                error = errorMessage;
-                return false;
-            }
             try {
-                Core.Initialize(BundledLibVlcDirectory());
-                state = 1;
+                /// Single-threaded decoding avoids libavcodec frame-thread
+                /// teardown races when a player is stopped.
+                playbackCore = new LibVLC(
+                    "--no-video-title-show",
+                    "--avcodec-hw=none",
+                    "--avcodec-threads=1",
+                    "--quiet",
+                    "--intf=dummy");
+                core = playbackCore;
                 error = null;
                 return true;
             } catch (Exception ex) {
-                state = 2;
-                errorMessage = ex.Message;
-                error = errorMessage;
+                core = null;
+                error = ex.Message;
+                return false;
+            }
+        }
+    }
+
+
+    /// <summary>
+    /// Returns the long-lived LibVLC instance used for thumbnail extraction,
+    /// kept separate from playback so the two never share native playback state.
+    /// </summary>
+    internal static bool TryGetThumbnail (out LibVLC? core, out string? error) {
+        lock (gate) {
+            if (!EnsureCoreLocked(out error)) {
+                core = null;
+                return false;
+            }
+            if (thumbnailCore is not null) {
+                core = thumbnailCore;
+                error = null;
+                return true;
+            }
+            try {
+                thumbnailCore = new LibVLC(
+                    "--no-audio",
+                    "--no-video-title-show",
+                    "--avcodec-hw=none",
+                    "--avcodec-threads=1",
+                    "--quiet",
+                    "--intf=dummy");
+                core = thumbnailCore;
+                error = null;
+                return true;
+            } catch (Exception ex) {
+                core = null;
+                error = ex.Message;
                 return false;
             }
         }

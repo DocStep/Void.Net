@@ -243,6 +243,7 @@ public class MessagesStyles : IDataTemplate {
                     Stretch = Stretch.Uniform,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Margin = new Thickness(0, 4, 0, 2),
+                    Cursor = new Cursor(StandardCursorType.Hand),
                 };
                 image.PointerPressed += (_, e) => {
                     if (e.GetCurrentPoint(image).Properties.IsLeftButtonPressed) {
