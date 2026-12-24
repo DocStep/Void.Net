@@ -50,7 +50,7 @@ internal partial class FormLogin : NetForm {
 
 
     private async void LogIn () {
-        if (!Program.Client.tcpClient.Connected) return;
+        if (!Program.Client.IsConnectionReady) return;
 
         string name = Login_TextField.Text;
         if (string.IsNullOrEmpty(name)) return;
@@ -117,7 +117,9 @@ internal partial class FormLogin : NetForm {
         }
 
         LockElement(false);
-        if (Program.Client.Config.autoLogin) {
+        if (Program.Client.Config.autoLogin &&
+            !string.IsNullOrEmpty(Login_TextField.Text) &&
+            NetConfig.isValidPassword(Password_TextField.Text)) {
             LogIn_Send();
         } else {
             Status_Text.Text = message;

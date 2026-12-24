@@ -132,7 +132,7 @@ public partial class PageChat : ContentPage {
 
 
     private async void Send () {
-        if (!NetClient.instance.tcpClient.Connected) {
+        if (!NetClient.instance.IsConnectionReady) {
             NetClient.instance.LogWarning("! Not connected");
             return;
         }

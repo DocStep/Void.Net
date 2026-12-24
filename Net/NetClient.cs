@@ -110,6 +110,13 @@ public class NetClient : NetMember {
     public bool IsLoggedIn => loginAccepted;
     private bool loginAccepted = false;
 
+    /// True only after the TLS stream is installed and the receive loop is
+    /// running. TcpClient.Connected turns true as soon as the raw socket
+    /// connects, before the handshake finishes; auth packets sent in that
+    /// window would corrupt the handshake on the plaintext stream.
+    public bool IsConnectionReady => connectionReady;
+    private volatile bool connectionReady = false;
+
     /// Auth request currently waiting for a server reply, so duplicate
     /// requests are ignored. Unknown accounts are not registered implicitly:
     /// the server answers NotRegistered and the UI points to the repeat-password
@@ -189,6 +196,8 @@ public class NetClient : NetMember {
 
         disconnecting = false;
         queue = -1;
+        connectionReady = false;
+        ResetAuthPhase();
 
         TcpClient previous = tcpClient;
         tcpClient = new TcpClient();
@@ -310,9 +319,12 @@ public class NetClient : NetMember {
             IPEndPoint remote = (IPEndPoint)tcpClient.Client.RemoteEndPoint;
             if (remote.Address == serverEndPoint.Address && remote.Port == serverEndPoint.Port) {
                 EnsureHandler(tcpClient);
+                connectionReady = true;
                 return true;
             }
 
+            connectionReady = false;
+            ResetAuthPhase();
             tcpClient.Close();
             tcpClient.Dispose();
             tcpClient = new TcpClient();
@@ -326,8 +338,11 @@ public class NetClient : NetMember {
             await tcpClient.ConnectAsync(serverEndPoint.Address, NetConfig.port, cts.Token);
             await AuthenticateConnection(tcpClient, expectedFingerprint);
             EnsureHandler(tcpClient);
+            connectionReady = true;
             de_Connected?.Invoke(NetConfig.message_connected);
         } catch (Exception ex) {
+            connectionReady = false;
+            ResetAuthPhase();
             LogError(NetConfig.message_connectionFailedFull(ex));
             try { tcpClient.Close(); } catch { }
             try { tcpClient.Dispose(); } catch { }
@@ -341,27 +356,46 @@ public class NetClient : NetMember {
 
 
     public async void LoginRequest () {
+        if (!IsConnectionReady) return;
+        TcpClient connection;
         lock (authLock) {
-            if (authPhase != AuthPhase.None) return;
+            if (authPhase != AuthPhase.None || !IsConnectionReady) return;
             authPhase = AuthPhase.Login;
+            connection = tcpClient;
         }
         Packet_Login_Request packet_Login_ClientRequest =
             new Packet_Login_Request(NetConfig.version, Config.login, Config.password, Config.host);
-        await SendMessage_Shared(tcpClient, PacketTypes.Login_Request, packet_Login_ClientRequest.ToJson().ToPayload());
+        bool sent = await SendMessage(connection, PacketTypes.Login_Request,
+            packet_Login_ClientRequest.ToJson().ToPayload(), !NetConfig.consoleClient);
+        if (!sent) ResetAuthPhaseIf(connection, AuthPhase.Login);
     }
     public async void ChangePassword () {
+        if (!IsConnectionReady) return;
+        TcpClient connection;
         lock (authLock) {
-            if (authPhase != AuthPhase.None) return;
+            if (authPhase != AuthPhase.None || !IsConnectionReady) return;
             authPhase = AuthPhase.PasswordChange;
+            connection = tcpClient;
         }
         Packet_PasswordChange_Request packet_PasswordChange_Request = new Packet_PasswordChange_Request(Config.login,
             Config.password, Config.newPassword);
-        await SendMessage_Shared(tcpClient, PacketTypes.ChangePassword_Client_Reqiest, packet_PasswordChange_Request.ToJson().ToPayload());
+        bool sent = await SendMessage(connection, PacketTypes.ChangePassword_Client_Reqiest,
+            packet_PasswordChange_Request.ToJson().ToPayload(), !NetConfig.consoleClient);
+        if (!sent) ResetAuthPhaseIf(connection, AuthPhase.PasswordChange);
     }
 
     private void ResetAuthPhase () {
         lock (authLock) {
             authPhase = AuthPhase.None;
+        }
+    }
+
+    /// Clear a pending request only if it still belongs to the same connection
+    /// (a newer connection may already have started its own attempt).
+    private void ResetAuthPhaseIf (TcpClient connection, AuthPhase phase) {
+        lock (authLock) {
+            if (authPhase == phase && ReferenceEquals(tcpClient, connection))
+                authPhase = AuthPhase.None;
         }
     }
 
@@ -715,6 +749,7 @@ public class NetClient : NetMember {
             if (loggingOut) return;
             loggingOut = true;
             loginAccepted = false;
+            connectionReady = false;
             connection = tcpClient;
         }
 
@@ -737,6 +772,7 @@ public class NetClient : NetMember {
             if (!loggingOut) return;
             loggingOut = false;
             loginAccepted = false;
+            connectionReady = false;
             if (connection is not null && ReferenceEquals(tcpClient, connection)) {
                 try { tcpClient.Close(); } catch { }
                 try { tcpClient.Dispose(); } catch { }
@@ -753,6 +789,7 @@ public class NetClient : NetMember {
 
     public void Disconnect () {
         disconnecting = true;
+        connectionReady = false;
 
         TcpClient client = tcpClient;
         if (client is null) return;
@@ -782,6 +819,7 @@ public class NetClient : NetMember {
                 /// Ignore events from connections that were already replaced.
                 if (!ReferenceEquals(tcpClient, this.tcpClient)) return;
                 connectionToClose = this.tcpClient;
+                connectionReady = false;
                 this.tcpClient = new TcpClient();
             }
         }

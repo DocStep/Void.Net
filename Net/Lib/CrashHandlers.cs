@@ -29,7 +29,7 @@ public class CrashHandlers {
 
 
     private const string logname = "log";
-    private static readonly string folderPath = Path.Combine(Directory.GetCurrentDirectory(), "_Data/logs");
+    private static readonly string folderPath = Path.Combine(Dirs.workingFolderPath, "logs");
     private static string logFilePath (string source) => 
         Path.Combine(folderPath, $"crash_{(!string.IsNullOrEmpty(source) ? source : string.Empty)}.log");
     private static readonly string logDefFilePath = Path.Combine(folderPath, $"_default.log");

@@ -110,7 +110,7 @@ public partial class WindowChat : Window {
             /// Seamless login: connection may already exist before the window loaded.
             if (autoLoginPending && !NetClient.instance.IsLoggedIn && NetClient.instance.Config.autoLogin &&
                 NetConfig.isValidPassword(NetClient.instance.Config.password) &&
-                NetClient.instance.tcpClient?.Connected == true) {
+                NetClient.instance.IsConnectionReady) {
                 autoLoginPending = false;
                 SetLoadingText("Logging in...");
                 NetClient.instance.LoginRequest();
@@ -2084,8 +2084,9 @@ public partial class WindowChat : Window {
         if (string.IsNullOrEmpty(NetClient.instance.Config.login)) return;
         if (!NetConfig.isValidPassword(NetClient.instance.Config.password)) return;
 
-        autoLoginPending = false;
         Dispatcher.UIThread.Post(() => {
+            if (!autoLoginPending || NetClient.instance.IsLoggedIn || !NetClient.instance.IsConnectionReady) return;
+            autoLoginPending = false;
             SetLoadingText("Logging in...");
             NetClient.instance.LoginRequest();
         });
@@ -2916,7 +2917,7 @@ public partial class WindowChat : Window {
 
 
     private async void Send () {
-        if (!NetClient.instance.tcpClient.Connected) {
+        if (!NetClient.instance.IsConnectionReady) {
             NetClient.instance.LogWarning("! Not connected");
             return;
         }

@@ -76,7 +76,7 @@ internal partial class FormChat : NetForm {
 
 
     private async void Send () {
-        if (!Program.Client.tcpClient.Connected) {
+        if (!Program.Client.IsConnectionReady) {
             Program.Client.LogWarning("! Not connected");
             return;
         }

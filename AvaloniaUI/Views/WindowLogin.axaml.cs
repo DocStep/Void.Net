@@ -30,7 +30,7 @@ public partial class WindowLogin : Window {
             this.Center();
 
             /// Re-shown after logout/refusal while the socket is still alive.
-            if (NetClient.instance.tcpClient?.Connected == true) {
+            if (NetClient.instance.IsConnectionReady) {
                 LockElement(false);
                 Login_Button.IsEnabled = true;
             }
@@ -127,7 +127,7 @@ public partial class WindowLogin : Window {
     }
 
     private async void LogIn () {
-        if (!NetClient.instance.tcpClient.Connected) return;
+        if (!NetClient.instance.IsConnectionReady) return;
 
         string name = Login_TextField.Text!;
         if (string.IsNullOrEmpty(name)) return;
@@ -185,11 +185,15 @@ public partial class WindowLogin : Window {
     private void Connected (string message) {
         RunOnUI(() => {
             LockElement(false);
-            if (NetClient.instance.Config.autoLogin && !SuppressAutoLogin) {
+            if (NetClient.instance.Config.autoLogin && !SuppressAutoLogin &&
+                !string.IsNullOrEmpty(Login_TextField.Text) &&
+                NetConfig.isValidPassword(Password_TextField.Text)) {
                 LogIn_Send();
             } else {
                 Status_Text.Text = message;
                 Login_Button.IsEnabled = true;
+                if (string.IsNullOrEmpty(Login_TextField.Text)) Login_TextField.Focus();
+                else Password_TextField.Focus();
             }
         });
     }

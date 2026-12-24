@@ -49,7 +49,7 @@ public partial class PageLogin : ContentPage {
 
 
     private async void LogIn () {
-        if (!NetClient.instance.tcpClient.Connected) return;
+        if (!NetClient.instance.IsConnectionReady) return;
 
         string name = Login_TextField.Text;
         if (string.IsNullOrEmpty(name)) return;
@@ -104,7 +104,9 @@ public partial class PageLogin : ContentPage {
     }
     private void Connected (string message) {
         LockElement(false);
-        if (NetClient.instance.Config.autoLogin) {
+        if (NetClient.instance.Config.autoLogin &&
+            !string.IsNullOrEmpty(Login_TextField.Text) &&
+            NetConfig.isValidPassword(Password_TextField.Text)) {
             LogIn_Send();
         } else {
             Status_Text.Text = message;
