@@ -64,6 +64,7 @@ public partial class WindowChat : Window {
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
         videoSeekTimer.Tick += (_, _) => FlushVideoSeekPreview();
         mediaVideoTimeTimer.Tick += (_, _) => UpdateMediaVideoTimeTick();
+        mediaVideoStartTimer.Tick += (_, _) => StartPendingMediaVideo();
         videoVolumeSaveTimer.Tick += (_, _) => SaveMediaVideoVolume();
         mediaVideoVolumeSaved = NetClient.instance.Config.videoVolume;
         mediaVideoLastVolume = MediaVideoConfiguredVolume() > 0 ? MediaVideoConfiguredVolume() : 100;
@@ -372,8 +373,10 @@ public partial class WindowChat : Window {
     private bool updatingVideoVolume;
     private readonly DispatcherTimer videoSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(40) };
     private readonly DispatcherTimer mediaVideoTimeTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly DispatcherTimer mediaVideoStartTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly DispatcherTimer videoVolumeSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private int mediaVideoVolumeSaved = -1;
+    private string? pendingMediaVideoPath;
     private bool mediaVideoAwaitingFirstFrame;
     private long videoSeekPendingTarget;
     private bool videoSeekPending;
@@ -529,9 +532,9 @@ public partial class WindowChat : Window {
         /// Blur the whole content region below the top bar in one pass so the
         /// blur bleeds smoothly past the frames all the way to the window edges.
         /// The effect sits on the clipped wrapper, not the inner content: the
-        /// inner frames keep 7px of padding on every side, and Avalonia clips
-        /// an effect to its element's bounds, so only the wrapper lets the blur
-        /// actually paint those 7px around the frames.
+        /// wrapper's top edge sits 5px lower than before while the frames keep
+        /// their original top edge, and Avalonia clips an effect to its element's
+        /// bounds, so only the wrapper lets the blur paint around the frames.
         Content_Blur_Clip.Effect = any ? contentBlur : null;
     }
 
@@ -668,13 +671,25 @@ public partial class WindowChat : Window {
         if (!Media_Video_Panel.IsVisible) return;
         mediaVideoAwaitingFirstFrame = false;
         Media_Copy_MenuItem.IsEnabled = true;
-
-        /// Open on the decoded first frame without a pause/resume handshake:
-        /// stopping and restarting LibVLC just to hold the open animation can
-        /// leave the audio output silent on resume.
         UpdateMediaVideoState(session);
         UpdateMediaVideoLayout();
-        OpenMediaOverlay();
+    }
+
+
+    private void StartPendingMediaVideo () {
+        mediaVideoStartTimer.Stop();
+        string? path = pendingMediaVideoPath;
+        pendingMediaVideoPath = null;
+        if (string.IsNullOrEmpty(path)) return;
+        if (!Media_Overlay.IsVisible || !Media_Video_Panel.IsVisible) return;
+        if (!string.Equals(mediaVideoPath, path, StringComparison.Ordinal)) return;
+        VideoPlayerSession? session = mediaVideoSession;
+        if (session is null || Media_Video_Fallback.IsVisible) return;
+        /// First playback starts only after the viewer's open transition has
+        /// finished, so the click opens the viewer silently and audio/video
+        /// begin together afterwards.
+        session.Play();
+        UpdateMediaVideoState(session);
     }
 
 
@@ -733,11 +748,9 @@ public partial class WindowChat : Window {
         session.Failed += message => {
             Dispatcher.UIThread.Post(() => {
                 if (!ReferenceEquals(mediaVideoSession, session)) return;
-                bool awaitingOpen = mediaVideoAwaitingFirstFrame;
                 ShowMediaVideoFallback(string.IsNullOrWhiteSpace(message)
                     ? "In-app video playback is not available."
                     : "In-app video playback failed: " + message);
-                if (awaitingOpen && Media_Video_Panel.IsVisible) OpenMediaOverlay();
             });
         };
         session.Ended += () => {
@@ -762,7 +775,13 @@ public partial class WindowChat : Window {
         SyncMediaVolume(session);
         UpdateMediaVideoState(session);
         UpdateMediaVideoTime(session);
-        Dispatcher.UIThread.Post(UpdateMediaVideoLayout, DispatcherPriority.Loaded);
+        /// Show the viewer and run its open transition first; playback starts
+        /// from the one-shot timer once the animation is done.
+        UpdateMediaVideoLayout();
+        OpenMediaOverlay();
+        pendingMediaVideoPath = path;
+        mediaVideoStartTimer.Stop();
+        mediaVideoStartTimer.Start();
     }
 
 
@@ -1283,6 +1302,8 @@ public partial class WindowChat : Window {
 
     private void StopMediaVideo () {
         mediaVideoAwaitingFirstFrame = false;
+        mediaVideoStartTimer.Stop();
+        pendingMediaVideoPath = null;
         VideoPlayerSession? session = mediaVideoSession;
         mediaVideoSession = null;
         mediaVideoTimeTimer.Stop();
@@ -2618,7 +2639,10 @@ public partial class WindowChat : Window {
             SetAutomation(palette, "Style_" + field.Key + "_Palette");
             Button swatch = new Button {
                 Classes = { "swatchButton" },
-                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                /// The fixed 60px value column keeps every row aligned; place
+                /// the swatch at its start so no dead gap opens between the hex
+                /// box and the colour preview.
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Background = new SolidColorBrush(initialColor),
                 Flyout = new Flyout {

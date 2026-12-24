@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -71,6 +72,10 @@ public sealed class VideoPlayerSession : IDisposable {
     private LibVLC? lib;
     private MediaPlayer? player;
     private LibVLCSharp.Shared.Media? media;
+    private string? mediaPath;
+    /// Every native create/retire runs in order on this chain so a fresh
+    /// player and the previous player's teardown can never overlap.
+    private Task nativeQueue = Task.CompletedTask;
 
     private IntPtr buffer;
     private int bufferSize;
@@ -139,9 +144,14 @@ public sealed class VideoPlayerSession : IDisposable {
     public bool IsPlaying {
         get {
             try {
-                if (disposed || closing || player is null) return false;
-                lock (sync) if (paused) return false;
-                return player.IsPlaying;
+                MediaPlayer? target;
+                lock (sync) {
+                    if (disposed || closing || paused) return false;
+                    if (restarting) return true;
+                    target = player;
+                    if (target is null) return false;
+                }
+                return target.IsPlaying;
             } catch {
                 return false;
             }
@@ -158,8 +168,9 @@ public sealed class VideoPlayerSession : IDisposable {
         get {
             MediaPlayer? target;
             lock (sync) {
-                if (disposed || closing || player is null) return 0;
+                if (disposed || closing) return 0;
                 target = player;
+                if (target is null) return knownLength;
             }
             long length = 0;
             try { length = Math.Max(0, target.Length); } catch { }
@@ -178,13 +189,15 @@ public sealed class VideoPlayerSession : IDisposable {
     public long Time {
         get {
             long pending;
+            MediaPlayer? target;
             lock (sync) {
                 if (disposed || closing) return 0;
                 pending = applyingSeekMs;
+                target = player;
             }
             if (pending >= 0) return Math.Max(0, pending);
             try {
-                return player is null ? 0 : Math.Max(0, player.Time);
+                return target is null ? 0 : Math.Max(0, target.Time);
             } catch {
                 return 0;
             }
@@ -196,11 +209,9 @@ public sealed class VideoPlayerSession : IDisposable {
             bool startRestart = false;
             long seek = Math.Max(0, value);
             lock (sync) {
-                if (disposed || closing || player is null) return;
-                target = player;
-                source = media;
+                if (disposed || closing) return;
 
-                /// While paused the native player is stopped, so a seek only
+                /// While paused the native player is retired, so a seek only
                 /// moves the saved resume position. The frame updates when
                 /// playback restarts from there.
                 if (paused) {
@@ -209,6 +220,18 @@ public sealed class VideoPlayerSession : IDisposable {
                     restartSeekMs = seek;
                     return;
                 }
+
+                if (player is null) {
+                    /// Resume is still building the fresh native player.
+                    if (restarting) {
+                        restartSeekMs = seek;
+                        applyingSeekMs = seek;
+                    }
+                    return;
+                }
+
+                target = player;
+                source = media;
 
                 if (hasEnded || restarting) {
                     /// After EndReached LibVLC ignores a plain Play()/seek until a
@@ -254,35 +277,101 @@ public sealed class VideoPlayerSession : IDisposable {
             return false;
         }
         if (!VlcRuntime.EnsureCore(out error)) return false;
+        LibVLC? newLib = null;
+        LibVLCSharp.Shared.Media? newMedia = null;
+        MediaPlayer? newPlayer = null;
+        bool assigned = false;
         try {
             /// Single-threaded decoding avoids libavcodec frame-thread
             /// teardown races that log get_buffer()/thread_get_buffer() errors
             /// when the player is stopped or the LibVLC instance is released.
-            lib = new LibVLC("--no-video-title-show", "--avcodec-hw=none", "--avcodec-threads=1", "--quiet", "--intf=dummy");
-            media = new LibVLCSharp.Shared.Media(lib, path, FromType.FromPath);
-            player = new MediaPlayer(lib);
-            player.SetVideoFormatCallbacks(formatCb, cleanupCb);
-            player.SetVideoCallbacks(lockCb, unlockCb, displayCb);
-            player.EncounteredError += Player_EncounteredError;
-            player.Playing += Player_Playing;
-            player.Paused += Player_Paused;
-            player.Stopped += Player_Stopped;
-            player.EndReached += Player_EndReached;
-            player.TimeChanged += Player_TimeChanged;
-            player.LengthChanged += Player_TimeChanged;
+            newLib = new LibVLC("--no-video-title-show", "--avcodec-hw=none", "--avcodec-threads=1", "--quiet", "--intf=dummy");
+            newMedia = new LibVLCSharp.Shared.Media(newLib, path, FromType.FromPath);
+            newPlayer = new MediaPlayer(newLib);
+            newPlayer.SetVideoFormatCallbacks(formatCb, cleanupCb);
+            newPlayer.SetVideoCallbacks(lockCb, unlockCb, displayCb);
+            AttachPlayerEvents(newPlayer);
             int startVolume;
             lock (sync) startVolume = volume;
-            player.Volume = startVolume;
+            newPlayer.Volume = startVolume;
 
-            if (!player.Play(media)) {
-                error = "Could not start playback.";
+            lock (sync) {
+                if (!disposed && !closing && player is null) {
+                    lib = newLib;
+                    media = newMedia;
+                    player = newPlayer;
+                    mediaPath = path;
+                    assigned = true;
+                }
+            }
+            if (!assigned) {
+                DisposePlayerHandles(newPlayer, newMedia, newLib);
+                error = "Player was closed.";
                 return false;
             }
+            /// Do not start playback yet: the viewer opens with its transition
+            /// first, then Play() starts audio and video once the animation is
+            /// done instead of playing sound on the click itself.
             error = null;
             return true;
         } catch (Exception ex) {
+            if (!assigned) DisposePlayerHandles(newPlayer, newMedia, newLib);
             error = ex.Message;
             return false;
+        }
+    }
+
+
+    private void AttachPlayerEvents (MediaPlayer target) {
+        target.EncounteredError += Player_EncounteredError;
+        target.Playing += Player_Playing;
+        target.Paused += Player_Paused;
+        target.Stopped += Player_Stopped;
+        target.EndReached += Player_EndReached;
+        target.TimeChanged += Player_TimeChanged;
+        target.LengthChanged += Player_TimeChanged;
+    }
+
+
+    private void DetachPlayerEvents (MediaPlayer target) {
+        try { target.EncounteredError -= Player_EncounteredError; } catch { }
+        try { target.Playing -= Player_Playing; } catch { }
+        try { target.Paused -= Player_Paused; } catch { }
+        try { target.Stopped -= Player_Stopped; } catch { }
+        try { target.EndReached -= Player_EndReached; } catch { }
+        try { target.TimeChanged -= Player_TimeChanged; } catch { }
+        try { target.LengthChanged -= Player_TimeChanged; } catch { }
+    }
+
+
+    private void DisposePlayerHandles (MediaPlayer? target, LibVLCSharp.Shared.Media? source, LibVLC? instance) {
+        if (target is not null) {
+            DetachPlayerEvents(target);
+            try { target.Stop(); } catch { }
+            try { target.Dispose(); } catch { }
+        }
+        try { source?.Dispose(); } catch { }
+        try { instance?.Dispose(); } catch { }
+    }
+
+
+    private void QueueNative (Action action) {
+        lock (sync) {
+            nativeQueue = nativeQueue.ContinueWith(_ => {
+                try { action(); } catch { }
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        }
+    }
+
+
+    private void RaiseFailed (string message) {
+        bool raise;
+        lock (sync) {
+            raise = !disposed && !closing && !failureRaised;
+            failureRaised = raise;
+        }
+        if (raise) {
+            try { Failed?.Invoke(message); } catch { }
         }
     }
 
@@ -312,45 +401,75 @@ public sealed class VideoPlayerSession : IDisposable {
 
 
     public void Play () {
-        MediaPlayer? target;
-        LibVLCSharp.Shared.Media? source;
+        MediaPlayer? target = null;
+        LibVLCSharp.Shared.Media? source = null;
         long seek = 0;
+        int token = 0;
+        bool needCreate = false;
         lock (sync) {
-            if (disposed || closing || player is null) return;
-            target = player;
-            source = media;
+            if (disposed || closing) return;
 
             if (paused) {
-                /// LibVLC's pause leaves audio buffered for a noticeable delay
-                /// after pausing and can resume silently on Windows. Pause
-                /// therefore really stops the input; resume starts a fresh
-                /// input at the paused position so audio comes back cleanly.
+                /// Pause retires the native player so its audio output is
+                /// really gone. Resume builds a fresh LibVLC player and starts
+                /// it at the saved position, so audio comes back cleanly.
                 paused = false;
                 seek = Math.Max(0, pausedTimeMs);
                 hasEnded = false;
+                restarting = true;
+                restartSeekMs = seek;
+                applyingSeekMs = seek;
+                restartToken++;
+                token = restartToken;
+                if (player is null) {
+                    needCreate = true;
+                } else {
+                    target = player;
+                    source = media;
+                }
             } else if (hasEnded) {
+                if (player is null) return;
+                target = player;
+                source = media;
                 seek = 0;
                 hasEnded = false;
-            } else if (restarting || target.IsPlaying) {
+                restarting = true;
+                restartSeekMs = seek;
+                applyingSeekMs = seek;
+                restartToken++;
+                token = restartToken;
+            } else if (restarting) {
                 return;
             } else {
-                seek = applyingSeekMs >= 0 ? applyingSeekMs : Math.Max(0, safeTime(target));
+                if (player is null) return;
+                bool playing;
+                try { playing = player.IsPlaying; } catch { playing = false; }
+                if (playing) return;
+                target = player;
+                source = media;
+                seek = applyingSeekMs >= 0 ? applyingSeekMs : Math.Max(0, safeTime(player));
                 hasEnded = false;
+                restarting = true;
+                restartSeekMs = seek;
+                applyingSeekMs = seek;
+                restartToken++;
+                token = restartToken;
             }
-
-            restarting = true;
-            restartSeekMs = seek;
-            applyingSeekMs = seek;
-            restartToken++;
         }
+
+        if (needCreate) {
+            QueueCreateAndPlay(token);
+            return;
+        }
+
         try {
             if (source is not null) {
-                if (!target.Play(source)) {
+                if (!target!.Play(source)) {
                     target.Media = source;
                     target.Play();
                 }
             } else {
-                target.Play();
+                target!.Play();
             }
             int targetVolume;
             lock (sync) {
@@ -360,23 +479,132 @@ public sealed class VideoPlayerSession : IDisposable {
             target.Volume = targetVolume;
         } catch {
             lock (sync) {
-                restarting = false;
-                restartSeekMs = -1;
-                applyingSeekMs = -1;
+                if (token == restartToken) {
+                    restarting = false;
+                    restartSeekMs = -1;
+                    applyingSeekMs = -1;
+                }
             }
         }
     }
 
 
-    public void Pause () {
-        MediaPlayer? target;
-        lock (sync) {
-            if (disposed || closing || player is null || paused || hasEnded) return;
-            long time = applyingSeekMs >= 0 ? applyingSeekMs : safeTime(player);
+    private void QueueCreateAndPlay (int token) {
+        QueueNative(() => {
+            string? path;
+            int startVolume;
+            lock (sync) {
+                if (disposed || closing || paused || token != restartToken || !restarting || player is not null)
+                    return;
+                path = mediaPath;
+                startVolume = volume;
+            }
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) {
+                ResetRestartAfterFailure(token);
+                RaiseFailed("The video file is no longer available.");
+                return;
+            }
+            if (!VlcRuntime.EnsureCore(out string? coreError)) {
+                ResetRestartAfterFailure(token);
+                RaiseFailed(string.IsNullOrWhiteSpace(coreError)
+                    ? "In-app video playback is not available."
+                    : "In-app video playback is not available: " + coreError);
+                return;
+            }
+
+            LibVLC? newLib = null;
+            LibVLCSharp.Shared.Media? newMedia = null;
+            MediaPlayer? newPlayer = null;
+            bool assigned = false;
+            bool cleanupNeeded = true;
             try {
-                long length = player.Length;
-                if (length > 0) knownLength = length;
-            } catch { }
+                newLib = new LibVLC("--no-video-title-show", "--avcodec-hw=none", "--avcodec-threads=1", "--quiet", "--intf=dummy");
+                newMedia = new LibVLCSharp.Shared.Media(newLib, path, FromType.FromPath);
+                newPlayer = new MediaPlayer(newLib);
+                newPlayer.SetVideoFormatCallbacks(formatCb, cleanupCb);
+                newPlayer.SetVideoCallbacks(lockCb, unlockCb, displayCb);
+                AttachPlayerEvents(newPlayer);
+                newPlayer.Volume = startVolume;
+
+                lock (sync) {
+                    if (!disposed && !closing && !paused && token == restartToken &&
+                        restarting && player is null) {
+                        lib = newLib;
+                        media = newMedia;
+                        player = newPlayer;
+                        assigned = true;
+                    }
+                }
+                if (!assigned) {
+                    DisposePlayerHandles(newPlayer, newMedia, newLib);
+                    cleanupNeeded = false;
+                    return;
+                }
+
+                bool started;
+                try {
+                    started = newPlayer.Play(newMedia);
+                    if (!started) {
+                        newPlayer.Media = newMedia;
+                        started = newPlayer.Play();
+                    }
+                } catch {
+                    started = false;
+                }
+                if (!started) {
+                    lock (sync) {
+                        if (ReferenceEquals(player, newPlayer)) {
+                            player = null;
+                            media = null;
+                            lib = null;
+                        }
+                    }
+                    DisposePlayerHandles(newPlayer, newMedia, newLib);
+                    cleanupNeeded = false;
+                    ResetRestartAfterFailure(token);
+                    RaiseFailed("Could not start playback.");
+                }
+            } catch (Exception ex) {
+                lock (sync) {
+                    if (assigned && ReferenceEquals(player, newPlayer)) {
+                        player = null;
+                        media = null;
+                        lib = null;
+                    }
+                }
+                if (cleanupNeeded) DisposePlayerHandles(newPlayer, newMedia, newLib);
+                ResetRestartAfterFailure(token);
+                RaiseFailed("In-app video playback failed: " + ex.Message);
+            }
+        });
+    }
+
+
+    private void ResetRestartAfterFailure (int token) {
+        lock (sync) {
+            if (token != restartToken || disposed || closing) return;
+            restarting = false;
+            restartSeekMs = -1;
+            applyingSeekMs = -1;
+        }
+    }
+
+
+    public void Pause () {
+        MediaPlayer? retirePlayer = null;
+        LibVLCSharp.Shared.Media? retireMedia = null;
+        LibVLC? retireLib = null;
+        lock (sync) {
+            if (disposed || closing || paused || hasEnded) return;
+            long time = applyingSeekMs >= 0
+                ? applyingSeekMs
+                : (player is not null ? safeTime(player) : pausedTimeMs);
+            if (player is not null) {
+                try {
+                    long length = player.Length;
+                    if (length > 0) knownLength = length;
+                } catch { }
+            }
             paused = true;
             pausedTimeMs = Math.Max(0, time);
             applyingSeekMs = pausedTimeMs;
@@ -384,12 +612,25 @@ public sealed class VideoPlayerSession : IDisposable {
             restarting = false;
             restartSeekMs = pausedTimeMs;
             restartToken++;
-            target = player;
+            if (player is not null) {
+                retirePlayer = player;
+                retireMedia = media;
+                retireLib = lib;
+                player = null;
+                media = null;
+                lib = null;
+            }
         }
-        /// Stop instead of SetPause: Stop flushes the audio output right away
-        /// and cannot leave the decoder paused with sound still draining. The
-        /// last displayed frame stays on the surface until playback resumes.
-        try { target.Stop(); } catch { }
+        if (retirePlayer is null) return;
+
+        /// Silence synchronously on the UI thread, then let the native stop
+        /// and dispose finish on the serial native queue. Stop() itself can
+        /// block near the end of a clip, so it must never run on the UI thread.
+        try { retirePlayer.Volume = 0; } catch { }
+        try { retirePlayer.Mute = true; } catch { }
+        LibVLCSharp.Shared.Media? oldMedia = retireMedia;
+        LibVLC? oldLib = retireLib;
+        QueueNative(() => DisposePlayerHandles(retirePlayer, oldMedia, oldLib));
     }
 
 
@@ -404,14 +645,7 @@ public sealed class VideoPlayerSession : IDisposable {
 
 
     private void Player_EncounteredError (object? sender, EventArgs e) {
-        bool raise;
-        lock (sync) {
-            raise = !disposed && !closing && !failureRaised;
-            failureRaised = raise;
-        }
-        if (raise) {
-            try { Failed?.Invoke("Could not play this video."); } catch { }
-        }
+        RaiseFailed("Could not play this video.");
     }
 
 
@@ -446,7 +680,7 @@ public sealed class VideoPlayerSession : IDisposable {
             }
         }
         try { PlayingChanged?.Invoke(); } catch { }
-        if (applySeek) ThreadPool.QueueUserWorkItem(_ => ApplyRestartSeek(token));
+        if (applySeek) QueueNative(() => ApplyRestartSeek(token));
     }
 
 
@@ -567,7 +801,7 @@ public sealed class VideoPlayerSession : IDisposable {
     private void Display (IntPtr opaque, IntPtr picture) {
         bool schedule = false;
         lock (sync) {
-            if (disposed || closing || buffer == IntPtr.Zero || work is null || bufferSize <= 0 || work.Length < bufferSize) return;
+            if (disposed || closing || paused || buffer == IntPtr.Zero || work is null || bufferSize <= 0 || work.Length < bufferSize) return;
             /// RV32 is stored as B,G,R,A on little-endian, which already
             /// matches BGRA for the bitmap; AlphaFormat.Opaque ignores the
             /// alpha byte, so the frame can be copied as-is with no per-pixel
@@ -724,6 +958,9 @@ public sealed class VideoPlayerSession : IDisposable {
             playerToStop = player;
             mediaToDispose = media;
             libToDispose = lib;
+            player = null;
+            media = null;
+            lib = null;
         }
 
         try {
@@ -731,29 +968,15 @@ public sealed class VideoPlayerSession : IDisposable {
             else Dispatcher.UIThread.Post(() => Surface.Frame = null);
         } catch { }
 
-        /// Stop and release LibVLC off the UI thread: Stop can wait for the
-        /// native threads (especially while paused), which made closing the
-        /// viewer or window hang until teardown finished.
-        ThreadPool.QueueUserWorkItem(_ => DisposeNative(playerToStop, mediaToDispose, libToDispose));
+        /// Queue teardown behind any native work already in flight so the
+        /// serial queue can never create a player after closing started.
+        /// Stop/Dispose run off the UI thread so closing is immediate.
+        QueueNative(() => DisposeNative(playerToStop, mediaToDispose, libToDispose));
     }
 
 
     private void DisposeNative (MediaPlayer? playerToStop, LibVLCSharp.Shared.Media? mediaToDispose, LibVLC? libToDispose) {
-        if (playerToStop is not null) {
-            try {
-                playerToStop.EncounteredError -= Player_EncounteredError;
-                playerToStop.Playing -= Player_Playing;
-                playerToStop.Paused -= Player_Paused;
-                playerToStop.Stopped -= Player_Stopped;
-                playerToStop.EndReached -= Player_EndReached;
-                playerToStop.TimeChanged -= Player_TimeChanged;
-                playerToStop.LengthChanged -= Player_TimeChanged;
-            } catch { }
-            try { playerToStop.Stop(); } catch { }
-            try { playerToStop.Dispose(); } catch { }
-        }
-        try { mediaToDispose?.Dispose(); } catch { }
-        try { libToDispose?.Dispose(); } catch { }
+        DisposePlayerHandles(playerToStop, mediaToDispose, libToDispose);
 
         lock (sync) {
             disposed = true;
